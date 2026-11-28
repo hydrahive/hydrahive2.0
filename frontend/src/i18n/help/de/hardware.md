@@ -50,6 +50,6 @@ Diese Grenzen sind fest im Installer eingebaut:
 - **Cloud-Modelle**: Dafür ist keine besondere Hardware nötig, gerechnet wird beim Anbieter.
 - **Rechenknoten**: Ein Knoten ist ein freigegebener Ubuntu-Rechner, der sich von sich aus mit HydraHive verbindet (siehe **Compute-Nodes**).
 
-Es gibt **keine Prüfung der Hardware** beim Start und keine Sperre, auch nicht auf einem Laptop. Auf dem Laptop, unter WSL und auf dem Mac läuft HydraHive zum Ausprobieren.
+Es gibt **keine Prüfung der Hardware** beim Start und keine Sperre. Auf einem Laptop, unter WSL und auf dem Mac zeigt der Installer vor dem Start nur einen Hinweis, dass HydraHive dort zum Ausprobieren läuft (`installer/lib/homeserver-hint.sh`).
 
 *Stand: Hardware-Referenzen gemessen am 28.11.2026.*
