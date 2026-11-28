@@ -3,7 +3,7 @@
 > **Status:** FREIGEGEBEN (Till, 28.11.2026: „Zuschnitt passt“, „ja Hinweise bitte rein“, „Hardware kann als Referenz
 > stehen, keine internen Informationen bitte“).
 > **Anlass:** Till, 28.11.2026: „mehr hervorheben, dass es für einen Homeserver gedacht ist und nur zum Testen auf
-> lokalen Maschinen laufen sollte … Hardware-Vorschläge … als Referenz .2 für Homeserver mit allen Möglichkeiten.
+> lokalen Maschinen laufen sollte … Hardware-Vorschläge … als Referenz unser Homeserver mit allen Möglichkeiten.
 > Das volle Potenzial entfaltet sich nur, wenn eigene Hardware im Netzwerk vorhanden ist.“
 
 ## 1. Absicht
@@ -15,30 +15,29 @@ Netz wechselt, keine festen Adressen für Geräte im Haus).
 
 Das soll Nutzer **vor** der Installation erfahren, nicht erst, wenn etwas nicht geht.
 
-## 2. Messwerte unserer Instanzen (28.11.2026, nur lesend erhoben)
+## 2. Referenz-Instanzen (gemessen 28.11.2026, nur lesend)
 
-Alle Instanzen laufen auf Ubuntu 26.04.1. Werte per `/proc`, `lsblk`, `lspci`, `nvidia-smi`, `systemctl show -p MemoryCurrent`.
+Alle laufen mit Ubuntu 26.04. Angegeben ist nur die Hardware, keine internen Angaben (Entscheidung §7.3).
 
-| Instanz | Rolle | CPU | RAM | Speicher | GPU | HydraHive-Dienst belegt |
-|---|---|---|---|---|---|---|
-| **.2** `hydrahive-master` | Haupt-Homeserver, alle Funktionen | Ryzen 9 9900X, 24 Threads | 60 GiB | 3× NVMe (1,9 + 2× 1,8 TB) | RTX 5060 Ti 16 GB + Radeon iGPU | 5,2 GB; Host gesamt 9 GiB belegt, 50 GiB frei; 7 Container laufen |
-| **.4** `HydrahiveHome` | Entwicklung | Ryzen 5 4500, 12 Threads | 32 GiB | 2× SSD 512 GB (RAID 1) + 18 TB HDD | Quadro P2200 5 GB (Spracherkennung) | 4,1 GB; 4 Container laufen |
-| **VPS** | Föderations-Hub, öffentlich | EPYC (virtuell), 4 vCPU | 16 GB | 200 GB | – | 5,2 GB; 10 GB frei |
-| **Workstation** `tills-master-wks` | Rechenknoten, lokale Modelle | Ryzen 9 5900XT, 32 Threads | 78 GiB | NVMe 2 TB + 1 TB | RTX 5060 Ti 16 GB | (HydraHive läuft mit) |
-| **hydratest** (Container auf .4) | Testinstanz | 12 Threads (geteilt) | Grenze 16 GiB | geteilt | – | 0,45 GB, ganzer Container 2,6 GB |
+| Referenz | CPU | RAM | Speicher | GPU | Speicherbedarf HydraHive-Dienst |
+|---|---|---|---|---|---|
+| **A – Homeserver voll** | Ryzen 9 9900X, 12 Kerne / 24 Threads | 64 GB (60 GiB nutzbar) | 3× NVMe, zusammen ~5,5 TB | NVIDIA RTX 5060 Ti 16 GB | ~5 GB |
+| **B – Homeserver Standard** | Ryzen 5 4500, 6 Kerne / 12 Threads | 32 GB (31 GiB nutzbar) | 2× SSD 512 GB (RAID 1) + 18 TB HDD | NVIDIA Quadro P2200 5 GB | ~4 GB |
+| **C – Homeserver klein** | virtueller Server, 4 vCPU | 16 GB | 200 GB SSD | – | ~5 GB |
+| **D – Rechenknoten** | Ryzen 9 5900XT, 16 Kerne / 32 Threads | 78 GiB nutzbar | 3 TB NVMe | NVIDIA RTX 5060 Ti 16 GB | – |
 
-Beobachtung: Der Dienst allein braucht im Alltag **0,5–5 GB RAM**, je nach Datenmenge (.2/.4 haben eine 8,5-GB-Sitzungsdatenbank,
-hydratest 361 MB Daten). Den Großteil eines Homeservers brauchen nicht HydraHive selbst, sondern **lokale Modelle,
-Container, VMs und Medien**.
+Beobachtung: Der Dienst allein braucht im Alltag **0,5–5 GB RAM**, je nach Datenmenge (eine frische Testinstanz kam mit
+unter 0,5 GB aus). Den Großteil eines Homeservers brauchen nicht HydraHive selbst, sondern **lokale Modelle, Container,
+VMs und Medien**.
 
-Nicht gemessen: `hydratest2` auf .2 (2 Kerne, 2 GB) – dort läuft HydraHive derzeit nicht, taugt daher nicht als Beleg für
-eine Untergrenze. Mac: einziger Testrechner ist ein Intel-iMac (i5-10600, 16 GB) – Memory `network.mac-testrechner`.
+Nicht als Beleg genutzt: eine Testinstanz mit 2 Kernen / 2 GB, auf der HydraHive gerade nicht lief, und ein Intel-iMac
+(i5, 16 GB) als einziger Mac-Testrechner. Untergrenzen unterhalb von Referenz C sind deshalb nicht belegt.
 
 ## 3. Feste Grenzen aus dem Code
 
 - **Bilder und Videos lokal** (ComfyUI): NVIDIA-GPU mit mindestens 12 GB Grafikspeicher und 40 GB freiem Platz, sonst
   installiert der Installer das nicht (`installer/modules/72-local-media.sh:19-32`).
-- **Spracherkennung lokal** (Whisper im Container): läuft auf der CPU, mit NVIDIA-GPU schneller (.4: P2200, 5 GB reichen).
+- **Spracherkennung lokal** (Whisper im Container): läuft auf der CPU, mit NVIDIA-GPU schneller (Referenz B: 5 GB Grafikspeicher reichen).
 - **VMs**: QEMU/KVM, also Linux und Virtualisierung (KVM) im BIOS eingeschaltet (`installer/modules/65-vms.sh`).
 - **Container**: incus, nur Linux (`installer/modules/70-containers.sh`).
 - **Cloud-Modelle** (Claude, ChatGPT, MiniMax …): keine besondere Hardware nötig – gerechnet wird beim Anbieter.
@@ -51,10 +50,10 @@ Ableitung aus den Messwerten oben; „empfohlen“ heißt: so laufen unsere Inst
 | Stufe | Für wen | Hardware (Richtwert) | Was geht |
 |---|---|---|---|
 | **0 – Ausprobieren** | Neugierige | eigener Laptop/Mac/WSL | Chat, Agenten, Projekte mit Cloud-Modellen. Kein Dauerbetrieb, keine Nachtaufträge, Messenger/Telefon/Sprachassistent nur solange der Rechner an ist. **Nur zum Testen.** |
-| **1 – Homeserver klein** | Haushalt, nur Cloud-Modelle | 4 Kerne, 16 GB RAM, 200 GB SSD, immer an (Beleg: VPS) | Alles außer lokalen Modellen: Agenten rund um die Uhr, Butler, Messenger, Module, Föderation. |
-| **2 – Homeserver Standard** | Haushalt mit Hausautomation, Sprache, Containern | 6–8 Kerne, 32 GB RAM, SSD + große Datenplatte, kleine NVIDIA-GPU optional (Beleg: .4) | Dazu Spracherkennung lokal, Container, Archiv/NAS, Medien. |
-| **3 – Homeserver voll** | Alles lokal, auch KI-Bilder/Video und lokale Modelle | 12+ Kerne, 64 GB RAM, NVMe, NVIDIA ab 16 GB (Beleg: .2) | Dazu Bild/Video lokal (ab 12 GB VRAM), lokale Sprachmodelle über Ollama, VMs. |
-| **+ Rechenknoten** | Wer mehr GPU-Leistung will | zweiter Rechner mit GPU im Netz (Beleg: Workstation) | Rechenjobs werden an den Knoten verteilt (Compute-Nodes). |
+| **1 – Homeserver klein** | Haushalt, nur Cloud-Modelle | 4 Kerne, 16 GB RAM, 200 GB SSD, immer an (Referenz C) | Alles außer lokalen Modellen: Agenten rund um die Uhr, Butler, Messenger, Module, Föderation. |
+| **2 – Homeserver Standard** | Haushalt mit Hausautomation, Sprache, Containern | 6–8 Kerne, 32 GB RAM, SSD + große Datenplatte, kleine NVIDIA-GPU optional (Referenz B) | Dazu Spracherkennung lokal, Container, Archiv/NAS, Medien. |
+| **3 – Homeserver voll** | Alles lokal, auch KI-Bilder/Video und lokale Modelle | 12+ Kerne, 64 GB RAM, NVMe, NVIDIA ab 16 GB (Referenz A) | Dazu Bild/Video lokal (ab 12 GB VRAM), lokale Sprachmodelle über Ollama, VMs. |
+| **+ Rechenknoten** | Wer mehr GPU-Leistung will | zweiter Rechner mit GPU im Netz (Referenz D) | Rechenjobs werden an den Knoten verteilt (Compute-Nodes). |
 
 **Leitsatz:** Das volle Potenzial entfaltet HydraHive erst mit eigener Hardware im Netzwerk – Homeserver, GPU,
 Rechenknoten, Geräte im Haus.
@@ -90,7 +89,7 @@ RAM, Speicher, GPU). Interne Informationen – Rechnernamen, Adressen, Rollen, C
 
 1. Stufen-Zuschnitt so, oder anders schneiden (z. B. Stufe 1 und 2 zusammen)?
 2. Installer-Hinweis (§5.4) gewünscht, oder reicht README/Hilfe?
-3. Darf .2 in öffentlichen Texten als „unser Referenz-Homeserver“ mit Hardware-Eckdaten (ohne Namen/Adresse) genannt werden?
+3. Darf unser Haupt-Homeserver in öffentlichen Texten als Referenz mit Hardware-Eckdaten genannt werden?
 
 ## 8. Abnahme
 
