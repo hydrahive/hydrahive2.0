@@ -134,3 +134,12 @@ def test_workflow_baut_wiki_und_pdf_und_haengt_an_festen_release():
     # Wiki-Startseite verlinkt genau diese Adresse
     home = (WIKI / "texts" / "Home.md").read_text(encoding="utf-8")
     assert "releases/download/handbuch/HydraHive-Handbuch.pdf" in home
+
+
+def test_geschichte_beginnt_2025():
+    """Till, 28.11.2026: HydraHive begann 2025, nicht 2026 – „Anfang 2026“ unterschlug ein Jahr Entwicklung
+    (ClaudeBrain, OctopOS, HydraHive 1). HydraHive 2 startete am 28.04.2026 (erster Commit des Repos)."""
+    text = (WIKI / "texts" / "Was-ist-HydraHive.md").read_text(encoding="utf-8")
+    assert "begann 2025" in text
+    assert "Anfang 2026" not in text
+    assert "28. April 2026" in text

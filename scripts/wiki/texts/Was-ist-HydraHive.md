@@ -26,7 +26,7 @@ Man kann es sich wie ein kleines, privates KI-Team vorstellen: Jeder Nutzer hat 
 - **Erweiterbar:** [[Module, Plugins & Extensions|Module]] und Themes
 
 ## 📜 Wie alles anfing
-HydraHive begann Anfang 2026 mit Basteleien rund um Claude Code und einer Frage: **Wie bringt man eine KI dazu, sich morgen noch an heute zu erinnern?** Daraus entstanden nacheinander ClaudeBrain (ein externes Gedächtnis), OctopOS und HydraHive 1. Am **28. April 2026** startete HydraHive 2 als Neubau mit einer Spezifikation. Die Lehre aus den Vorgängern: Ein Agent wird nicht besser, wenn man ihm immer mehr Werkzeuge gibt. Er braucht klare Aufgaben, eigene Arbeitsbereiche und ein gut organisiertes Gedächtnis.
+HydraHive begann 2025 mit Basteleien rund um Claude Code und einer Frage: **Wie bringt man eine KI dazu, sich morgen noch an heute zu erinnern?** Daraus entstanden nacheinander ClaudeBrain (ein externes Gedächtnis), OctopOS und HydraHive 1. Am **28. April 2026** startete HydraHive 2 als Neubau mit einer Spezifikation. Die Lehre aus den Vorgängern: Ein Agent wird nicht besser, wenn man ihm immer mehr Werkzeuge gibt. Er braucht klare Aufgaben, eigene Arbeitsbereiche und ein gut organisiertes Gedächtnis.
 
 HydraHive ist Tills Projekt. Es war zuerst für die eigene Familie gedacht und wird jetzt nach und nach für andere geöffnet.
 
