@@ -70,7 +70,7 @@ HydraHive is a self-hosted control plane for AI agents. It combines:
 - File browser/editor, uploads, SMB mounts, 🧩 Samba shares and Git/Gitea operations.
 - Project chat, agents, specialists and persistent Tasks board (🧩 module).
 - Locally built code graph with query, explanation, shortest-path, impact and refresh tools.
-- VM/container assignment plus session/statistics views in the Project Cockpit.
+- Session/statistics views in the Project Cockpit, plus 🧩 VM/container assignment.
 
 ### Models and media
 

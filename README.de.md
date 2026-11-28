@@ -68,7 +68,7 @@ HydraHive ist eine selbstgehostete Steuerebene für KI-Agenten. Sie kombiniert:
 - Datei-Browser/Editor, Uploads, SMB-Mounts, 🧩 Samba-Shares und Git-/Gitea-Operationen.
 - Projekt-Chat, -Agenten, -Spezialisten und persistentes Tasks-Board (🧩 Modul).
 - Lokal gebauter Code-Graph mit Query, Explanation, Shortest-Path, Impact und Refresh.
-- VM-/Container-Zuweisung plus Session-/Statistik-Ansichten im Project Cockpit.
+- Session-/Statistik-Ansichten im Project Cockpit, dazu 🧩 VM-/Container-Zuweisung.
 
 ### Modelle und Medien
 
