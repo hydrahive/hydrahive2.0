@@ -23,7 +23,7 @@ Diese README ist ein kompakter Produkt-Überblick. Die code-gestützte Feature-L
 
 ## Was HydraHive ist
 
-> **Gedacht für einen Homeserver.** HydraHive ist eine Steuerzentrale, die dauerhaft im Heimnetz läuft: Agenten, Nachtaufträge, Messenger und Sprachassistent brauchen einen Rechner, der immer an ist. Auf Laptop, Mac oder unter WSL läuft es nur zum Ausprobieren. Welche Hardware für welchen Einsatz passt, steht unter **[Hardware und Ausbaustufen](https://github.com/hydrahive/hydrahive2.0/wiki/Hardware-und-Ausbaustufen)**.
+> **Gedacht für einen Homeserver:** HydraHive ist eine Steuerzentrale, die dauerhaft im Heimnetz läuft: Agenten, Nachtaufträge, Messenger und Sprachassistent brauchen einen Rechner, der immer an ist. Auf Laptop, Mac oder unter WSL läuft es nur zum Ausprobieren. Welche Hardware für welchen Einsatz passt, steht unter **[Hardware und Ausbaustufen](https://github.com/hydrahive/hydrahive2.0/wiki/Hardware-und-Ausbaustufen)**.
 
 HydraHive ist eine selbstgehostete Steuerebene für KI-Agenten. Sie kombiniert:
 
