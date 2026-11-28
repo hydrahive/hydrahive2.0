@@ -120,6 +120,7 @@ def _run_install(tmp_path: Path, **extra) -> list[str]:
     (inst / "lib" / "mac-addon-trigger.sh").write_text("#!/bin/bash\nexit 0\n")
     (inst / "lib" / "mac-service-user.sh").write_text("#!/bin/bash\necho _hydrahive\n")   # eigene Tests
     (inst / "lib" / "mac-roles.sh").write_text((INSTALLER / "lib" / "mac-roles.sh").read_text())
+    (inst / "lib" / "homeserver-hint.sh").write_text((INSTALLER / "lib" / "homeserver-hint.sh").read_text())
     (inst / "install-mac.sh").write_text(INSTALL.read_text())
     bin_ = tmp_path / "ibin"
     bin_.mkdir()
