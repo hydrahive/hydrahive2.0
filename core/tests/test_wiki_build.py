@@ -143,3 +143,49 @@ def test_geschichte_beginnt_2025():
     assert "begann 2025" in text
     assert "Anfang 2026" not in text
     assert "28. April 2026" in text
+
+
+# --- Optionale Module markieren (Till 28.11.2026: „die Leute denken meist, dass sie das alles installieren“) ----------
+
+def test_modul_seiten_haben_hinweis_oben_kernseiten_nicht(repos):
+    core, mods, wiki = repos
+    build.build(core, mods, wiki)
+    haushalt = (wiki / "Haushaltsbuch.md").read_text()
+    assert haushalt.splitlines()[2].startswith("> 🧩 **Optionales Modul**")
+    assert "Einstellungen → Module" in haushalt.splitlines()[2]
+    assert "Optionales Modul" not in (wiki / "Buddy.md").read_text()
+
+
+def test_zusatz_module_des_servers_haben_eigenen_hinweis(repos):
+    core, mods, wiki = repos
+    build.build(core, mods, wiki)
+    vms = (wiki / "VMs.md").read_text()
+    assert vms.splitlines()[2].startswith("> 🧩 **Optionales Zusatz-Modul**")
+    assert "System → Erweiterungen" in vms.splitlines()[2]
+    assert "Optional" not in (wiki / "Kommunikation.md").read_text().splitlines()[2]
+
+
+def test_seitenleiste_und_startseite_markieren_optionales_mit_legende(repos):
+    core, mods, wiki = repos
+    build.build(core, mods, wiki)
+    side, home = (wiki / "_Sidebar.md").read_text(), (wiki / "Home.md").read_text()
+    for text in (side, home):
+        assert "Haushaltsbuch 🧩|Haushaltsbuch]]" in text
+        assert "Virtuelle Maschinen 🧩|VMs]]" in text
+        assert "Buddy – dein persönlicher Assistent|Buddy]]" in text      # Kern ohne Zeichen
+        assert "🧩 = optional" in text
+
+
+def test_jede_modulseite_ist_optional_markiert():
+    """Neue Module bekommen die Markierung von selbst: alle (mod, …)-Seiten gelten als optional."""
+    for _, items in pages.SECTIONS:
+        for slug, _, (kind, _) in items:
+            assert (kind == "mod") <= pages.is_optional(slug), slug
+
+
+def test_pdf_inhaltsverzeichnis_zeigt_markierung(repos):
+    core, mods, wiki = repos
+    build.build(core, mods, wiki)
+    doc = pdf_html.document(wiki, render=lambda md: md, today="28.11.2026")
+    toc = doc.split('<div class="toc">', 1)[1].split("</div>", 1)[0]
+    assert "Haushaltsbuch 🧩" in toc and "🧩 = optional" in toc
