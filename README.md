@@ -25,6 +25,8 @@ This README is a concise product overview. The code-backed capability list, depe
 
 ## What HydraHive is
 
+> **Made for a home server.** HydraHive is a control centre that runs around the clock on your home network: agents, overnight jobs, messengers and the voice assistant need a machine that is always on. On a laptop, a Mac or under WSL it is for trying out only. Which hardware fits which use is described in **[Hardware and expansion levels](https://github.com/hydrahive/hydrahive2.0/wiki/Hardware-und-Ausbaustufen)** (German).
+
 HydraHive is a self-hosted control plane for AI agents. It combines:
 
 - a Python/FastAPI orchestration backend;
