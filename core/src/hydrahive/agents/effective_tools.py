@@ -20,9 +20,23 @@ def resolve_categories(names: list[str]) -> list[str]:
     return _resolve(list(names))
 
 
-def _union(config_tools: list[str] | None, pool: list[str] | None) -> list[str]:
-    """Config zuerst, dann Pool in Eingabereihenfolge; Duplikate raus, Reihenfolge stabil."""
-    return list(dict.fromkeys([*(config_tools or []), *(pool or [])]))
+def _union(config_tools: list[str] | None, pool: list[str] | None, base: list[str] | None = None) -> list[str]:
+    """Config zuerst, dann Pool, dann Grundausstattung; Duplikate raus, Reihenfolge stabil."""
+    return list(dict.fromkeys([*(config_tools or []), *(pool or []), *(base or [])]))
+
+
+def base_tools_for(agent: dict) -> list[str]:
+    """Grundausstattung (``areas.BASE_TOOLS``) für Buddy und Projekt-Agenten – automatisch, ohne Schalter.
+
+    Tills Entscheidung 28.11.2026 (Task ac6639d6): Buddy und Projekt-Agent bekommen sie, Spezialisten nicht (die erhalten
+    nur, was ihr Auftrag braucht). Die Katalog-Werkzeuge kommen im catalog-Modus ohnehin dazu (runner/_catalog_mode.py).
+    Feste, sortierte Reihenfolge: gleiche Tool-Liste in jedem Lauf (Prompt-Cache).
+    """
+    if not (agent.get("is_buddy") or agent.get("type") == "project"):
+        return []
+    from hydrahive.agents.areas import BASE_TOOLS
+    from hydrahive.catalog import CATALOG_TOOLS
+    return sorted(BASE_TOOLS - CATALOG_TOOLS)
 
 
 def effective_tool_names(agent: dict, *, username: str, project: dict | None,
@@ -31,7 +45,7 @@ def effective_tool_names(agent: dict, *, username: str, project: dict | None,
     from hydrahive.access.tool_filter import filter_tools as access_filter_tools
     from hydrahive.runner._project_tool_scope import scope_tools
 
-    names = resolve_categories(_union(agent.get("tools"), pool))
+    names = resolve_categories(_union(agent.get("tools"), pool, base_tools_for(agent)))
     # scope_tools kennt auch MCP-Server; hier gehen keine mit, sie bleiben Sache des Runners.
     scoped, _ = scope_tools(project, names, [])
     return access_filter_tools(username, scoped)
@@ -46,4 +60,5 @@ def possible_tool_names(agent: dict) -> set[str]:
     # EINE Quelle für den Pool: agents/tool_pools.py (Tabellen aus Migration 068). Das Config-Feld ``tool_pool`` gibt es nicht
     # mehr, die Agenten-API lehnt es ab. Ohne Schnitte (capped=False): beurteilt wird, was der Agent bekommen KÖNNTE.
     from hydrahive.agents.tool_pools import tool_pool_for
-    return set(resolve_categories(_union(agent.get("tools"), tool_pool_for(agent, None, capped=False))))
+    return set(resolve_categories(_union(agent.get("tools"), tool_pool_for(agent, None, capped=False),
+                                         base_tools_for(agent))))
