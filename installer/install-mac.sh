@@ -56,6 +56,10 @@ INSTALLER_DIR="$(cd "$(dirname "$0")" && pwd)"
 # wenn der Installer aus dem eigenen Home gestartet wird (Machbarkeit 22.10.2026).
 cd /tmp
 
+# shellcheck source=lib/homeserver-hint.sh
+source "$INSTALLER_DIR/lib/homeserver-hint.sh"
+hh_homeserver_hint   # auf dem Mac immer; kein Abbruch, keine Frage
+
 if [ -n "$HH_SERVICE_ACCOUNT" ]; then
   log "Phase 0: Dienst-Konto (HydraHive läuft nicht als dein Nutzer – sonst sperrt macOS das Heimnetz)"
   HH_USER="$(bash "$INSTALLER_DIR/lib/mac-service-user.sh" | tail -1)" || err "Dienst-Konto konnte nicht angelegt werden."
