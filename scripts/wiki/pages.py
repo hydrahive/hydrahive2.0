@@ -74,6 +74,7 @@ SECTIONS: list[tuple[str, list[tuple[str, str, tuple[str, str]]]]] = [
         ("OpenTor-OSINT", "🧅 OpenTor OSINT", (M, "opentor")),
     ]),
     ("🖥️ Server & Betrieb", [
+        ("Hardware-und-Ausbaustufen", "🖥️ Hardware und Ausbaustufen", (C, "hardware")),
         ("System", "⚙️ System", (C, "system")),
         ("Admin-Cockpit", "🧭 Admin-Cockpit", (C, "admin")),
         ("Benutzer", "👥 Benutzer", (C, "users")),

@@ -15,6 +15,7 @@ Man kann es sich wie ein kleines, privates KI-Team vorstellen: Jeder Nutzer hat 
 
 ## ⚖️ Ehrlich gesagt
 - HydraHive ist **kein fertiger Dienst zum Abonnieren**. Du betreibst es selbst und nutzt eigene Zugänge zu KI-Anbietern oder lokale Modelle (z. B. über Ollama), siehe [[LLM & Modelle|LLM-und-Modelle]].
+- HydraHive ist für einen **dauerhaft laufenden Homeserver** gedacht; auf Laptop, Mac oder unter WSL läuft es nur zum Ausprobieren. Welche Hardware wofür passt, steht unter [[Hardware und Ausbaustufen|Hardware-und-Ausbaustufen]].
 - „Selbst gehostet“ gilt für HydraHive und seine Daten. Anfragen an Cloud-Modelle, Suchdienste oder Messenger gehen an den jeweiligen Anbieter. Nur mit lokalen Modellen bleibt alles im Haus.
 - Es ist **Beta**: Updates können Dinge verändern, Backups gehören dazu.
 
