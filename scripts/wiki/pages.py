@@ -78,7 +78,7 @@ SECTIONS: list[tuple[str, list[tuple[str, str, tuple[str, str]]]]] = [
         ("System", "⚙️ System", (C, "system")),
         ("Admin-Cockpit", "🧭 Admin-Cockpit", (C, "admin")),
         ("Benutzer", "👥 Benutzer", (C, "users")),
-        ("Module", "🧩 Module, Plugins & Extensions", (T, "Module")),
+        ("Module", "🧱 Module, Plugins & Extensions", (T, "Module")),   # nicht 🧩: das ist die Optional-Markierung
         ("Plugins", "🔌 Plugins", (C, "plugins")),
         ("Extensions", "📦 Extensions", (C, "extensions")),
         ("VMs", "🖥️ Virtuelle Maschinen", (C, "vms")),

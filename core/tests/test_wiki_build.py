@@ -189,3 +189,19 @@ def test_pdf_inhaltsverzeichnis_zeigt_markierung(repos):
     doc = pdf_html.document(wiki, render=lambda md: md, today="28.11.2026")
     toc = doc.split('<div class="toc">', 1)[1].split("</div>", 1)[0]
     assert "Haushaltsbuch 🧩" in toc and "🧩 = optional" in toc
+
+
+def test_kein_kernseiten_titel_nutzt_das_optional_zeichen():
+    """Review #809: 🧩 heißt „optional“ – ein Kern-Titel mit 🧩 sähe wie eine optionale Seite aus."""
+    for _, items in pages.SECTIONS:
+        for slug, title, _ in items:
+            if not pages.is_optional(slug):
+                assert pages.MARK not in title, slug
+
+
+def test_readme_jede_markierte_zeile_und_kein_kern_mit_zeichen():
+    """Review #809: Legende „ohne 🧩 = Kern“ – das Tasks-Modul muss in beiden Sprachen markiert sein."""
+    for name, word in (("README.de.md", "Tasks-Board"), ("README.md", "Tasks board")):
+        text = (REPO / name).read_text(encoding="utf-8")
+        line = next(l for l in text.splitlines() if word in l)
+        assert "🧩" in line, name
