@@ -22,7 +22,7 @@ Das volle Potenzial entfaltet HydraHive erst mit eigener Hardware im Netzwerk: H
 | **1 – Homeserver klein** | Haushalt, nur Cloud-Modelle | 4 Kerne, 16 GB RAM, 200 GB SSD, immer an (Referenz C) | Alles außer lokalen Modellen: Agenten rund um die Uhr, Butler, Messenger, Module, Föderation. |
 | **2 – Homeserver Standard** | Haushalt mit Hausautomation, Sprache und Containern | 6–8 Kerne, 32 GB RAM, SSD plus große Datenplatte, kleine NVIDIA-GPU optional (Referenz B) | Dazu Spracherkennung lokal, Container, Archiv und Medien. |
 | **3 – Homeserver voll** | Alles lokal, auch KI-Bilder und Video sowie lokale Modelle | 12 und mehr Kerne, 64 GB RAM, NVMe, NVIDIA ab 16 GB (Referenz A) | Dazu Bilder und Videos lokal (ab 12 GB Grafikspeicher), lokale Sprachmodelle über Ollama, VMs. |
-| **+ Rechenknoten** | Wer mehr GPU-Leistung will | zweiter Rechner mit GPU im Netz (Referenz D) | Container laufen auf dem Knoten statt auf dem Hauptrechner (siehe Compute-Nodes). |
+| **+ Rechenknoten** | Wer mehr GPU-Leistung will | zweiter Rechner mit GPU im Netz (Referenz D) | Rechenjobs werden an den Knoten verteilt, Container können dort laufen (siehe Compute-Nodes). |
 
 „Richtwert“ heißt: So laufen unsere Instanzen. Werte unterhalb von Stufe 1 sind nicht getestet und werden deshalb nicht genannt.
 
