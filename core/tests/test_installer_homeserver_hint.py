@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -18,6 +19,7 @@ HINT = ("HydraHive ist für einen dauerhaft laufenden Homeserver gedacht – hie
 
 def _sys(tmp: Path, *types: str) -> Path:
     root = tmp / "sys"
+    shutil.rmtree(root, ignore_errors=True)
     for i, t in enumerate(types):
         d = root / "class" / "power_supply" / f"X{i}"
         d.mkdir(parents=True)
