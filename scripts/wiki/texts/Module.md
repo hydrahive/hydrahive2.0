@@ -7,7 +7,7 @@ HydraHive lässt sich auf vier Wegen erweitern. Sie unterscheiden sich darin, **
 | **[[Plugin|Plugins]]** | Zusätzliche Werkzeuge für Agenten | Plugin-Hub | Admin |
 | **[[Extension|Extensions]]** | Fremde Dienste auf dem Server, z. B. Gitea, Ollama, SearXNG | mitgeliefert | Admin; Installer laufen mit erhöhten Rechten |
 
-## 🧩 Module
+## 🧱 Module
 - Installieren, aktualisieren und entfernen mit einem Klick. Danach baut HydraHive die Oberfläche neu und startet kurz neu.
 - **Beim Entfernen bleiben die Daten des Moduls erhalten.** Installierst du es wieder, ist alles noch da.
 - Viele Module sind anfangs **nur für Admins** freigeschaltet. Andere Nutzer bekommen sie über [[Freigaben & Gruppen|Freigaben-und-Gruppen]].

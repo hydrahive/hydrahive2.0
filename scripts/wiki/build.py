@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from pages import SECTIONS  # noqa: E402
+from pages import LEGEND, SECTIONS, label, optional_note  # noqa: E402
 
 FORBIDDEN = [
     (r"\b192\.168\.\d+\.\d+\b", "private IP"), (r"\b10\.\d+\.\d+\.\d+\b", "private IP"),
@@ -56,9 +56,10 @@ def footer_note(src: tuple[str, str]) -> str:
     return f"\n---\n*Quelle: In-App-Hilfe von HydraHive ({where}). Korrekturen bitte dort.*\n"
 
 
-def page_md(title: str, raw: str, src: tuple[str, str]) -> str:
+def page_md(title: str, raw: str, src: tuple[str, str], slug: str = "") -> str:
     body = re.sub(r"\A# [^\n]*\n+", "", raw).strip()            # H1 kommt aus dem Wiki-Titel
-    return f"# {title}\n\n{body}\n{footer_note(src)}"
+    note = optional_note(slug)
+    return f"# {title}\n\n{note + chr(10) * 2 if note else ''}{body}\n{footer_note(src)}"
 
 
 def build(core: Path, mods: Path, wiki: Path) -> tuple[list[str], list[str], list[str]]:
@@ -70,7 +71,7 @@ def build(core: Path, mods: Path, wiki: Path) -> tuple[list[str], list[str], lis
             if not path.is_file() or not path.read_text(encoding="utf-8").strip():
                 gaps.append(f"{slug}: kein Artikel ({src[0]}:{src[1]})")
                 continue
-            md = page_md(title, path.read_text(encoding="utf-8"), src)
+            md = page_md(title, path.read_text(encoding="utf-8"), src, slug)
             problems += check_public(slug, md)
             (wiki / f"{slug}.md").write_text(md, encoding="utf-8")
             written.append(slug)
@@ -91,16 +92,16 @@ def _short(title: str) -> str:
 def sidebar(present: set[str]) -> str:
     lines = ["**[[🏠 Start|Home]]**", ""]
     for name, pages in SECTIONS:
-        items = [f"- [[{_short(t)}|{s}]]" for s, t, _ in pages if s in present]
+        items = [f"- [[{label(s, _short(t))}|{s}]]" for s, t, _ in pages if s in present]
         if items:
             lines += [f"**{name}**", *items, ""]
-    return "\n".join(lines)
+    return "\n".join([*lines, f"_{LEGEND}_", ""])
 
 
 def home_md(present: set[str]) -> str:
-    parts = [(HERE / "texts" / "Home.md").read_text(encoding="utf-8").rstrip(), ""]
+    parts = [(HERE / "texts" / "Home.md").read_text(encoding="utf-8").rstrip(), "", f"_{LEGEND}_", ""]
     for name, pages in SECTIONS:
-        items = [f"- [[{t}|{s}]]" for s, t, _ in pages if s in present]
+        items = [f"- [[{label(s, t)}|{s}]]" for s, t, _ in pages if s in present]
         if items:
             parts += [f"## {name}", *items, ""]
     return "\n".join(parts)

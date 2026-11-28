@@ -45,6 +45,8 @@ HydraHive is a self-hosted control plane for AI agents. It combines:
 
 ## Highlights
 
+🧩 = optional, not installed automatically: the admin installs **modules** under Settings → Modules and switches on server **add-on modules** under System → Extensions. Everything without 🧩 is part of the core.
+
 ### Agents and resilient chat
 
 - A personal **Buddy**, standalone agents, project agents and project specialists.
@@ -60,15 +62,15 @@ HydraHive is a self-hosted control plane for AI agents. It combines:
 - Additional tools from configured MCP servers, installed plugins and modules.
 - Persistent memory notes, observations, background consolidation and proactive recall.
 - Optional PostgreSQL data-mining mirror with semantic/full-text search, timelines, event graph and imports.
-- Deep Research module for multi-stage, source-backed reports.
+- 🧩 Deep Research module for multi-stage, source-backed reports.
 
 ### Projects and engineering workflows
 
 - Project owners/members with project-specific roles, audit events and isolated workspaces.
-- File browser/editor, uploads, SMB mounts, Samba shares and Git/Gitea operations.
-- Project chat, agents, specialists and persistent Tasks-module board.
+- File browser/editor, uploads, SMB mounts, 🧩 Samba shares and Git/Gitea operations.
+- Project chat, agents, specialists and persistent Tasks board (🧩 module).
 - Locally built code graph with query, explanation, shortest-path, impact and refresh tools.
-- VM/container assignment plus session/statistics views in the Project Cockpit.
+- Session/statistics views in the Project Cockpit, plus 🧩 VM/container assignment.
 
 ### Models and media
 
@@ -76,16 +78,16 @@ HydraHive is a self-hosted control plane for AI agents. It combines:
 - Live/static model catalogs, capability/context metadata, purpose classification and pricing estimates.
 - Ollama model lifecycle plus optional `llmfit` hardware guidance.
 - Image analysis/generation, music, speech, transcription and async video generation.
-- Optional local ComfyUI workflows for SDXL and Wan on NVIDIA/CUDA + Docker hosts.
-- Media Cockpit, prompt archive, timeline/cut workflow and installable Atelier/Video Editor modules.
+- 🧩 Optional local ComfyUI workflows for SDXL and Wan on NVIDIA/CUDA + Docker hosts.
+- Media Cockpit, prompt archive, timeline/cut workflow and 🧩 installable Atelier/Video Editor modules.
 
 ### Automation, communication and infrastructure
 
 - Butler trigger/condition/action flows, dry runs and project webhooks.
-- Optional WhatsApp, Discord, Matrix team chat, IMAP/SMTP mail and voice components.
+- Discord, Matrix team chat and IMAP/SMTP mail (configure), plus 🧩 WhatsApp and 🧩 voice.
 - Compute-node enrollment, mTLS channel, health/resources and remote jobs.
-- QEMU/libvirt VMs, Incus containers, browser VNC and container terminal.
-- Federation/workstation registry and optional Tailscale client bootstrap.
+- 🧩 QEMU/libvirt VMs, Incus containers, browser VNC and container terminal.
+- Federation/workstation registry and 🧩 optional Tailscale client bootstrap.
 - Backup/restore, self-update/restart helpers and server-to-server migration.
 
 ### Extensibility

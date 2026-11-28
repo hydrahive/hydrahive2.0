@@ -78,7 +78,7 @@ SECTIONS: list[tuple[str, list[tuple[str, str, tuple[str, str]]]]] = [
         ("System", "⚙️ System", (C, "system")),
         ("Admin-Cockpit", "🧭 Admin-Cockpit", (C, "admin")),
         ("Benutzer", "👥 Benutzer", (C, "users")),
-        ("Module", "🧩 Module, Plugins & Extensions", (T, "Module")),
+        ("Module", "🧱 Module, Plugins & Extensions", (T, "Module")),   # nicht 🧩: das ist die Optional-Markierung
         ("Plugins", "🔌 Plugins", (C, "plugins")),
         ("Extensions", "📦 Extensions", (C, "extensions")),
         ("VMs", "🖥️ Virtuelle Maschinen", (C, "vms")),
@@ -100,3 +100,34 @@ SECTIONS: list[tuple[str, list[tuple[str, str, tuple[str, str]]]]] = [
         ("HydraVR", "🥽 HydraVR", (M, "vr")),
     ]),
 ]
+
+
+#: Kern-Hilfeseiten, die ein Zusatz-Modul des Servers beschreiben: bei neuen Installationen aus, der Admin schaltet sie
+#: unter System → Erweiterungen zu (installer/lib/install-choices.sh, Hilfe admin.md „Zusatz-Module“).
+SERVER_ADDONS: frozenset[str] = frozenset({"VMs", "Container"})
+
+MARK = "🧩"
+LEGEND = f"{MARK} = optional, nicht automatisch dabei – der Admin installiert es."
+NOTE_MODULE = (f"> {MARK} **Optionales Modul** – nicht automatisch dabei. Der Admin installiert es unter "
+               "**Einstellungen → Module**.")
+NOTE_ADDON = (f"> {MARK} **Optionales Zusatz-Modul** – bei neuen Installationen aus. Der Admin schaltet es unter "
+              "**System → Erweiterungen** zu.")
+
+_KIND = {slug: kind for _, items in SECTIONS for slug, _, (kind, _) in items}
+
+
+def is_optional(slug: str) -> bool:
+    """Modul aus dem Hub oder Zusatz-Modul des Servers – also nicht automatisch dabei."""
+    return _KIND.get(slug) == "mod" or slug in SERVER_ADDONS
+
+
+def optional_note(slug: str) -> str:
+    """Hinweiszeile oben auf der Seite ('' für Kernseiten)."""
+    if _KIND.get(slug) == "mod":
+        return NOTE_MODULE
+    return NOTE_ADDON if slug in SERVER_ADDONS else ""
+
+
+def label(slug: str, text: str) -> str:
+    """Anzeigetext in Seitenleiste, Startseite und PDF-Inhalt: optionale Seiten mit Markierung."""
+    return f"{text} {MARK}" if is_optional(slug) else text

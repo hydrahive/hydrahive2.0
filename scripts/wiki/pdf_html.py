@@ -17,6 +17,8 @@ from pathlib import Path
 
 LINK = re.compile(r"\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]")
 CSS = (Path(__file__).resolve().parent / "handbuch.css")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pages import LEGEND  # noqa: E402
 
 
 def slug(page: str) -> str:
@@ -69,7 +71,8 @@ def document(wiki: Path, render, today: str) -> str:
             f'<div class="cover"><h1>🐝 HydraHive-Handbuch</h1><p>Stand: {html.escape(today)}<br>'
             f"Quelle: github.com/hydrahive/hydrahive2.0/wiki</p>"
             f"<p><small>Beta – automatisch aus den Hilfe-Artikeln gebaut.</small></p></div>"
-            f'<div class="toc"><h1>Inhalt</h1>{toc}</div>{"".join(parts)}</body></html>')
+            f'<div class="toc"><h1>Inhalt</h1><p><em>{html.escape(LEGEND)}</em></p>{toc}</div>{"".join(parts)}'
+            "</body></html>")
 
 
 def main(argv: list[str]) -> int:

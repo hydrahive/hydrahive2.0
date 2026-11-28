@@ -43,6 +43,8 @@ HydraHive ist eine selbstgehostete Steuerebene für KI-Agenten. Sie kombiniert:
 
 ## Highlights
 
+🧩 = optional, nicht automatisch dabei: **Module** installiert der Admin unter Einstellungen → Module, **Zusatz-Module** des Servers schaltet er unter System → Erweiterungen zu. Alles ohne 🧩 gehört zum Kern.
+
 ### Agenten und belastbares Chat
 
 - Ein persönlicher **Buddy**, eigenständige Agenten, Projekt-Agenten und Projekt-Spezialisten.
@@ -58,15 +60,15 @@ HydraHive ist eine selbstgehostete Steuerebene für KI-Agenten. Sie kombiniert:
 - Weitere Tools aus konfigurierten MCP-Servern, installierten Plugins und Modulen.
 - Persistente Memory-Notizen, Beobachtungen, Hintergrund-Konsolidierung und proaktiver Recall.
 - Optionaler PostgreSQL-Mirror für Data Mining mit semantischer/Full-Text-Suche, Timeline, Event-Graph und Importen.
-- Deep-Research-Modul für mehrstufige, quellenbasierte Berichte.
+- 🧩 Deep-Research-Modul für mehrstufige, quellenbasierte Berichte.
 
 ### Projekte und Engineering-Workflows
 
 - Projekt-Owner/Member mit projektspezifischen Rollen, Audit-Events und isolierten Workspaces.
-- Datei-Browser/Editor, Uploads, SMB-Mounts, Samba-Shares und Git-/Gitea-Operationen.
-- Projekt-Chat, -Agenten, -Spezialisten und persistentes Tasks-Board (Modul).
+- Datei-Browser/Editor, Uploads, SMB-Mounts, 🧩 Samba-Shares und Git-/Gitea-Operationen.
+- Projekt-Chat, -Agenten, -Spezialisten und persistentes Tasks-Board (🧩 Modul).
 - Lokal gebauter Code-Graph mit Query, Explanation, Shortest-Path, Impact und Refresh.
-- VM-/Container-Zuweisung plus Session-/Statistik-Ansichten im Project Cockpit.
+- Session-/Statistik-Ansichten im Project Cockpit, dazu 🧩 VM-/Container-Zuweisung.
 
 ### Modelle und Medien
 
@@ -74,16 +76,16 @@ HydraHive ist eine selbstgehostete Steuerebene für KI-Agenten. Sie kombiniert:
 - Live-/statische Modell-Kataloge, Capability-/Kontext-Metadaten, Purpose-Klassifikation und Preis-Schätzungen.
 - Ollama-Modell-Lifecycle plus optionale `llmfit`-Hardware-Empfehlungen.
 - Bild-Analyse/-Generierung, Musik, Sprache, Transkription und asynchrone Video-Generierung.
-- Optionale lokale ComfyUI-Workflows für SDXL und Wan auf NVIDIA/CUDA + Docker-Hosts.
-- Media Cockpit, Prompt-Archiv, Timeline-/Schnitt-Workflow und installierbare Atelier-/Video-Editor-Module.
+- 🧩 Optionale lokale ComfyUI-Workflows für SDXL und Wan auf NVIDIA/CUDA + Docker-Hosts.
+- Media Cockpit, Prompt-Archiv, Timeline-/Schnitt-Workflow und 🧩 installierbare Atelier-/Video-Editor-Module.
 
 ### Automatisierung, Kommunikation und Infrastruktur
 
 - Butler-Trigger/Condition/Action-Flows, Trockenläufe und Projekt-Webhooks.
-- Optional WhatsApp, Discord, Matrix-Teamchat, IMAP/SMTP-Mail und Voice-Komponenten.
+- Discord, Matrix-Teamchat und IMAP/SMTP-Mail (einrichten), dazu 🧩 WhatsApp und 🧩 Voice.
 - Compute-Node-Enrollment, mTLS-Kanal, Health/Resources und Remote-Jobs.
-- QEMU/libvirt-VMs, Incus-Container, Browser-VNC und Container-Terminal.
-- Federation/Workstation-Registry und optionaler Tailscale-Client-Bootstrap.
+- 🧩 QEMU/libvirt-VMs, Incus-Container, Browser-VNC und Container-Terminal.
+- Federation/Workstation-Registry und 🧩 optionaler Tailscale-Client-Bootstrap.
 - Backup/Restore, Self-Update/Restart-Helfer und Server-zu-Server-Migration.
 
 ### Erweiterbarkeit
