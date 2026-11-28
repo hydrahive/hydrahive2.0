@@ -41,15 +41,15 @@ Gemessen wurde am 28.11.2026. Der HydraHive-Dienst allein braucht im Alltag **0,
 
 ## Gut zu wissen
 
-Diese Grenzen sind fest im Installer eingebaut:
+Diese Grenzen sind fest eingebaut:
 
-- **Bilder und Videos lokal** (ComfyUI): Du brauchst eine NVIDIA-GPU mit mindestens 12 GB Grafikspeicher und 40 GB freien Platz. Sonst wird das Modul nicht installiert (`installer/modules/72-local-media.sh`).
-- **Spracherkennung lokal** (Whisper in einem Container): Der Installer richtet sie für den Prozessor ein (Standardmodell „small“, Rechengenauigkeit int8). Eine Grafikkarte ist dafür nicht nötig (`installer/modules/55-voice.sh`).
-- **VMs**: QEMU/KVM. Das geht nur unter Linux, und die Virtualisierung (KVM) muss im BIOS eingeschaltet sein (`installer/modules/65-vms.sh`).
-- **Container**: incus, eingerichtet vom Linux-Installer (`installer/modules/70-containers.sh`). Auf dem Mac sind Container nur optional über eine zusätzliche Linux-VM (Colima) möglich, die dauerhaft Arbeitsspeicher kostet (`installer/install-mac.sh`).
+- **Bilder und Videos lokal** (ComfyUI): Du brauchst eine NVIDIA-GPU mit mindestens 12 GB Grafikspeicher und 40 GB freien Platz. Sonst wird das Modul nicht installiert.
+- **Spracherkennung lokal** (Whisper in einem Container): Der Installer richtet sie für den Prozessor ein (Standardmodell „small“, Rechengenauigkeit int8). Eine Grafikkarte ist dafür nicht nötig.
+- **VMs**: QEMU/KVM. Das geht nur unter Linux, und die Virtualisierung (KVM) muss im BIOS eingeschaltet sein.
+- **Container**: incus, eingerichtet vom Linux-Installer. Auf dem Mac sind Container nur optional über eine zusätzliche Linux-VM (Colima) möglich, die dauerhaft Arbeitsspeicher kostet.
 - **Cloud-Modelle**: Dafür ist keine besondere Hardware nötig, gerechnet wird beim Anbieter.
 - **Rechenknoten**: Ein Knoten ist ein freigegebener Ubuntu-Rechner, der sich von sich aus mit HydraHive verbindet (siehe **Compute-Nodes**).
 
-Es gibt **keine Prüfung der Hardware** beim Start und keine Sperre. Auf einem Laptop, unter WSL und auf dem Mac zeigt der Installer vor dem Start nur einen Hinweis, dass HydraHive dort zum Ausprobieren läuft (`installer/lib/homeserver-hint.sh`).
+Es gibt **keine Prüfung der Hardware** beim Start und keine Sperre. Auf einem Laptop, unter WSL und auf dem Mac zeigt der Installer vor dem Start nur einen Hinweis, dass HydraHive dort zum Ausprobieren läuft.
 
 *Stand: Hardware-Referenzen gemessen am 28.11.2026.*
