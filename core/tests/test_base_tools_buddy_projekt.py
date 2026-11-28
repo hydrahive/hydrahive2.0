@@ -60,3 +60,16 @@ def test_possible_tools_enthaelt_grundausstattung_fuer_projekt():
     with patch("hydrahive.agents.tool_pools.tool_pool_for", return_value=[]):
         assert BASE <= possible_tool_names({"id": "p", "type": "project", "tools": []})
         assert not BASE & possible_tool_names({"id": "s", "type": "specialist", "tools": []})
+
+
+def test_container_allowlist_filtert_auch_grundausstattung():
+    """Review #804 (sollte): Im Container-Projekt kommt nur durch, was die Allowlist erlaubt – auch bei der
+    Grundausstattung (error_report_prepare und save_prompt fehlen dort, help_search ist erlaubt)."""
+    from hydrahive.agents.effective_tools import effective_tool_names
+    container = {"id": "p", "mcp_server_ids": [], "allowed_plugins": [],
+                 "execution": {"mode": "container", "container": "hh-labor-probe", "workdir": "/work", "user": 1000}}
+    with patch("hydrahive.access.tool_filter.filter_tools", side_effect=lambda u, n: list(n)):
+        got = effective_tool_names({"id": "p", "type": "project", "tools": ["file_read"]}, username="till",
+                                   project=container)
+    assert "help_search" in got and "todo_write" in got
+    assert "error_report_prepare" not in got and "save_prompt" not in got

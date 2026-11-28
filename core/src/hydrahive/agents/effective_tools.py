@@ -4,8 +4,8 @@ Alle Prüfer rechnen hier: der Runner (Tool-Liste und ``allowed_tools``), die Ge
 ``agent_knowledge``) und später ``run_tool``. So kann kein Weg an einer Stufe vorbeilaufen.
 
 Feste Reihenfolge (S6):
-    Config ∪ Pool  →  Kategorien auflösen  →  ``scope_tools`` (Projekt, Container-Allowlist)
-    →  ``access_filter_tools`` (Besitzer)
+    Config ∪ Pool ∪ Grundausstattung (nur Buddy/Projekt)  →  Kategorien auflösen
+    →  ``scope_tools`` (Projekt, Container-Allowlist)  →  ``access_filter_tools`` (Besitzer)
 
 Der Katalog ist nur eine Suchhilfe und erweitert nie ein Recht: Was hier nicht herauskommt, darf der Agent nicht.
 In dieser Etappe ist ``pool`` immer ``None``; der Pool (Aufgabe 6) hängt sich später an genau dieser Stelle ein.
