@@ -1,6 +1,7 @@
 # Für den Homeserver gedacht – Hinweis und Hardware-Empfehlungen
 
-> **Status:** ENTWURF, wartet auf Tills Freigabe.
+> **Status:** FREIGEGEBEN (Till, 28.11.2026: „Zuschnitt passt“, „ja Hinweise bitte rein“, „Hardware kann als Referenz
+> stehen, keine internen Informationen bitte“).
 > **Anlass:** Till, 28.11.2026: „mehr hervorheben, dass es für einen Homeserver gedacht ist und nur zum Testen auf
 > lokalen Maschinen laufen sollte … Hardware-Vorschläge … als Referenz .2 für Homeserver mit allen Möglichkeiten.
 > Das volle Potenzial entfaltet sich nur, wenn eigene Hardware im Netzwerk vorhanden ist.“
@@ -68,8 +69,9 @@ Rechenknoten, Geräte im Haus.
 4. **Installer**: Läuft er auf einem Laptop (Akku vorhanden), unter WSL oder auf dem Mac, steht vor dem Start eine Zeile
    „HydraHive ist für einen dauerhaft laufenden Homeserver gedacht – hier zum Ausprobieren“. Kein Abbruch, keine Frage.
 
-Die konkreten Messwerte (§2) bleiben in dieser Spec; in Hilfe und README stehen nur die Ausbaustufen. Interne Namen,
-Adressen und Rollen unserer Server stehen **nicht** in öffentlichen Texten (Datenschutz-Prüfung des Wiki-Baus).
+In Hilfe und README stehen die Ausbaustufen und je Stufe die **Hardware einer echten Referenz-Instanz** (CPU-Klasse,
+RAM, Speicher, GPU). Interne Informationen – Rechnernamen, Adressen, Rollen, Containerlisten, Auslastung – stehen
+**nicht** in öffentlichen Texten (§7.3, Datenschutz-Prüfung des Wiki-Baus).
 
 ## 6. Nicht-Ziele
 
@@ -77,7 +79,14 @@ Adressen und Rollen unserer Server stehen **nicht** in öffentlichen Texten (Dat
 - Keine Prüfung der Hardware beim Start und keine Sperre – nur Hinweis.
 - Keine Mindestwerte unterhalb dessen, was wir betrieben haben.
 
-## 7. Offene Fragen an Till
+## 7. Entscheidungen (Till, 28.11.2026)
+
+1. Stufen-Zuschnitt wie in §4.
+2. Installer-Hinweis (§5.4) **ja**.
+3. Die Hardware der Referenz-Instanzen darf öffentlich stehen (CPU-Klasse, RAM, Speicher, GPU) – **ohne interne
+   Informationen**: keine Rechnernamen, Adressen, Rollen-Bezeichnungen, Containerlisten, Belegungen, Projektnamen.
+
+## 7a. Ursprüngliche Fragen
 
 1. Stufen-Zuschnitt so, oder anders schneiden (z. B. Stufe 1 und 2 zusammen)?
 2. Installer-Hinweis (§5.4) gewünscht, oder reicht README/Hilfe?
@@ -90,5 +99,5 @@ Adressen und Rollen unserer Server stehen **nicht** in öffentlichen Texten (Dat
 | HW1 | README de/en: Homeserver-Kasten unter „Was HydraHive ist“, Link auf die Hardware-Seite |
 | HW2 | Hilfe `hardware.md` mit Ausbaustufen und Code-Grenzen, jede Grenze mit Fundstelle belegt; in `pages.py` eingetragen; Wiki-Bau grün, Seite im Wiki und PDF |
 | HW3 | Wiki-Startseite und „Was ist HydraHive?“ verlinken die Seite |
-| HW4 | (falls gewünscht) Installer-Hinweis auf Laptop/WSL/Mac, mit Test, kein Abbruch |
+| HW4 | Installer-Hinweis auf Laptop (Akku), WSL und Mac, mit Test, kein Abbruch, keine Frage |
 | HW5 | Keine internen Namen/Adressen in öffentlichen Texten (Datenschutz-Prüfung des Wiki-Baus grün) |
