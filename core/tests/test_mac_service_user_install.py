@@ -29,6 +29,7 @@ def _run(tmp_path: Path, *args: str, **extra) -> tuple[list[str], subprocess.Com
          f'echo "service-user svc=${{HH_SVC_USER:-_hydrahive}}" >> "{log}"\n'
          '[ -f "$HH_TEST_SVC_FAIL" ] && exit 1\necho "${HH_SVC_USER:-_hydrahive}"\n')
     (inst / "lib" / "mac-roles.sh").write_text((INSTALLER / "lib" / "mac-roles.sh").read_text())
+    (inst / "lib" / "homeserver-hint.sh").write_text((INSTALLER / "lib" / "homeserver-hint.sh").read_text())
     (inst / "install-mac.sh").write_text(INSTALL.read_text())
     bin_ = tmp_path / "ibin"
     for name, body in (("uname", "echo Darwin"), ("brew", "exit 0"), ("ipconfig", "echo 10.0.0.2"),

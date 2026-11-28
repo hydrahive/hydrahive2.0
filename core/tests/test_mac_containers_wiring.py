@@ -38,6 +38,7 @@ def _run_install(tmp_path: Path, *args: str, **extra) -> list[str]:
         _exe(inst / "lib" / name, f'echo "{name}" >> "{log}"\n')
     _exe(inst / "lib" / "mac-service-user.sh", 'echo _hydrahive\n')       # Dienst-Konto (eigene Tests)
     (inst / "lib" / "mac-roles.sh").write_text((INSTALLER / "lib" / "mac-roles.sh").read_text())
+    (inst / "lib" / "homeserver-hint.sh").write_text((INSTALLER / "lib" / "homeserver-hint.sh").read_text())
     (inst / "install-mac.sh").write_text(INSTALL.read_text())
     bin_ = tmp_path / "ibin"
     for name, body in (("uname", "echo Darwin"), ("brew", "exit 0"), ("ipconfig", "echo 10.0.0.2"),

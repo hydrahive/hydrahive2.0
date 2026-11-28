@@ -192,6 +192,9 @@ export HH_INSTALL_TAILSCALE HH_TAILSCALE_AUTHKEY \
 # --------------------------------------------------------------- Vorab-Prüfung
 # shellcheck source=lib/preflight.sh
 source "$INSTALLER_DIR/lib/preflight.sh"
+# shellcheck source=lib/homeserver-hint.sh
+source "$INSTALLER_DIR/lib/homeserver-hint.sh"
+hh_homeserver_hint   # nur Laptop (Akku) oder WSL; kein Abbruch, keine Frage
 hh_apt_retries
 hh_preflight_dns || err "Abbruch vor der Installation: keine Namensauflösung (Hinweise oben)."
 
