@@ -28,6 +28,13 @@ AGENTEN = {
 }
 
 
+def _ohne_base(agent: dict, names: list[str]) -> list[str]:
+    """Die Grundausstattung (Task ac6639d6) prüfen eigene Tests; hier geht es um Pool, Filter und Reihenfolge."""
+    from hydrahive.agents.effective_tools import base_tools_for
+    extra = set(base_tools_for(agent)) - set(agent.get("tools") or [])
+    return [n for n in names if n not in extra]
+
+
 def _alt(agent: dict, project: dict | None, username: str) -> list[str]:
     """Der bisherige Runner-Code (runner.py 137–143 vor der Änderung), wörtlich nachgebaut."""
     from hydrahive.access.tool_filter import filter_tools as access_filter_tools
@@ -42,7 +49,8 @@ def _alt(agent: dict, project: dict | None, username: str) -> list[str]:
 def test_classic_gleich_wie_heute(name, project):
     from hydrahive.agents.effective_tools import effective_tool_names
     agent = AGENTEN[name]
-    assert effective_tool_names(agent, username="till", project=project) == _alt(agent, project, "till")
+    got = effective_tool_names(agent, username="till", project=project)
+    assert _ohne_base(agent, got) == _alt(agent, project, "till")
 
 
 def test_classic_gleich_wie_heute_mit_zugriffsfilter():
@@ -61,7 +69,7 @@ def test_container_projekt_filtert_pool():
     agent = {"id": "a", "type": "project", "tools": ["file_read"]}
     got = effective_tool_names(agent, username="till", project=CONTAINER_PROJEKT,
                                pool=["web_browser", "send_mail", "web_search", "plugin__git-stats__git_commits"])
-    assert got == ["file_read", "web_search"]                      # nur Container-Allowlist, Rest fällt raus
+    assert _ohne_base(agent, got) == ["file_read", "web_search"]   # nur Container-Allowlist, Rest fällt raus
 
 
 def test_besitzer_filter_gilt_fuer_pool():
@@ -160,7 +168,7 @@ def test_effective_liest_tool_pool_aus_der_config_nicht():
     from hydrahive.agents.effective_tools import effective_tool_names
     agent = {"id": "x", "type": "project", "tools": ["file_read"], "tool_pool": ["shell_exec"]}
     with patch("hydrahive.access.tool_filter.filter_tools", side_effect=lambda u, n: list(n)):
-        assert effective_tool_names(agent, username="u", project=None) == ["file_read"]
+        assert _ohne_base(agent, effective_tool_names(agent, username="u", project=None)) == ["file_read"]
 
 
 def test_doppelte_eintraege_werden_entfernt_bewusste_abweichung():
@@ -168,7 +176,7 @@ def test_doppelte_eintraege_werden_entfernt_bewusste_abweichung():
     from hydrahive.agents.effective_tools import effective_tool_names
     agent = {"id": "x", "type": "project", "tools": ["file_read", "file_write", "file_read"]}
     with patch("hydrahive.access.tool_filter.filter_tools", side_effect=lambda u, n: list(n)):
-        assert effective_tool_names(agent, username="u", project=None) == ["file_read", "file_write"]
+        assert _ohne_base(agent, effective_tool_names(agent, username="u", project=None)) == ["file_read", "file_write"]
 
 
 def test_aussen_einstufung_fail_closed_bei_fehler():
