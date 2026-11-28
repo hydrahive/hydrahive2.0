@@ -201,7 +201,8 @@ def test_kein_kernseiten_titel_nutzt_das_optional_zeichen():
 
 def test_readme_jede_markierte_zeile_und_kein_kern_mit_zeichen():
     """Review #809: Legende „ohne 🧩 = Kern“ – das Tasks-Modul muss in beiden Sprachen markiert sein."""
-    for name, word in (("README.de.md", "Tasks-Board"), ("README.md", "Tasks board")):
+    for name, word in (("README.de.md", "Tasks-Board"), ("README.md", "Tasks board"),
+                       ("README.de.md", "🧩 Samba-Shares"), ("README.md", "🧩 Samba shares")):   # Zusatz-Modul
         text = (REPO / name).read_text(encoding="utf-8")
-        line = next(l for l in text.splitlines() if word in l)
-        assert "🧩" in line, name
+        line = next((ln for ln in text.splitlines() if word in ln), "")
+        assert "🧩" in line, (name, word)
