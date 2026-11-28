@@ -28,8 +28,9 @@ def _union(config_tools: list[str] | None, pool: list[str] | None, base: list[st
 def base_tools_for(agent: dict) -> list[str]:
     """Grundausstattung (``areas.BASE_TOOLS``) für Buddy und Projekt-Agenten – automatisch, ohne Schalter.
 
-    Tills Entscheidung 28.11.2026 (Task ac6639d6): Buddy und Projekt-Agent bekommen sie, Spezialisten nicht (die erhalten
-    nur, was ihr Auftrag braucht). Die Katalog-Werkzeuge kommen im catalog-Modus ohnehin dazu (runner/_catalog_mode.py).
+    Tills Entscheidung 28.11.2026 (Task ac6639d6): Buddy und Projekt-Agent bekommen sie, Spezialisten nicht
+    (die erhalten nur, was ihr Auftrag braucht). Die Katalog-Werkzeuge kommen im catalog-Modus ohnehin dazu
+    (runner/_catalog_mode.py).
     Feste, sortierte Reihenfolge: gleiche Tool-Liste in jedem Lauf (Prompt-Cache).
     """
     if not (agent.get("is_buddy") or agent.get("type") == "project"):
