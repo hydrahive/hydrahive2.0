@@ -72,6 +72,12 @@ def test_f1_schritte_klick_warte_breite_in_reihenfolge(shots, tmp_path):
     assert a.schritte == (("klick", "Kristalle"), ("warte", 800), ("breite", 1200), ("klick", "Neu anlegen"))
 
 
+def test_f1_klick_enthaelt_fuer_listeneintraege(shots, tmp_path):
+    """Probelauf 29.11.: Listeneinträge haben Name + Untertitel (z. B. Agent + ID) – genauer Text passt nie."""
+    (a,) = _parse(shots, tmp_path, '<!-- shot: /memory | klick-enthaelt "Spiegelfrage" | klick "Kristalle" | name=a -->')
+    assert a.schritte == (("klick-enthaelt", "Spiegelfrage"), ("klick", "Kristalle"))
+
+
 def test_f1_senkrechter_strich_im_klicktext_ist_erlaubt(shots, tmp_path):
     (a,) = _parse(shots, tmp_path, '<!-- shot: /x | klick "Tag | Nacht" | name=a -->')
     assert a.schritte == (("klick", "Tag | Nacht"),)
@@ -426,3 +432,16 @@ def test_keine_zugangsdaten_im_skript():
     t = (HB / "shots.py").read_text(encoding="utf-8")
     assert not re.search(r"""(?i)["']?(pw|passwort|password)["']?\s*[:=]\s*["'][^"']{4,}""", t)
     assert not re.search(r"https?://\S*(\d{1,3}\.){3}\d{1,3}", t)
+
+
+
+# --- Selbstsigniertes Zertifikat nur bei privater IP (Probelauf 29.11. gegen den Handbuch-Container) ----------------
+
+@pytest.mark.parametrize(("url", "lax"), [
+    ("https://192.168.10.20", True), ("https://10.1.2.3:8443", True), ("https://127.0.0.1", True),
+    ("https://203.0.113.5", False), ("https://example.org", False), ("http://192.168.10.20", False),
+])
+def test_zertifikat_nur_bei_privater_ip_nicht_geprueft(shots, url, lax):
+    import ssl
+    ctx = shots._ssl_context(url)
+    assert (ctx is not None and ctx.verify_mode == ssl.CERT_NONE) is lax

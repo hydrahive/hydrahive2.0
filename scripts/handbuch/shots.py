@@ -7,6 +7,8 @@ Im Artikel steht, wo das Bild herkommt – Text und Bild veralten zusammen. Eine
 
 - `<app-pfad>`   Seite der Oberfläche, z. B. `/memory` (nur Buchstaben, Ziffern, `-`, `_`, `/`).
 - `klick "<Text>"`  klickt den SICHTBAREN Knopf oder Reiter mit genau diesem Text (Text darf `|` enthalten).
+- `klick-enthaelt "<Text>"`  klickt den ersten sichtbaren Knopf, dessen Text diesen Text enthält (z. B. einen
+  Listeneintrag mit Name und Untertitel).
 - `warte <ms>`   wartet (0–10000 ms), z. B. auf nachladende Listen.
 - `breite <px>`  Fensterbreite statt 1440 (320–3000), höchstens einmal.
 - `name=<datei>` Dateiname ohne Endung (a–z, 0–9, `-`); das Bild heißt `bilder/<datei>.webp` neben dem Artikel.
@@ -38,7 +40,9 @@ import io
 import json
 import os
 import re
+import ipaddress
 import socket
+import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -107,7 +111,7 @@ def _split(inner: str) -> list[str]:
 
 def fmt_step(step: tuple) -> str:
     verb, arg = step
-    return f'{verb} "{arg}"' if verb == "klick" else f"{verb} {arg}"
+    return f'{verb} "{arg}"' if verb in ("klick", "klick-enthaelt") else f"{verb} {arg}"
 
 
 def _parse_one(inner: str) -> tuple[str, str, tuple]:
@@ -128,11 +132,11 @@ def _parse_one(inner: str) -> tuple[str, str, tuple]:
             if not _NAME.match(tok[5:]):
                 raise _Bad("name= erlaubt nur a–z, 0–9 und - (höchstens 60 Zeichen)", tok)
             name = tok[5:]
-        elif verb == "klick":
-            m = re.fullmatch(r'klick\s+"(.+)"', tok)
+        elif verb in ("klick", "klick-enthaelt"):
+            m = re.fullmatch(verb + r'\s+"(.+)"', tok)
             if not m:
-                raise _Bad('klick braucht den Text in Anführungszeichen, z. B. klick "Kristalle"', tok)
-            schritte.append(("klick", m.group(1)))
+                raise _Bad(f'{verb} braucht den Text in Anführungszeichen, z. B. {verb} "Kristalle"', tok)
+            schritte.append((verb, m.group(1)))
         elif verb == "warte":
             m = re.fullmatch(r"warte\s+(\d+)", tok)
             if not m or int(m.group(1)) > MAX_WAIT_MS:
@@ -146,7 +150,7 @@ def _parse_one(inner: str) -> tuple[str, str, tuple]:
                 raise _Bad("breite steht mehrfach", tok)
             schritte.append(("breite", int(m.group(1))))
         else:
-            raise _Bad("unbekannter Schritt (erlaubt: klick \"…\", warte <ms>, breite <px>, name=<datei>)", tok or "(leer)")
+            raise _Bad("unbekannter Schritt (erlaubt: klick \"…\", klick-enthaelt \"…\", warte <ms>, breite <px>, name=<datei>)", tok or "(leer)")
     if name is None:
         raise _Bad("name=<datei> fehlt", inner.strip())
     return pfad, name, tuple(schritte)
@@ -208,6 +212,27 @@ def target(ins: Instruction) -> Path:
 
 # ── F2/F3: Zugang und neutraler Hostname ──────────────────────────────────────────────────────────────────────────────
 
+def _ssl_context(url: str) -> ssl.SSLContext | None:
+    """Der Handbuch-Container hat ein selbstsigniertes Zertifikat (wie der Browser mit ignore_https_errors).
+
+    Nur für https zu einer privaten IP wird die Prüfung abgeschaltet – gegen öffentliche Adressen bleibt sie an.
+    """
+    p = urlparse(url)
+    if p.scheme != "https" or not p.hostname:
+        return None
+    try:
+        ip = ipaddress.ip_address(p.hostname)
+    except ValueError:
+        return None
+    lan = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")]
+    if not any(ip in n for n in lan):               # nur Heimnetz/Loopback (RFC 1918), keine Doku- oder Sondernetze
+        return None
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
+
 def _http(method: str, url: str, body: Any = None, token: str | None = None, timeout: int = 30) -> tuple[int, Any]:
     data = None if body is None else json.dumps(body).encode("utf-8")
     headers = {"Accept": "application/json"}
@@ -217,7 +242,7 @@ def _http(method: str, url: str, body: Any = None, token: str | None = None, tim
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 – Schema in neutral_target geprüft
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context(url)) as r:  # noqa: S310
             raw, status = r.read(), r.status
     except urllib.error.HTTPError as e:
         raw, status = e.read(), e.code
@@ -374,7 +399,9 @@ class _PlaywrightShooter:
             page.wait_for_timeout(SETTLE_MS)
             for step in ins.schritte:
                 if step[0] == "klick":
-                    self._klick(page, step)
+                    self._klick(page, step, exact=True)
+                elif step[0] == "klick-enthaelt":
+                    self._klick(page, step, exact=False)
                 elif step[0] == "warte":
                     page.wait_for_timeout(step[1])
             return page.inner_text("body"), page.screenshot(type="png")
@@ -382,9 +409,10 @@ class _PlaywrightShooter:
             page.close()
 
     @staticmethod
-    def _klick(page, step: tuple) -> None:
+    def _klick(page, step: tuple, exact: bool = True) -> None:
         for el in page.locator("button, [role='tab'], [role='button']").all():
-            if el.is_visible() and el.inner_text().strip() == step[1]:
+            text = el.inner_text().strip() if el.is_visible() else None
+            if text is not None and (text == step[1] if exact else step[1] in text):
                 el.click(timeout=5000)
                 page.wait_for_timeout(600)
                 return
