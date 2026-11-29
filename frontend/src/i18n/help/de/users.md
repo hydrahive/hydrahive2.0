@@ -49,11 +49,13 @@ Login.
 ## Browser-Erweiterung koppeln
 
 Mit der HydraHive-Erweiterung für Chrome verwaltest du mehrere Server an einem
-Ort. Gekoppelt wird im **Profil** unter **Browser-Erweiterung**:
+Ort. Gekoppelt wird im **Profil** unter **Browser koppeln**:
 
 1. **Kopplungs-Code erzeugen** drücken. Der Code gilt nur **einmal** und nur
    wenige Minuten. Er wird nur einmal angezeigt.
-2. In der Erweiterung den Server eintragen und den Code einfügen.
+2. In der Erweiterung den Server eintragen und den Code einfügen. Die Erweiterung
+   lädst du in Chrome als entpackte Erweiterung (Entwicklermodus); eine
+   Anleitung liegt ihr bei.
 3. Danach steht der Browser unter **Gekoppelte Browser**, mit dem Namen, den du
    ihm gegeben hast, und der Zeit des letzten Zugriffs.
 

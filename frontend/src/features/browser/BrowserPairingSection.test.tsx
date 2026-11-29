@@ -64,3 +64,26 @@ describe("PairingCodeBox", () => {
     expect(html).toContain("browser.dismiss")
   })
 })
+
+import { BrowserKeysView } from "./BrowserKeysView"
+
+describe("BrowserKeysView", () => {
+  it("Ladefehler zeigt Fehler und „erneut laden“, nie „noch kein Browser gekoppelt“", () => {
+    const html = renderToStaticMarkup(<BrowserKeysView load="error" keys={[]} onRemove={noop} onRetry={noop} />)
+    expect(html).toContain("browser.load_failed")
+    expect(html).toContain("browser.retry")
+    expect(html).not.toContain("browser.empty")
+  })
+
+  it("leere Liste nach erfolgreichem Laden zeigt den Hinweis", () => {
+    const html = renderToStaticMarkup(<BrowserKeysView load="ok" keys={[]} onRemove={noop} onRetry={noop} />)
+    expect(html).toContain("browser.empty")
+    expect(html).not.toContain("browser.load_failed")
+  })
+
+  it("während des Ladens weder Liste noch Fehler", () => {
+    const html = renderToStaticMarkup(<BrowserKeysView load="loading" keys={[]} onRemove={noop} onRetry={noop} />)
+    expect(html).toContain("browser.loading")
+    expect(html).not.toContain("browser.empty")
+  })
+})

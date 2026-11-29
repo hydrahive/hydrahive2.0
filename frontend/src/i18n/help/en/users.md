@@ -45,11 +45,12 @@ or script can use the HydraHive API without interactive login.
 ## Pair the browser extension
 
 With the HydraHive extension for Chrome you manage several servers in one place.
-Pairing happens in your **Profile** under **Browser extension**:
+Pairing happens in your **Profile** under **Pair browser**:
 
 1. Press **Create pairing code**. The code works **once** and only for a few
    minutes. It is shown only once.
-2. In the extension, enter the server and paste the code.
+2. In the extension, enter the server and paste the code. You load the extension
+   in Chrome as an unpacked extension (developer mode); instructions come with it.
 3. The browser then appears under **Paired browsers**, with the name you gave it
    and the time of its last access.
 
