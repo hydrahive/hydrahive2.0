@@ -44,7 +44,7 @@ Ein paar Besonderheiten:
 - Hat ein Agent sein Limit an Arbeitsschritten erreicht, steht „⏸ pausiert“ an der Session, und sie steht in **Direkt**
   ganz oben. Mach dort weiter, statt eine neue Session zu starten (siehe **Weitermachen** unten).
 - Eine blasse Zeile mit Warnzeichen und „verwaist“ gehört zu einem Agenten, den es nicht mehr gibt. Oben im Chat steht
-  dann „Diese Session ist verwaist – der zugehörige Agent wurde gelöscht.“ mit dem Knopf **Session löschen**. Das
+  dann „Diese Session ist verwaist — der zugehörige Agent wurde gelöscht.“ mit dem Knopf **Session löschen**. Das
   Eingabefeld ist gesperrt.
 - Sessions, die durch Übergaben anderer Agenten über AgentLink entstehen, blendet die Liste aus, solange sie nicht
   ausdrücklich sichtbar geschaltet sind.
@@ -62,9 +62,10 @@ Ganz unten in der linken Spalte gibst du für die gewählte Session zwei Dinge v
 
 ### Der Chat
 
-Oben im Chat stehen der Titel, die gekürzte Session-ID, das Modell und der Verbrauch der letzten Antwort (↑ gesendet,
+Oben im Chat stehen der Titel, die gekürzte Session-ID, das Standardmodell des Agenten (ein für die Session
+gewähltes Modell siehst du unten unter **Modell**) und der Verbrauch der letzten Antwort (↑ gesendet,
 ↓ empfangen, ⚡ aus dem Zwischenspeicher gelesen, 💾 in den Zwischenspeicher geschrieben). Rechts daneben zeigt ein
-Balken, wie voll der Kontext ist: „verbraucht / Schwelle“ und die Zahl der Nachrichten (✉). Fährst du mit der Maus über
+Balken, wie voll der Kontext ist: „verbraucht / Schwelle“ und, falls für den Agenten eine Grenze gilt, die Zahl der Nachrichten (✉). Fährst du mit der Maus über
 den Titel, siehst du den Anfang des System-Prompts des Agenten.
 
 Unter jeder Antwort stehen die Zahlen der Antwort (Tokens, geschätzte Kosten, Modell). Hat HydraHive unterwegs das
@@ -76,7 +77,7 @@ Block **Reasoning**. Bilder, Audio, Videos und PDFs, auf die die Antwort verweis
 
 An einer Antwort gibt es kleine Knöpfe: **Kopieren**, **Vorlesen**, **Neu generieren** und **Raw JSON**.
 **Neu generieren** verwirft die Antwort und lässt deine Frage erneut beantworten. **Raw JSON** zeigt die rohe Antwort
-statt des schön gesetzten Texts. Mit dem Stopp-Knopf („Stop – Antwort abbrechen“) unten rechts brichst du eine
+statt des schön gesetzten Texts. Mit dem Stopp-Knopf („Stop — Antwort abbrechen“) unten rechts brichst du eine
 laufende Antwort ab.
 
 ### Neuer Chat und Compact
@@ -148,7 +149,7 @@ vorkamen.
 
 ### Der Workspace
 
-Rechts zeigt der **Workspace** die Dateien des Agenten, bei einer Projekt-Session die des Projekts. Der Reiter
+Rechts zeigt der **Workspace** die Dateien des Agenten, beim Projekt-Agenten also den Projektordner. Der Reiter
 **Files** ist der Dateibaum; ein Klick auf eine Datei öffnet sie in einer Ansicht über dem Chat. Der Reiter **Git**
 zeigt, wie viele Dateien geändert sind, und hat **Alle stagen** und **Commit…**. Fehlt ein Repository, steht „Kein
 Git-Repository“. Module können weitere Reiter ergänzen. Der Baum lädt von selbst neu, wenn ein Lauf fertig ist; mit dem
