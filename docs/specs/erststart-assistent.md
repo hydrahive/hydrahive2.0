@@ -35,14 +35,28 @@ Nicht-Admins: `403 admin_only`.
 ### `GET /api/llm/catalog/recommended?provider_id=<id>` – nur Admins
 
 ```json
-{"provider_id": "anthropic", "model": "claude-opus-4-8", "candidates": ["claude-opus-4-8", "claude-haiku-4-5"]}
+{"provider_id": "anthropic", "model": "claude-sonnet-5",
+ "tiers": {"recommended": "claude-sonnet-5", "budget": "claude-haiku-4-5", "strong": "claude-opus-5-5"},
+ "candidates": ["claude-opus-5-5", "claude-sonnet-5", "claude-haiku-4-5"]}
 ```
 
 Grundlage ist allein der Katalog (`catalog.catalog_for_providers`: Live-Liste, sonst `STATIC_MODELS`, angereichert
-mit `METADATA`). Keine eigene Modellliste. Rangfolge in `llm/catalog_recommend.py`: nur Textmodelle mit
-Werkzeugen (`tool_use` nicht `false`), gepflegte vor unbekannten, belegte Werkzeuge vor unklaren, größeres
-Kontextfenster zuerst, sonst Katalog-Reihenfolge. `model` ist `null`, wenn nichts passt. Der Anbieter muss in der
-`llm.json` stehen (der Assistent speichert ihn vorher mit `PUT /api/llm`), sonst `404 llm_provider_not_configured`.
+mit `METADATA`). Die Stufen (Zieldokument erststart-modellstufen, S1–S3) stehen an **einer** Stelle,
+`llm/model_tiers.py`: je Anbieter `recommended` (ausgewogen, vorausgewählt), `budget` (günstig), `strong` (stark,
+teuer), jeweils eine geordnete Liste von IDs oder Familien-Präfixen (`…*`); der erste verfügbare Eintrag gewinnt.
+Anthropic und ChatGPT/Codex nutzen `agents/templates/_defaults._FAMILY`. Keine ID ist erfunden (Test).
+
+- `tiers`: fehlende Stufen sind `null` (die Karte erscheint dann nicht). `budget`/`strong` sind `null`, wenn sie dasselbe
+  Modell wie `recommended` wären.
+- `model` = `tiers.recommended`. Ohne gepflegte oder verfügbare Vorauswahl: erstes in `METADATA` gepflegtes Modell, das
+  kein Variantenname ist und nicht die starke Stufe, in Katalog-Reihenfolge. Das Kontextfenster zählt nicht mehr.
+  `null`, wenn nichts passt.
+- `candidates` (für „Alle Modelle“): nur Textmodelle mit Werkzeugen (`tool_use` nicht `false`); Varianten (`:batch`,
+  `multi-agent`, `auto`/`auto-*`, `pareto-*`, Router `free`) hinten, gepflegte vor unbekannten, belegte Werkzeuge vor
+  unklaren, sonst Katalog-Reihenfolge.
+
+Der Anbieter muss in der `llm.json` stehen (der Assistent speichert ihn vorher mit `PUT /api/llm`), sonst
+`404 llm_provider_not_configured`.
 
 ### Standardmodell und Master
 
