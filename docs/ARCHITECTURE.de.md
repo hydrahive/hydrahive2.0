@@ -384,7 +384,7 @@ Git-Operationen laufen gegen Repository-Mappings innerhalb des Projekt-Workspace
 
 Der Code-Graph lässt das lokale `graphify`-Binary über gewählte Projekt-Verzeichnisse laufen. Query-Tools exponieren Natural-Language-Query, Explanation, Shortest-Paths und Reverse-Impact-Traversal. Graph-Ergebnisse sind nur nach einem erfolgreichen Build/Refresh aktuell.
 
-**Quellen:** `core/src/hydrahive/projects/`, `api/routes/projects*.py`, `code_graph*.py`, `tools/code_graph_tools.py`, `modules/tasks/`.
+**Quellen:** `core/src/hydrahive/projects/`, `api/routes/projects*.py`, `code_graph*.py`, `tools/code_graph_tools.py`, Modul `tasks` (hydrahive2-modules).
 
 ---
 

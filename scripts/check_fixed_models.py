@@ -4,7 +4,8 @@
 Module sollen eine Rolle (Agenten-Template) anfragen statt eines festen Modells. Ausnahme pro Zeile mit
 Kommentar `# feste-modell-id: Grund`. Tests (`*/tests/*`) sind ausgenommen.
 
-Aufruf: python3 scripts/check_fixed_models.py [Ordner …]   (Standard: modules/)
+Aufruf: python3 scripts/check_fixed_models.py [Ordner …]   (Standard: modules/; im Kern gibt es den Ordner
+seit Review-Welle 1 Etappe D nicht mehr, gedacht für den Checkout von hydrahive2-modules)
 Exit 1 bei Treffern ohne Begründung.
 """
 from __future__ import annotations

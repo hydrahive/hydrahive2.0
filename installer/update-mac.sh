@@ -93,6 +93,18 @@ fi
 log "Python-Pakete aktualisieren"
 sudo -H -u "$HH_USER" "$HH_REPO_DIR/.venv/bin/pip" install -e "$HH_REPO_DIR/core" >> "$LOG" 2>&1 \
   || fail "pip install fehlgeschlagen"
+
+# Modul-Hub-Cache aktualisieren: Quelle der Notfall-Reparatur des Pflichtmoduls
+# tasks (Review-Welle 1, Etappe D). Nie fatal; ohne Netz bleibt der Cache stehen.
+HUB_CACHE="$HH_REPO_DIR/installer/lib/module-hub-cache.sh"
+if [ -f "$HUB_CACHE" ]; then
+  log "Modul-Hub-Cache aktualisieren"
+  # shellcheck source=lib/module-hub-cache.sh
+  source "$HUB_CACHE"
+  hh_module_hub_cache "$HH_REPO_DIR" "$HH_DATA_DIR" "$HH_USER" 2>&1 | to_log || true
+else
+  log "Modul-Hub-Cache übersprungen ($HUB_CACHE fehlt)"
+fi
 HEAL="$HH_REPO_DIR/installer/lib/mac-python-heal.sh"
 if [ -f "$HEAL" ]; then
   # shellcheck source=lib/mac-python-heal.sh

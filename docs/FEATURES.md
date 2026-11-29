@@ -208,7 +208,7 @@ The loader imports plugin Python and calls `on_load(ctx)` inside the backend pro
 
 The current Tasks panel supports create, priority and status transitions. The core repository does not contain the previously documented project-task comments or GitHub issue synchronization subsystem.
 
-**Sources:** `core/src/hydrahive/projects/`, `core/src/hydrahive/api/routes/projects*.py`, `smbmounts.py`, `frontend/src/features/cockpit/project/`, `modules/tasks/`.
+**Sources:** `core/src/hydrahive/projects/`, `core/src/hydrahive/api/routes/projects*.py`, `smbmounts.py`, `frontend/src/features/cockpit/project/`, Modul `tasks` (hydrahive2-modules).
 
 ### Code graph
 

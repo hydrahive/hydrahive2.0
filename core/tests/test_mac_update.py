@@ -66,6 +66,7 @@ if [ "$1" = run ] && [ -n "${{HH_FRONTEND_OUTDIR:-}}" ]; then mkdir -p "$HH_FRON
     (repo / "installer" / "lib" / "mac-document-tools.sh").symlink_to(INSTALLER / "lib" / "mac-document-tools.sh")
     (repo / "installer" / "lib" / "mac-roles.sh").symlink_to(INSTALLER / "lib" / "mac-roles.sh")
     (repo / "installer" / "lib" / "frontend-swap.sh").symlink_to(INSTALLER / "lib" / "frontend-swap.sh")
+    (repo / "installer" / "lib" / "module-hub-cache.sh").symlink_to(INSTALLER / "lib" / "module-hub-cache.sh")
     (repo / "frontend" / "dist").mkdir(parents=True)
     (repo / "frontend" / "dist" / "index.html").write_text("<html/>")
     (repo / "frontend" / "dist" / ".hh-frontend-rev").write_text("fe-rev-1\n")   # Build passt zum Stand
@@ -660,3 +661,21 @@ def test_successful_build_swaps_and_marks_new_dist(mac):
     assert (fe / "dist" / ".hh-frontend-rev").read_text().strip() == "fe-rev-2"
     assert (fe / "dist.alt" / ".hh-frontend-rev").read_text().strip() == "fe-rev-1"
     assert not (fe / "dist.neu").exists()
+
+
+def test_update_fills_module_hub_cache_as_service_user(mac):
+    """Etappe D (D1/D4): update-mac.sh holt nach pip den Modul-Hub-Cache (Quelle der tasks-Notfallreparatur)."""
+    r = _update(mac)
+    assert r.returncode == 0, r.stdout + r.stderr
+    calls = _calls(mac)
+    assert "python -m hydrahive.modules.hub_prefetch" in calls
+    assert calls.index("pip install -e") < calls.index("hydrahive.modules.hub_prefetch")
+    assert "Modul-Hub-Cache aktualisieren" in mac["log"].read_text() + r.stdout
+
+
+def test_update_survives_missing_hub_cache_helper(mac):
+    """Ältere Checkouts ohne den Helfer: Update läuft weiter, nur ein Hinweis im Log."""
+    (mac["repo"] / "installer" / "lib" / "module-hub-cache.sh").unlink()
+    r = _update(mac)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "hub_prefetch" not in _calls(mac)

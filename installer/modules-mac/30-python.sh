@@ -24,4 +24,11 @@ as_svc "$VENV/bin/pip" install --quiet --upgrade pip
 log "Installiere hydrahive-core"
 as_svc "$VENV/bin/pip" install --quiet -e "$HH_REPO_DIR/core"
 
+# Modul-Hub-Cache füllen: Quelle der Notfall-Reparatur des Pflichtmoduls tasks
+# (Review-Welle 1, Etappe D). Nie fatal.
+log "Modul-Hub-Cache füllen"
+# shellcheck source=../lib/module-hub-cache.sh
+source "$(dirname "$0")/../lib/module-hub-cache.sh"
+hh_module_hub_cache "$HH_REPO_DIR" "${HH_DATA_DIR:-/usr/local/var/hydrahive2}" "$HH_USER" "$(hh_svc_home)"
+
 log "Backend bereit"

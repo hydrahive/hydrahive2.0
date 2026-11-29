@@ -17,6 +17,12 @@ hh_run_as_owner "$HH_USER" "$VENV/bin/python" -m pip install --upgrade pip
 log "Installiere hydrahive-core (editable + Dependencies)"
 hh_run_as_owner "$HH_USER" "$VENV/bin/python" -m pip install -e "$HH_REPO_DIR/core"
 
+# Modul-Hub-Cache füllen: Quelle der Notfall-Reparatur des Pflichtmoduls tasks
+# (Review-Welle 1, Etappe D). Nie fatal.
+# shellcheck source=installer/lib/module-hub-cache.sh
+source "$INSTALLER_DIR/lib/module-hub-cache.sh"
+hh_module_hub_cache "$HH_REPO_DIR" "${HH_DATA_DIR:-/var/lib/hydrahive2}" "$HH_USER"
+
 # Das Python-Paket allein enthält keinen Browser. Immer die exakt zur
 # installierten Playwright-Version passende Chromium-Revision sicherstellen;
 # der Befehl ist idempotent und lädt bei vorhandenem Match nichts erneut.

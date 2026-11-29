@@ -213,6 +213,17 @@ log "Backend-Dependencies aktualisieren"
 hh_run_as_owner "$HH_USER" \
   "$HH_REPO_DIR/.venv/bin/python" -m pip install -e "$HH_REPO_DIR/core"
 
+# Modul-Hub-Cache aktualisieren: Quelle der Notfall-Reparatur des Pflichtmoduls
+# tasks (Review-Welle 1, Etappe D). Nie fatal; ohne Netz bleibt der Cache stehen.
+HUB_CACHE="$HH_REPO_DIR/installer/lib/module-hub-cache.sh"
+if [ -f "$HUB_CACHE" ]; then
+  # shellcheck source=lib/module-hub-cache.sh
+  source "$HUB_CACHE"
+  hh_module_hub_cache "$HH_REPO_DIR" "$HH_DATA_DIR" "$HH_USER"
+else
+  log "Modul-Hub-Cache übersprungen ($HUB_CACHE fehlt)"
+fi
+
 # graphify für den Code-Graph vorinstallieren (sonst erst beim ersten Bauen).
 # shellcheck source=lib/graphify.sh
 source "$HH_REPO_DIR/installer/lib/graphify.sh"

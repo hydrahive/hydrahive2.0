@@ -22,5 +22,8 @@ def test_begruendung_und_tests_ausgenommen(tmp_path):
     assert cfm.scan([tmp_path]) == []
 
 
-def test_kern_module_sauber():
-    assert cfm.scan([_SCRIPT.parents[1] / "modules"]) == []
+def test_fehlender_ordner_wird_uebersprungen(tmp_path, capsys):
+    # Seit Etappe D (Review 29.11.2026) hat der Kern keinen modules/-Ordner mehr; die
+    # Module liegen in hydrahive2-modules. Der Standardaufruf darf daran nicht scheitern.
+    assert cfm.main([str(tmp_path / "gibt-es-nicht")]) == 0
+    assert "Keine festen Modellnamen" in capsys.readouterr().out
