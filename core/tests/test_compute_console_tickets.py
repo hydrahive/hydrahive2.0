@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from hydrahive.compute import console_tickets as tickets
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.containers import db as cdb
 from hydrahive.vms import db as vmdb
 from hydrahive.db.connection import init_db

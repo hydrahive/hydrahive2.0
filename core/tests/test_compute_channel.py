@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from hydrahive.compute import channel, channel_monitor, jobs
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.db.connection import db, init_db
 from hydrahive.settings import settings
 

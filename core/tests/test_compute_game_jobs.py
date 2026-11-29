@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.compute import game_resources, job_protocol, job_signing, jobs
 from hydrahive.compute.channel_message import AgentMessage
 from hydrahive.db.connection import db, init_db

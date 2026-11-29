@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from hydrahive.compute import channel, jobs
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.compute.channel_message import ProtocolError, parse_message
 from hydrahive.db.connection import init_db
 from hydrahive.settings import settings

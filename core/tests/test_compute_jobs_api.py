@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from hydrahive.api.middleware import users
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.compute import jobs
 from tests.conftest import error_code
 

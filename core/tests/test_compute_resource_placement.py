@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from hydrahive.api.routes import containers_crud, vms_lifecycle
 from hydrahive.api.routes._container_helpers import ContainerCreate
 from hydrahive.api.routes._vm_lifecycle_schemas import VMCreate
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.containers import db as cdb
 from hydrahive.containers.models import Container
 from hydrahive.vms import _passthrough_db as passthrough_db

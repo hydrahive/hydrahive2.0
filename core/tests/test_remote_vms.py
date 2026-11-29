@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.compute import job_protocol, jobs
 from hydrahive.vms import db as vmdb
 from hydrahive.vms import remote

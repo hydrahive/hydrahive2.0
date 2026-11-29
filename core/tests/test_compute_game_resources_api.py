@@ -6,7 +6,7 @@ import pytest
 
 from hydrahive.api.middleware import users
 from hydrahive.compute import audit
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.db._utils import uuid7
 from tests.conftest import error_code
 

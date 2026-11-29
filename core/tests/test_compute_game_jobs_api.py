@@ -5,7 +5,7 @@ import hashlib
 import pytest
 
 from hydrahive.api.middleware import users
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.compute import game_resources
 from hydrahive.db._utils import uuid7
 from hydrahive.projects import config as project_config

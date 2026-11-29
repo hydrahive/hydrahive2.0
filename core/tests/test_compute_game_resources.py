@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.compute import game_resources
 from hydrahive.compute.models import ExecutionBinding
 from hydrahive.db.connection import init_db

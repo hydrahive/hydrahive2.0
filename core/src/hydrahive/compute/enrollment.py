@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+import sqlite3
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -36,10 +37,10 @@ class CreatedEnrollmentToken:
 
 
 @dataclass(frozen=True)
-class ConsumedEnrollmentToken:
+class TokenState:
     token_id: str
     requested_name: str
-    created_by: str
+    consumed: bool
 
 
 def _validate_text(value: str, field: str, maximum: int) -> str:
@@ -108,23 +109,33 @@ def create_token(
     return CreatedEnrollmentToken(token_id, token, requested_name, expires_at)
 
 
-def consume_token(token: str) -> ConsumedEnrollmentToken:
-    digest = token_digest(token)
-    consumed_at = now_iso()
-    with db(immediate=True) as conn:
-        row = conn.execute(
-            """SELECT token_id, requested_name, created_by
-               FROM compute_enrollment_tokens
-               WHERE token_hmac = ? AND consumed_at IS NULL AND expires_at > ?""",
-            (digest, consumed_at),
-        ).fetchone()
-        if row is None:
-            raise EnrollmentError()
-        result = conn.execute(
-            """UPDATE compute_enrollment_tokens SET consumed_at = ?
-               WHERE token_id = ? AND consumed_at IS NULL AND expires_at > ?""",
-            (consumed_at, row["token_id"], consumed_at),
-        )
-        if result.rowcount != 1:  # pragma: no cover - BEGIN IMMEDIATE serializes consumers
-            raise EnrollmentError()
-    return ConsumedEnrollmentToken(row["token_id"], row["requested_name"], row["created_by"])
+def lookup_token(conn: sqlite3.Connection, digest: str, *, now: str) -> TokenState:
+    """Einzige Gültigkeitsprüfung eines Enrollment-Tokens.
+
+    Unbekannt -> EnrollmentError. Bereits verbraucht -> ``TokenState(consumed=True)``:
+    der Aufrufer entscheidet über die Wiederherstellung und prüft das Ablaufdatum
+    dann bewusst nicht. Unverbraucht und abgelaufen -> EnrollmentError.
+    """
+    row = conn.execute(
+        """SELECT token_id, requested_name, expires_at, consumed_at
+           FROM compute_enrollment_tokens WHERE token_hmac = ?""",
+        (digest,),
+    ).fetchone()
+    if row is None:
+        raise EnrollmentError()
+    if row["consumed_at"] is not None:
+        return TokenState(row["token_id"], row["requested_name"], consumed=True)
+    if row["expires_at"] <= now:
+        raise EnrollmentError()
+    return TokenState(row["token_id"], row["requested_name"], consumed=False)
+
+
+def mark_consumed(conn: sqlite3.Connection, token_id: str, *, now: str) -> None:
+    """Einziger Verbrauch eines Tokens; läuft in derselben BEGIN-IMMEDIATE-Transaktion wie lookup_token."""
+    result = conn.execute(
+        """UPDATE compute_enrollment_tokens SET consumed_at = ?
+           WHERE token_id = ? AND consumed_at IS NULL AND expires_at > ?""",
+        (now, token_id, now),
+    )
+    if result.rowcount != 1:  # pragma: no cover - BEGIN IMMEDIATE serializes consumers
+        raise EnrollmentError()

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.compute.models import MAX_NODE_JSON_BYTES, ComputeNode
 from hydrahive.containers import db as container_db
 from hydrahive.db.connection import init_db
