@@ -1,4 +1,5 @@
-// Plan docs/plans/admin-luecken-schliessen.md, Task 6: Fensterwechsel räumt fensterbezogene URL-Teile weg.
+// Plan docs/plans/admin-luecken-schliessen.md, Task 6 (seit Welle 2/W2a in features/overlays):
+// Fensterwechsel räumt fensterbezogene URL-Teile weg.
 import { describe, expect, it } from "vitest"
 import { nextOverlayParams } from "./overlayParams"
 
@@ -18,5 +19,9 @@ describe("nextOverlayParams", () => {
     const before = p("section=federation&tab=peers")
     nextOverlayParams(before, null)
     expect(before.toString()).toBe("section=federation&tab=peers")
+  })
+  it("setzt fensterbezogene Werte des neuen Fensters (tab, container), leere Werte nicht", () => {
+    expect(nextOverlayParams(p("x=1&tab=alt"), "llm", { tab: "catalog", container: null }).toString())
+      .toBe("x=1&section=llm&tab=catalog")
   })
 })

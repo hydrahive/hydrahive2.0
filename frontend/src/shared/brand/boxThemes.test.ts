@@ -3,7 +3,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { ADMIN_OVERLAY_THEME, BOX_THEMES } from "./boxThemes"
-import { isAdminOverlayId } from "@/features/cockpit/admin/adminOverlayRegistry"
+import { isOverlayId } from "@/features/overlays/registry"
 
 const PUBLIC = join(__dirname, "../../../public")
 const OVERLAY_IDS = ["users", "modules", "plugins", "credentials", "mcp", "llm", "extensions", "system",
@@ -30,7 +30,7 @@ describe("BOX_THEMES", () => {
 describe("ADMIN_OVERLAY_THEME", () => {
   it("jedes Admin-Fenster hat ein Thema", () => {
     for (const id of OVERLAY_IDS) {
-      expect(isAdminOverlayId(id), id).toBe(true)
+      expect(isOverlayId(id), id).toBe(true)
       expect(Object.keys(BOX_THEMES)).toContain(ADMIN_OVERLAY_THEME[id as keyof typeof ADMIN_OVERLAY_THEME])
     }
   })

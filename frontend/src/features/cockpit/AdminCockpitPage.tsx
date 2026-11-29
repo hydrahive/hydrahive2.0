@@ -5,9 +5,8 @@ import { explicitAiActions, openLocalPath } from "./actionRegistry"
 import { AccessNotice } from "@/features/access/AccessNotice"
 import { TileIcon } from "@/shared/brand/TileIcon"
 import { AdminHealthPanel } from "./admin/AdminHealthPanel"
-import { AdminOverlays } from "./admin/AdminOverlays"
-import { OVERLAY_BY_ACTION, OVERLAY_BY_PATH } from "./admin/adminOverlayRegistry"
-import { useAdminOverlayNavigation } from "./admin/useAdminOverlayNavigation"
+import { overlayForPath } from "@/features/overlays/registry"
+import { useOverlay } from "@/features/overlays/useOverlay"
 import { ADMIN_AREAS, OPS_LINKS, type AdminLink } from "./adminCockpitLinks"
 
 /**
@@ -15,11 +14,12 @@ import { ADMIN_AREAS, OPS_LINKS, type AdminLink } from "./adminCockpitLinks"
  * Verwaltung links, Betrieb in der Mitte, echter Zustand rechts – keine Erklär- und Roadmap-Kästen mehr.
  */
 export function AdminCockpitPage() {
-  const { overlay, selectedContainerId, setOverlay, setContainerDetail } = useAdminOverlayNavigation()
+  // Fenster rendert der OverlayHost im Layout (Review-Welle 2, W2a); hier nur öffnen.
+  const { open: openOverlay } = useOverlay()
 
   const open = (link: AdminLink) => {
-    const target = (link.id ? OVERLAY_BY_ACTION[link.id] : undefined) ?? OVERLAY_BY_PATH[link.path]
-    if (target) setOverlay(target)
+    const target = overlayForPath(link.path, link.id)
+    if (target) openOverlay(target)
     else openLocalPath(link.path)
   }
   const openAgent = () => openLocalPath(explicitAiActions.find((a) => a.id === "admin-agent")?.path ?? "/buddy")
@@ -46,7 +46,7 @@ export function AdminCockpitPage() {
         </aside>
 
         <main className="space-y-[10px] xl:min-h-0 xl:overflow-y-auto">
-          <AccessNotice onOpen={() => setOverlay("access")} />
+          <AccessNotice onOpen={() => openOverlay("access")} />
           <CockpitPanel theme="werkzeug" title="Betriebszentrale" eyebrow="Betrieb">
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {OPS_LINKS.map((item) => (
@@ -61,12 +61,10 @@ export function AdminCockpitPage() {
         </main>
 
         <aside className="lg:col-span-2 xl:col-span-1 xl:min-h-0 xl:overflow-y-auto">
-          <AdminHealthPanel onOpenSystem={() => setOverlay("system")} onOpenAgent={openAgent} />
+          <AdminHealthPanel onOpenSystem={() => openOverlay("system")} onOpenAgent={openAgent} />
         </aside>
       </div>
 
-      <AdminOverlays overlay={overlay} selectedContainerId={selectedContainerId}
-        onClose={() => setOverlay(null)} onSelectContainer={setContainerDetail} />
     </CockpitShell>
   )
 }

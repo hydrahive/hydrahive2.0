@@ -1,4 +1,4 @@
-import type { AdminOverlayId } from "@/features/cockpit/admin/adminOverlayRegistry"
+import type { OverlayId } from "@/features/overlays/registry"
 
 /** Themen der Boxen: jedes Thema hat einen festen Kopf von Tills Hydra (Task 0dda5420, Till: „fester Kopf nach Thema“). */
 export type BoxTheme = "wissen" | "werkzeug" | "status" | "ideen" | "kontakt"
@@ -23,7 +23,7 @@ export const BOX_THEMES: Record<BoxTheme, ThemeLook> = {
 }
 
 /** Fester Kopf je Admin-Fenster (eine Stelle statt in 20 Dateien). */
-export const ADMIN_OVERLAY_THEME: Record<AdminOverlayId, BoxTheme> = {
+export const ADMIN_OVERLAY_THEME: Record<OverlayId, BoxTheme> = {
   users: "kontakt", credentials: "kontakt", access: "kontakt",
   modules: "werkzeug", plugins: "werkzeug", extensions: "werkzeug", containers: "werkzeug",
   vms: "werkzeug", nodes: "werkzeug", jobs: "werkzeug", "scheduled-tasks": "werkzeug", archive: "werkzeug",

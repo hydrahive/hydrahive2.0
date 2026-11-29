@@ -1,7 +1,7 @@
 // Plan docs/plans/admin-cockpit-kompakt.md: jeder Einstieg genau einmal, nichts geht verloren.
 import { describe, expect, it } from "vitest"
 import { ADMIN_AREAS, OPS_LINKS } from "./adminCockpitLinks"
-import { OVERLAY_BY_ACTION, OVERLAY_BY_PATH } from "./admin/adminOverlayRegistry"
+import { overlayForPath } from "@/features/overlays/registry"
 
 const alle = [...ADMIN_AREAS, ...OPS_LINKS]
 
@@ -32,7 +32,7 @@ describe("Admin-Cockpit-Einstiege", () => {
   it("jeder Einstieg öffnet ein Admin-Fenster oder ist eine bekannte eigene Seite", () => {
     const eigeneSeiten = new Set(["/skills"])
     for (const l of alle) {
-      const fenster = OVERLAY_BY_PATH[l.path] ?? (l.id ? OVERLAY_BY_ACTION[l.id] : undefined)
+      const fenster = overlayForPath(l.path, l.id) ?? undefined
       expect(fenster ?? (eigeneSeiten.has(l.path) ? "seite" : undefined), l.path).toBeDefined()
     }
   })

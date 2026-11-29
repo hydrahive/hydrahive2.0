@@ -3,7 +3,7 @@ import { Archive, Boxes, Brain, CircuitBoard, Container, GitBranch, Globe, KeyRo
 
 /**
  * Einstiege der Admin-Cockpit-Startseite (Plan admin-cockpit-kompakt): jeder genau einmal.
- * `id` = Aktions-Kennung für OVERLAY_BY_ACTION (z. B. „users“ öffnet das Benutzer-Fenster).
+ * `id` = Aktions-Kennung für overlayForPath (features/overlays/registry) (z. B. „users“ öffnet das Benutzer-Fenster).
  */
 export interface AdminLink {
   id?: string
