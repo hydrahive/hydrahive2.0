@@ -6,11 +6,12 @@ from datetime import datetime, timezone
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel
 
 from hydrahive.api.middleware import api_keys as ak
 from hydrahive.api.middleware.auth import require_admin, require_auth
+from hydrahive.api.middleware.errors import coded
 from hydrahive.db import federation as fed_db
 from hydrahive.federation.registry import fetch_card
 
@@ -79,7 +80,7 @@ def update_workstation(
 ) -> dict:
     existing = fed_db.get_workstation(ws_id)
     if not existing:
-        raise HTTPException(status_code=404, detail="Workstation nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "workstation_not_found")
     updates = body.model_dump(exclude_none=True)
     ws = fed_db.update_workstation(ws_id, **updates)
     return _strip_token(ws)  # type: ignore[arg-type]
@@ -91,7 +92,7 @@ def delete_workstation(
     _: Annotated[tuple[str, str], Depends(_admin)],
 ) -> None:
     if not fed_db.delete_workstation(ws_id):
-        raise HTTPException(status_code=404, detail="Workstation nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "workstation_not_found")
 
 
 @router.post("/workstations/{ws_id}/refresh")
@@ -101,13 +102,10 @@ async def refresh_card(
 ) -> dict:
     ws = fed_db.get_workstation(ws_id)
     if not ws:
-        raise HTTPException(status_code=404, detail="Workstation nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "workstation_not_found")
     card = await fetch_card(ws_id, force=True)
     if card is None:
-        raise HTTPException(
-            status_code=502,
-            detail=f"A2A-Card von '{ws['name']}' nicht erreichbar",
-        )
+        raise coded(status.HTTP_502_BAD_GATEWAY, "workstation_card_unreachable", name=ws["name"])
     return card
 
 
@@ -119,9 +117,9 @@ async def get_audit(
     """Holt Remote-Audit-Log von der Workstation."""
     ws = fed_db.get_workstation(ws_id)
     if not ws:
-        raise HTTPException(status_code=404, detail="Workstation nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "workstation_not_found")
     if not ws.get("token"):
-        raise HTTPException(status_code=400, detail="Kein Token konfiguriert")
+        raise coded(status.HTTP_400_BAD_REQUEST, "workstation_token_missing")
     url = f"{ws['url']}/remote/audit"
     try:
         async with httpx.AsyncClient(
@@ -138,7 +136,8 @@ async def get_audit(
             resp.raise_for_status()
             return resp.json()
     except Exception as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        logger.warning("Remote-Audit von %s fehlgeschlagen: %s", ws.get("name"), e)
+        raise coded(status.HTTP_502_BAD_GATEWAY, "workstation_audit_failed", name=ws["name"]) from e
 
 
 # ── Client-Config-Generator ──────────────────────────────────────────────────
@@ -217,4 +216,4 @@ def delete_client(
     _: Annotated[tuple[str, str], Depends(_admin)],
 ) -> None:
     if not ak.delete(key_id):
-        raise HTTPException(status_code=404, detail="Client nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "federation_client_not_found")
