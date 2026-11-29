@@ -1,76 +1,74 @@
-# Gedächtnis — was deine Agenten sich merken
+# Gedächtnis – was sich deine Agenten über Gespräche hinaus merken
 
-## Was ist das?
+Ein Chat ist nach dem Schließen vorbei. Was ein Agent sich **dauerhaft** merken soll, landet in seinem Gedächtnis:
+Notizen, die er selbst schreibt oder die du ihm gibst, und Zusammenfassungen langer Sitzungen. Auf dieser Seite
+siehst du nach, was ein Agent weiß, und räumst auf.
 
-Hier siehst du, woran sich ein Agent **über einzelne Gespräche hinaus** erinnert.
-Ein normaler Chat ist nach dem Schließen „vergessen" — das Gedächtnis ist der
-Ort, an dem wichtige Dinge dauerhaft bleiben: Notizen, gelernte Fakten und die
-verdichtete Essenz vergangener Sitzungen.
+<!-- shot: /memory | klick-enthaelt "Spiegelfrage" | warte 1500 | name=gedaechtnis-notizen -->
+![Die Seite Gedächtnis mit dem Reiter Notizen und der Agentenliste rechts](bilder/gedaechtnis-notizen.webp)
 
-Du öffnest **Gedächtnis** im Menü, wählst in der Liste rechts einen **Agenten** aus und siehst dann seinen
-Erinnerungsstand in drei Reitern.
+## So startest du
 
-## Die drei Reiter
+1. Öffne im Menü **Gedächtnis**.
+2. Wähle rechts unter **Agenten** den Agenten, dessen Gedächtnis du sehen willst. Die Liste lässt sich mit dem
+   kleinen Pfeil am rechten Rand ein- und ausklappen.
+3. Oben siehst du den Namen des gewählten Agenten und drei Reiter: **Notizen**, **Kristalle** und **Sessions**.
 
-### 1. Notizen
+## Was du damit machen kannst
 
-Konkrete Merk-Einträge, die der Agent selbst anlegt oder die du ihm gibst. Jeder
-Eintrag hat:
+### Notizen
 
-- **Schlüssel** — der Name/das Stichwort, unter dem die Notiz abgelegt ist
-  (z.B. `projekt.deployment-weg`).
-- **Inhalt** — der eigentliche Merktext.
-- **Konfidenz** — wie verlässlich der Agent diese Notiz einschätzt (0–1). Wird ein
-  Eintrag mehrfach bestätigt, steigt die Konfidenz; widersprüchliche neue Infos
-  können alte Einträge als veraltet markieren.
-- **Projekt** — zu welchem Projekt die Notiz gehört (oder global).
-- **Aktualisiert** — wann zuletzt geändert.
+Die Merkzettel des Agenten als Tabelle mit **Schlüssel**, **Inhalt**, **Konfidenz**, **Projekt** und
+**Aktualisiert**.
 
-### 2. Kristalle
+- **Schlüssel** ist das Stichwort, unter dem die Notiz liegt, zum Beispiel `turmzimmer.spinnrad`.
+- **Konfidenz** zeigt in Prozent, wie sicher sich der Agent ist. Schreibt er dieselbe Notiz noch einmal, steigt der
+  Wert.
+- **Projekt** zeigt, zu welchem Projekt die Notiz gehört. Steht dort nichts, gilt sie überall.
+- Abgelaufene Notizen sind ausgeblendet. Mit **Abgelaufene anzeigen** erscheinen sie blasser in der Liste.
 
-Ein **Kristall** ist die automatisch verdichtete Essenz einer abgeschlossenen
-Sitzung — das „Destillat", damit nicht jedes Detail, aber das Wesentliche erhalten
-bleibt. Ein Kristall enthält typischerweise:
+Zum Filtern gibt es oben **Suche** (sucht in Schlüssel und Inhalt) und **Projekt** (die Projekt-ID). Mit **Suchen**
+wendest du den Filter an.
 
-- **Key Outcomes** — was dabei herauskam.
-- **Lessons Learned** — was gelernt wurde.
-- **Betroffene Dateien** — womit gearbeitet wurde.
+Mit dem Papierkorb am Ende einer Zeile löschst du eine Notiz. Der Knopf ist für alle sichtbar, löschen dürfen aber
+nur Admins – bei anderen lehnt HydraHive das ab.
 
-So bleibt der rote Faden über viele Sitzungen erhalten, ohne dass der Agent den
-kompletten alten Chat mitschleppen muss.
+### Kristalle
 
-### 3. Sessions
+<!-- shot: /memory | klick-enthaelt "Spiegelfrage" | klick "Kristalle" | warte 1200 | name=gedaechtnis-kristalle -->
+![Der Reiter Kristalle mit den Zusammenfassungen vergangener Sitzungen](bilder/gedaechtnis-kristalle.webp)
 
-Die Liste der vergangenen **Sitzungen** dieses Agenten — mit dem ursprünglichen
-Prompt und den festgehaltenen Beobachtungen. Nützlich, um nachzuvollziehen, was
-wann passiert ist.
+Ein **Kristall** ist die Zusammenfassung einer Sitzung: Nach jeder fertigen Antwort fasst HydraHive die
+Werkzeug-Aufrufe der Sitzung zusammen. Sind dabei mindestens fünf Beobachtungen zusammengekommen, entsteht im
+Hintergrund ein Kristall – einer je Sitzung.
+Ein Klick auf einen Kristall klappt ihn auf und zeigt **Key Outcomes** (was herauskam), **Lessons Learned** (was
+gelernt wurde) und **Betroffene Dateien**.
 
-## Suchen und Filtern
+### Sessions
 
-- **Suche** — durchsucht **Schlüssel und Inhalt** der Einträge.
-- **Projekt** — auf ein bestimmtes Projekt einschränken (Projekt-ID).
-- **Abgelaufene anzeigen** — auch Einträge einblenden, die ein Ablaufdatum
-  erreicht haben (normalerweise ausgeblendet).
+<!-- shot: /memory | klick-enthaelt "Spiegelfrage" | klick "Sessions" | warte 1200 | name=gedaechtnis-sessions -->
+![Der Reiter Sessions mit den vergangenen Sitzungen des Agenten](bilder/gedaechtnis-sessions.webp)
 
-## Schritt-für-Schritt: Erinnerungen ansehen
+Die vergangenen Sitzungen des Agenten mit ihrer ersten Frage. Ein Klick klappt eine Sitzung auf und zeigt die
+festgehaltenen Beobachtungen mit ihrer **Wichtigkeit**.
 
-1. Rechts den **Agenten** wählen.
-2. Reiter **Notizen** öffnen — die aktiven Notizen erscheinen.
-3. Über die **Suche** nach einem Stichwort filtern.
-4. Nicht mehr gewünschte Einträge lassen sich einzeln **löschen**.
+## Mit Buddy und Agenten
 
-## Typische Fragen
+Agenten pflegen ihr Gedächtnis selbst mit drei Werkzeugen:
 
-- **„Warum weiß der Agent das noch?"** — Weil es als Memory-Eintrag oder Kristall
-  gespeichert ist. Hier kannst du es einsehen und bei Bedarf löschen.
-- **„Ein Eintrag ist veraltet/falsch"** — Löschen. Der Agent kann bei Bedarf eine
-  neue, korrekte Notiz anlegen.
-- **„Wo ist mein alter Chat?"** — Im Reiter **Sessions**; die verdichtete Fassung
-  unter **Kristalle**.
+- Mit `write_memory` legt der Agent eine Notiz an oder ändert sie, auf Wunsch mit Ablaufzeit (z. B. nach
+  einem Tag) und Projekt. Ähnliche ältere Notizen werden dabei als veraltet markiert.
+- Mit `read_memory` liest er eine Notiz, mit `search_memory` durchsucht er sein Gedächtnis.
 
-## Tipps
+Du kannst deinen Agenten also einfach sagen: „Merk dir, dass das Spinnrad im Turmzimmer steht.“ Beim nächsten Mal
+findet er es wieder.
 
-- **Konfidenz als Hinweis lesen**: niedrige Konfidenz = der Agent ist sich unsicher.
-- **Projekt-Filter nutzen**, wenn ein Agent in mehreren Projekten arbeitet — sonst
-  vermischen sich die Notizen optisch.
-- **Aufräumen erlaubt**: veraltete Einträge zu löschen hält den Agenten fokussiert.
+## Gut zu wissen
+
+- Du siehst nur die Agenten, auf die du Zugriff hast. Löschen dürfen nur Admins.
+- Das Gedächtnis gehört dem Agenten, nicht dem Chat: Ein gelöschter Chat löscht keine Notizen.
+- Für die Suche über alle vergangenen Gespräche gibt es **Datamining**.
+- Einträge mit dem Schlüssel `lesson.…` stammen aus älteren Versionen, in denen Kristalle allgemeine Lehren als
+  Notizen abgelegt haben. Neue entstehen nur noch, wenn ein Admin das ausdrücklich einschaltet.
+
+*Stand: HydraHive 2.0, 29.11.2026*
