@@ -24,6 +24,7 @@ ENV = {"HH_HANDBUCH_URL": URL, "HH_HANDBUCH_SHOT_USER": "schneewittchen", "HH_HA
 def _load(path: Path, name: str):
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod                       # @dataclass im geladenen Modul braucht den Eintrag (Python 3.14)
     sys.path.insert(0, str(path.parent))
     try:
         spec.loader.exec_module(mod)
@@ -409,10 +410,10 @@ def test_f2_ausgabe_enthaelt_weder_passwort_noch_token_noch_ip(shots, tmp_path, 
     assert got["auth"]["token"] == "geheimer-token-xyz"
 
 
-def test_f3_playwright_wird_erst_beim_echten_lauf_geladen(shots):
-    assert "playwright" not in (HB / "shots.py").read_text(encoding="utf-8").split("def _playwright_shooter")[0].split('"""', 2)[2] \
-        .replace("Playwright", "")
-    assert "playwright.sync_api" not in sys.modules or True
+def test_f3_playwright_wird_erst_beim_echten_lauf_geladen():
+    import re
+    src = (HB / "shots.py").read_text(encoding="utf-8")
+    assert not re.search(r"^(import|from) playwright", src, re.M)          # nur eingerückt, in der Klasse
 
 
 def test_f3_chromium_argumente_und_zertifikat(shots):
