@@ -65,7 +65,7 @@
   "embed_model": "Embedding model",
   "embed_model_hint": "Vector dimension: {{dim}} — new events are embedded automatically",
   "default_models": {
-    "title": "Default models",
+    "title": "Default model",
     "chat": "Chat",
     "embed": "Embedding",
     "image": "Image",
@@ -82,9 +82,10 @@
     "lessons_default": "Default (same as chat)",
     "lessons_off": "Off – write no lessons",
     "lessons_hint": "At most one evidence-backed lesson at the end of a session. Applies from the next session on.",
-    "chat_moved": "Chat default and lessons model are now set in the “Agent templates” tab (templates “Assistant” and “Lessons & cards”).",
     "lessons_on": "Write lessons at the end of a session",
-    "lessons_on_hint": "At most one lesson with evidence per session. The model comes from the “Lessons & cards” template."
+    "lessons_on_hint": "At most one lesson with evidence per session. The model comes from the “Lessons & cards” template.",
+    "chat_current": "Chat default model: {{model}}. It is the first model of the “Assistant” template and is changed in the “Agent templates” tab.",
+    "chat_unset": "No chat default model set yet. It is the first model of the “Assistant” template in the “Agent templates” tab."
   },
   "media_models": {
     "title": "Media models",
@@ -200,5 +201,10 @@
     "undo": "undo {{backup}}",
     "undo_confirm": "Restore backup {{backup}}?",
     "undone": "{{n}} agent configs restored."
+  },
+  "cockpit_tile": {
+    "title": "Default model",
+    "none": "Not set",
+    "hint": "Chat default, opens the LLM settings"
   }
 }

@@ -141,7 +141,11 @@ export function DefaultModelsSection({ config, onSaved }: DefaultModelsSectionPr
           {error}
         </p>
       )}
-      <p className="text-[11px] text-zinc-500">{t("default_models.chat_moved")}</p>
+      <p className="text-[11px] text-zinc-500" data-chat-default={config.default_model || ""}>
+        {config.default_model
+          ? t("default_models.chat_current", { model: config.default_model })
+          : t("default_models.chat_unset")}
+      </p>
       {PURPOSES.map((def) => {
         if (def.purpose === "image" || def.purpose === "video") {
           const listed = mediaModels[def.purpose] ?? []

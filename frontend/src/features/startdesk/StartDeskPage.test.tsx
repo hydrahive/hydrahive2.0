@@ -7,11 +7,11 @@ import type { LucideIcon } from "lucide-react"
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock("@/features/cockpit/CockpitTopbar", () => ({ CockpitTopbar: () => <header data-topbar="1" /> }))
 vi.mock("@/features/auth/useAuthStore", () => ({ useAuthStore: (sel: (s: { username: string }) => unknown) => sel({ username: "till" }) }))
-const { I } = vi.hoisted(() => ({ I: (() => null) as unknown as LucideIcon }))
+const { I, extra } = vi.hoisted(() => ({ I: (() => null) as unknown as LucideIcon, extra: [] as string[] }))
 vi.mock("./useAreas", async () => {
   const { fillAreas } = await import("./areaLogic")
-  const items = ["/storyteller", "/notizbuch", "/studio", "/projects"].map((p) => ({ path: p, icon: I, labelKey: p.slice(1), group: "working" }))
-  return { useAreas: () => ({ areas: fillAreas(items, true), label: (i: { labelKey: string }) => i.labelKey }) }
+  const items = () => ["/storyteller", "/notizbuch", "/studio", "/projects", "/office", ...extra].map((p) => ({ path: p, icon: I, labelKey: p.slice(1), group: "working" }))
+  return { useAreas: () => ({ areas: fillAreas(items(), true), label: (i: { labelKey: string }) => i.labelKey }) }
 })
 vi.mock("./useAreaPrefs", () => ({ useAreaPrefs: () => ({ last: {}, setActive: () => {} }) }))
 import { StartDeskPage } from "./StartDeskPage"
@@ -43,7 +43,7 @@ describe("StartDeskPage", () => {
     expect(h).not.toContain("Freizeit")
     const tile = (id: string) => h.match(new RegExp(`<button[^>]*data-area-tile="${id}"[^>]*>([\\s\\S]*?)</button>`))![1]
     const count = (id: string) => tile(id).match(/<span[^>]*rounded-full[^>]*>(\d+)<\/span>/)![1]
-    expect([count("medien"), count("schreiben"), count("agenten")]).toEqual(["1", "2", "1"])
+    expect([count("medien"), count("schreiben"), count("agenten")]).toEqual(["1", "2", "2"])
   })
   it("Kacheln und Buddy-Knopf sind Knöpfe (type=button)", () => {
     const h = html()
@@ -60,6 +60,17 @@ describe("StartDeskPage", () => {
       expect(tile).toMatch(/<img[^>]*alt=""[^>]*aria-hidden="true"|<img[^>]*aria-hidden="true"[^>]*alt=""/)
       expect(tile).toMatch(/<img[^>]*loading="lazy"/)
     }
+  })
+  // Review-Welle 2, E8: Kachel „Weitere“ nur, wenn ein Modul wirklich keinen Bereich hat.
+  it("ohne unbekannte Module keine Kachel „Weitere“ (Büro zählt zu den Agenten)", () => {
+    extra.length = 0
+    expect(html()).not.toContain('data-area-tile="weitere"')
+  })
+  it("mit einem Modul ohne Bereich erscheint die Kachel „Weitere“", () => {
+    extra.splice(0, extra.length, "/unbekanntesmodul")
+    try {
+      expect(html()).toContain('data-area-tile="weitere"')
+    } finally { extra.length = 0 }
   })
   it("Begrüßung mit der ganzen Hydra", () => {
     expect(html()).toMatch(/<img[^>]*src="\/startdesk\/koepfe\/hydra-voll.webp"/)

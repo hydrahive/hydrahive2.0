@@ -9,6 +9,7 @@ import { resolve } from "node:path"
 const migratedFiles = [
   "src/features/cockpit/CockpitButton.tsx",
   "src/features/cockpit/AdminCockpitPage.tsx",
+  "src/features/cockpit/admin/DefaultModelTile.tsx",
   "src/features/cockpit/admin/ui/AdminAction.tsx",
   "src/features/cockpit/admin/ui/adminActionClass.ts",
   "src/features/cockpit/admin/ui/AdminDialog.tsx",

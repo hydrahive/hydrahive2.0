@@ -1,7 +1,7 @@
 // docs/specs/startdesktop.md: Apps auf Bereiche verteilen, Bereich zu einem Pfad finden, Einstieg je Bereich.
 import { describe, expect, it } from "vitest"
 import type { LucideIcon } from "lucide-react"
-import type { NavItem } from "@/shared/nav-config"
+import { NAV_ITEMS, type NavItem } from "@/shared/nav-config"
 import { AREAS, HIDDEN_PATHS, OTHER_AREA } from "./areas"
 import { areaForPath, entryPath, fillAreas, orderForMenu } from "./areaLogic"
 
@@ -91,6 +91,24 @@ describe("fillAreas", () => {
   it("bei doppeltem Pfad gewinnt der erste Eintrag (Kern vor Modul)", () => {
     const got = fillAreas([item("/studio", { labelKey: "kern" }), item("/studio", { labelKey: "modul" })], true)
     expect(got[0].items.map((i) => i.labelKey)).toEqual(["kern"])
+  })
+})
+
+// Review-Welle 2, E8: „Weitere – Noch nicht einsortiert“ nur bei wirklich unsortierten Modulen; Büro bei den Agenten.
+describe("Kachel „Weitere“", () => {
+  it("Büro (/office) steht im Bereich „Arbeiten mit Agenten“", () => {
+    expect(AREAS.find((a) => a.id === "agenten")!.paths).toContain("/office")
+    expect(fillAreas([item("/office")], true).map((g) => g.area.id)).toEqual(["agenten"])
+  })
+  it("alle Kern-Einträge sind einsortiert: ohne unbekannte Module keine Kachel „Weitere“", () => {
+    const got = fillAreas(NAV_ITEMS, true)
+    expect(ids(got)).not.toContain("weitere")
+    expect(got.flatMap((g) => g.items.map((i) => i.path))).toContain("/office")
+  })
+  it("mit einem Modul ohne Bereich erscheint „Weitere“ – genau mit diesem Modul, am Ende", () => {
+    const got = fillAreas([...NAV_ITEMS, item("/unbekanntesmodul", { moduleId: "unbekannt" })], true)
+    expect(got.at(-1)!.area.id).toBe("weitere")
+    expect(got.at(-1)!.items.map((i) => i.path)).toEqual(["/unbekanntesmodul"])
   })
 })
 

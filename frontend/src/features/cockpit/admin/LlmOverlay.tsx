@@ -90,6 +90,8 @@ export function LlmOverlay({ onClose }: { onClose: () => void }) {
           ) : <>
         <p className="text-sm text-[#9aa7bc]">{t("subtitle")}</p>
 
+        <DefaultModelsSection config={config} onSaved={reloadConfig} />
+
         <AnthropicUsageCard />
 
         <div className="space-y-2">
@@ -121,8 +123,6 @@ export function LlmOverlay({ onClose }: { onClose: () => void }) {
           {showAdd && <ProviderForm onSave={addProvider} onCancel={() => setShowAdd(false)}
             onOAuthConnected={async () => { setConfig(await llmApi.getConfig()); setShowAdd(false) }} />}
         </div>
-
-        <DefaultModelsSection config={config} onSaved={reloadConfig} />
 
         <MediaBackendsSection />
 

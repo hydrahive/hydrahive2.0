@@ -32,7 +32,7 @@ export const AREAS: Area[] = [
     paths: ["/deepresearch", "/archiver", "/recht", "/datamining", "/memory", "/opentor"] },
   { id: "agenten", title: "Arbeiten mit Agenten", blurb: "Projekte, Chats und Aufgaben", icon: Bot,
     tone: "from-[#8b5cf6]/25 border-[#8b5cf6]/45", text: "text-[#c4b5fd]", head: "/startdesk/koepfe/kopf-2-lila.webp",
-    paths: ["/projects", "/werkstatt", "/buddy", "/tickets", "/settings/agents", "/skills", "/butler", "/zahnfee"] },
+    paths: ["/projects", "/werkstatt", "/buddy", "/office", "/tickets", "/settings/agents", "/skills", "/butler", "/zahnfee"] },
   { id: "kommunikation", title: "Kommunikation", blurb: "Mails, Nachrichten und Telefon", icon: MessagesSquare,
     tone: "from-[#34d399]/20 border-[#34d399]/40", text: "text-[#6ee7b7]", head: "/startdesk/koepfe/kopf-1-mint.webp",
     paths: ["/mailbox", "/communication", "/teamchat", "/voip", "/voice"] },
@@ -50,7 +50,7 @@ export const AREAS: Area[] = [
 /** Nirgends zeigen. */
 export const HIDDEN_PATHS = ["/example", "/help", "/settings/projects"]
 
-/** Sammel-Bereich für alles ohne Zuordnung (z. B. neue Module ohne nav.area). */
+/** Sammel-Bereich für alles ohne Zuordnung (z. B. neue Module ohne nav.area). Erscheint nur, wenn er Einträge hat (fillAreas). */
 export const OTHER_AREA: Area = {
   id: "weitere", title: "Weitere", blurb: "Noch nicht einsortiert", icon: Boxes,
   tone: "from-white/10 border-white/20", text: "text-zinc-300", head: "/startdesk/koepfe/kopf-4-tuerkis.webp", paths: [],
