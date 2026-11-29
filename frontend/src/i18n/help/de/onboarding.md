@@ -31,9 +31,11 @@ auch nach einem Update. In vier Schritten:
    OpenRouter, Ollama).
 2. **Zugang** — trag den **API-Schlüssel** ein. Bei Anthropic und ChatGPT
    Plus/Pro geht auch die Anmeldung per **OAuth-Login**.
-3. **Modell** — HydraHive schlägt aus dem Katalog des Anbieters das passende
-   Modell vor (markiert mit „empfohlen“). Du kannst ein anderes wählen. Es wird
-   dein **Standardmodell** für Chats; dein Master-Agent bekommt es auch.
+3. **Modell** — bis zu drei Karten: **Empfohlen** (ausgewogen, vorausgewählt),
+   **Günstig** und **Stark (teuer)**, jeweils mit der Modell-ID darunter. Fehlt
+   für einen Anbieter eine Stufe, fehlt auch die Karte. Unter **Alle Modelle …**
+   wählst du jedes andere Modell des Anbieters. Das gewählte Modell wird dein
+   **Standardmodell** für Chats; dein Master-Agent bekommt es auch.
 4. **Testchat** — eine kurze Testnachricht geht an das Modell. Du siehst die
    Antwort. Klappt es nicht, steht dort die Fehlermeldung; mit **Zurück**
    änderst du Schlüssel oder Modell, mit **Erneut testen** probierst du es noch
