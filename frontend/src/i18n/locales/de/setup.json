@@ -1,0 +1,60 @@
+{
+  "title": "Erste Einrichtung",
+  "description": "In wenigen Schritten zum ersten Sprachmodell: Anbieter wählen, Zugang eintragen, kurz testen.",
+  "eyebrow": "Admin",
+  "steps": {
+    "provider": "Anbieter",
+    "access": "Zugang",
+    "model": "Modell",
+    "test": "Testchat"
+  },
+  "step_of": "Schritt {{n}} von {{total}}",
+  "provider": {
+    "intro": "Bei welchem Anbieter hast du einen Zugang? Weitere Anbieter kannst du später unter „Modelle“ ergänzen.",
+    "configured": "schon eingetragen"
+  },
+  "access": {
+    "intro": "Trag den API-Schlüssel ein oder melde dich per OAuth an. Der Schlüssel bleibt auf diesem Server.",
+    "saving": "Wird gespeichert …"
+  },
+  "model": {
+    "intro": "Dieses Modell empfehlen wir aus dem Katalog von {{provider}}. Du kannst es ändern.",
+    "label": "Standardmodell für Chats",
+    "recommended": "empfohlen",
+    "none": "Der Katalog kennt für diesen Anbieter gerade kein passendes Modell. Trag die Modell-ID selbst ein.",
+    "manual_placeholder": "z. B. anbieter/modell-name",
+    "loading": "Empfehlung wird geladen …"
+  },
+  "test": {
+    "intro": "Eine kurze Testnachricht geht an {{model}}.",
+    "running": "Warte auf die Antwort …",
+    "ok": "Das Modell hat geantwortet:",
+    "empty": "(leere Antwort)",
+    "failed": "Der Test hat nicht geklappt.",
+    "failed_hint": "Prüfe Schlüssel und Modell. Mit „Zurück“ kannst du beides ändern.",
+    "retry": "Erneut testen",
+    "done_hint": "Alles bereit. Buddy und deine Agenten nutzen jetzt dieses Modell."
+  },
+  "actions": {
+    "next": "Weiter",
+    "back": "Zurück",
+    "skip": "Überspringen",
+    "finish": "Fertig",
+    "setup_now": "Jetzt einrichten"
+  },
+  "skip_hint": "Nach dem Überspringen öffnet sich der Assistent nicht mehr von selbst. Auf der Startseite bleibt ein Hinweis.",
+  "notice": {
+    "title": "Noch kein Sprachmodell eingerichtet",
+    "admin": "Ohne Sprachmodell können Buddy und die Agenten nicht antworten.",
+    "user": "Ein Admin muss zuerst ein Sprachmodell einrichten."
+  },
+  "buddy": {
+    "unavailable": "Noch kein Sprachmodell eingerichtet",
+    "admin_hint": "Richte zuerst ein Sprachmodell ein, dann kann Buddy antworten.",
+    "user_hint": "Ein Admin muss zuerst ein Sprachmodell einrichten."
+  },
+  "errors": {
+    "generic": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+    "test_generic": "Keine Antwort vom Modell."
+  }
+}

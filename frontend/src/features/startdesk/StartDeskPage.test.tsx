@@ -13,8 +13,13 @@ vi.mock("./useAreas", async () => {
   const items = () => ["/storyteller", "/notizbuch", "/studio", "/projects", "/office", ...extra].map((p) => ({ path: p, icon: I, labelKey: p.slice(1), group: "working" }))
   return { useAreas: () => ({ areas: fillAreas(items(), true), label: (i: { labelKey: string }) => i.labelKey }) }
 })
+const setup = vi.hoisted(() => ({ status: null as null | { llm_ready: boolean; reason: string | null; is_admin: boolean; skipped: boolean } }))
+vi.mock("@/features/setup/useSetupAutoOpen", () => ({ useSetupAutoOpen: () => ({ status: setup.status, openSetup: () => {} }) }))
+vi.mock("@/i18n", () => ({ default: { hasResourceBundle: () => true, addResourceBundle: () => {} } }))
 vi.mock("./useAreaPrefs", () => ({ useAreaPrefs: () => ({ last: {}, setActive: () => {} }) }))
 import { StartDeskPage } from "./StartDeskPage"
+import { afterEach } from "vitest"
+afterEach(() => { setup.status = null })
 
 const html = () => renderToStaticMarkup(<MemoryRouter><StartDeskPage /></MemoryRouter>)
 
@@ -74,5 +79,42 @@ describe("StartDeskPage", () => {
   })
   it("Begrüßung mit der ganzen Hydra", () => {
     expect(html()).toMatch(/<img[^>]*src="\/startdesk\/koepfe\/hydra-voll.webp"/)
+  })
+})
+
+// Erststart-Assistent E7: dauerhafter Hinweis, solange kein Sprachmodell eingerichtet ist.
+describe("StartDeskPage – Hinweis „Noch kein Sprachmodell“ (E7)", () => {
+  const st = (o: Partial<NonNullable<typeof setup.status>>) => ({ llm_ready: false, reason: "llm_no_config", is_admin: true, skipped: false, ...o })
+  it("Admin: Hinweis mit Knopf „Jetzt einrichten“ vor der Suche, auch nach dem Überspringen", () => {
+    for (const skipped of [false, true]) {
+      setup.status = st({ skipped })
+      const h = html()
+      expect(h).toContain('data-setup-notice="admin"')
+      expect(h).toMatch(/<button[^>]*data-setup-open="1"[^>]*>actions.setup_now<\/button>/)
+      expect(h).toContain("notice.admin")
+      expect(h.indexOf("data-setup-notice")).toBeLessThan(h.indexOf('aria-label="App suchen"'))
+    }
+  })
+  it("Nicht-Admin: Hinweis ohne Knopf, Text notice.user", () => {
+    setup.status = st({ is_admin: false })
+    const h = html()
+    expect(h).toContain('data-setup-notice="user"')
+    expect(h).toContain("notice.user")
+    expect(h).not.toContain("data-setup-open")
+  })
+  it("mit Sprachmodell oder ohne geladenen Status: kein Hinweis, Buddy-Knopf normal", () => {
+    for (const s of [st({ llm_ready: true, reason: null }), null]) {
+      setup.status = s
+      const h = html()
+      expect(h).not.toContain("data-setup-notice")
+      expect(h).not.toContain("data-buddy-no-llm")
+    }
+  })
+  it("ohne Sprachmodell sagt der Buddy-Knopf das, statt Hilfe zu versprechen", () => {
+    setup.status = st({ is_admin: false })
+    const h = html()
+    expect(h).toContain('data-buddy-no-llm="1"')
+    expect(h).toContain("buddy.unavailable")
+    expect(h).not.toContain("Einfach fragen")
   })
 })

@@ -22,11 +22,32 @@ There are two main places to work:
 
 Without a language model, no agent can think. This is the very first step.
 
-1. Go to **Settings → LLM configuration** (gear at the top).
-2. Enter your **API key** for a provider (e.g. Anthropic, OpenAI, OpenRouter —
-   whatever you have).
-3. Pick a **default model**.
-4. Done — now Buddy and the agents can respond.
+**As an admin, the “First-time setup” assistant helps you.** It opens on the
+start page by itself as long as no language model is set up – also after an
+update. In four steps:
+
+1. **Provider** — pick where you have access (e.g. Anthropic, OpenAI,
+   OpenRouter, Ollama).
+2. **Access** — enter the **API key**. For Anthropic and ChatGPT Plus/Pro you
+   can also sign in with **OAuth login**.
+3. **Model** — HydraHive suggests a suitable model from the provider's catalog
+   (marked “recommended”). You can pick another one. It becomes your **default
+   model** for chats; your master agent gets it as well.
+4. **Test chat** — a short test message goes to the model and you see the
+   reply. If it fails, the error message is shown; use **Back** to change the
+   key or model, or **Test again** to retry. **Done** closes the assistant.
+
+**Skip:** **Skip** closes the assistant. It no longer opens by itself. The start
+page keeps the notice **“No language model set up yet”** until a language
+model exists. Its **Set up now** button opens the assistant again. If you only
+close it with the X, it opens again the next time the start page is reloaded.
+
+**Without admin rights** you only see the notice “An admin needs to set up a
+language model first.” on the start page. Buddy shows this notice too instead
+of an error. Let your admin know.
+
+You can add more providers, other default models and media models later under
+**Settings → LLM configuration**.
 
 > If you later see "no model configured" everywhere or nothing happens, this step
 > is usually the missing piece.

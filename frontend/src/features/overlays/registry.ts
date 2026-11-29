@@ -72,6 +72,9 @@ export const OVERLAYS: Record<OverlayId, OverlayDef> = {
   // Recherche-Quellen für fetch_url (Review-Welle 3, W3c): nur Admin wie die Backend-Route.
   "research-apis": { ...OVERLAY_ACCESS["research-apis"],
     load: () => named(import("@/features/research/ResearchApisOverlay"), "ResearchApisOverlay") },
+  // Erststart-Assistent „Erste Einrichtung“ (E6): eigener Chunk, öffnet sich auf der Startseite von selbst.
+  setup: { ...OVERLAY_ACCESS.setup,
+    load: () => named(import("@/features/setup/SetupOverlay"), "SetupOverlay") },
 }
 
 export const OVERLAY_IDS = Object.keys(OVERLAYS) as OverlayId[]

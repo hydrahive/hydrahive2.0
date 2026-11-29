@@ -29,5 +29,5 @@ export const ADMIN_OVERLAY_THEME: Record<OverlayId, BoxTheme> = {
   vms: "werkzeug", nodes: "werkzeug", jobs: "werkzeug", "scheduled-tasks": "werkzeug", archive: "werkzeug",
   system: "status", "system-settings": "status",
   llm: "ideen", mcp: "ideen", federation: "ideen",
-  zahnfee: "wissen", "agent-rights": "kontakt", "research-apis": "wissen",
+  zahnfee: "wissen", "agent-rights": "kontakt", "research-apis": "wissen", setup: "ideen",
 }

@@ -23,11 +23,35 @@ Es gibt zwei Haupt-Arbeitsorte:
 Ohne ein hinterlegtes Sprachmodell kann kein Agent denken. Das ist der
 allererste Schritt.
 
-1. Gehe zu **Einstellungen → LLM-Konfiguration** (Zahnrad oben).
-2. Trage bei einem Anbieter deinen **API-Schlüssel** ein (z.B. Anthropic, OpenAI,
-   OpenRouter — je nachdem, was du hast).
-3. Wähle ein **Standard-Modell**.
-4. Fertig — jetzt können Buddy und die Agenten antworten.
+**Als Admin hilft dir der Assistent „Erste Einrichtung“.** Er öffnet sich auf
+der Startseite von selbst, solange noch kein Sprachmodell eingerichtet ist –
+auch nach einem Update. In vier Schritten:
+
+1. **Anbieter** — wähle, wo du einen Zugang hast (z. B. Anthropic, OpenAI,
+   OpenRouter, Ollama).
+2. **Zugang** — trag den **API-Schlüssel** ein. Bei Anthropic und ChatGPT
+   Plus/Pro geht auch die Anmeldung per **OAuth-Login**.
+3. **Modell** — HydraHive schlägt aus dem Katalog des Anbieters das passende
+   Modell vor (markiert mit „empfohlen“). Du kannst ein anderes wählen. Es wird
+   dein **Standardmodell** für Chats; dein Master-Agent bekommt es auch.
+4. **Testchat** — eine kurze Testnachricht geht an das Modell. Du siehst die
+   Antwort. Klappt es nicht, steht dort die Fehlermeldung; mit **Zurück**
+   änderst du Schlüssel oder Modell, mit **Erneut testen** probierst du es noch
+   einmal. Mit **Fertig** schließt du den Assistenten.
+
+**Überspringen:** Mit **Überspringen** schließt du den Assistenten. Er öffnet
+sich danach nicht mehr von selbst. Auf der Startseite bleibt der Hinweis
+**„Noch kein Sprachmodell eingerichtet“** stehen, bis ein Sprachmodell da ist.
+Mit dem Knopf **Jetzt einrichten** darin öffnest du den Assistenten wieder.
+Schließt du ihn nur über das X, öffnet er sich nach dem nächsten Neuladen der
+Startseite wieder.
+
+**Ohne Admin-Rechte** siehst du auf der Startseite nur den Hinweis „Ein Admin
+muss zuerst ein Sprachmodell einrichten.“ Auch Buddy zeigt dann diesen Hinweis
+statt einer Fehlermeldung. Sag deinem Admin Bescheid.
+
+Weitere Anbieter, andere Standardmodelle und Medien-Modelle richtest du später
+unter **Einstellungen → LLM-Konfiguration** ein.
 
 > Kommt später überall „kein Modell konfiguriert" oder es passiert nichts, fehlt
 > meist genau dieser Schritt.

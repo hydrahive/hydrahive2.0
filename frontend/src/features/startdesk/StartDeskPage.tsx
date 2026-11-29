@@ -4,6 +4,9 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Search } from "lucide-react"
 import { useAuthStore } from "@/features/auth/useAuthStore"
+import { SetupNotice } from "@/features/setup/SetupNotice"
+import { noticeMode } from "@/features/setup/setupLogic"
+import { useSetupAutoOpen } from "@/features/setup/useSetupAutoOpen"
 import { CockpitTopbar } from "@/features/cockpit/CockpitTopbar"
 import type { NavItem } from "@/shared/nav-config"
 import { BuddyButton } from "./BuddyButton"
@@ -18,6 +21,10 @@ function greeting(now: Date): string {
 
 export function StartDeskPage() {
   const navigate = useNavigate()
+  // Erststart-Assistent (E6/E7): öffnet „Erste Einrichtung“ für Admins ohne Sprachmodell von selbst;
+  // der Hinweis darunter bleibt, solange kein Sprachmodell eingerichtet ist.
+  const { status: setup, openSetup } = useSetupAutoOpen()
+  const notice = noticeMode(setup)
   const username = useAuthStore((s) => s.username)
   const { areas, label } = useAreas()
   const prefs = useAreaPrefs()
@@ -39,6 +46,7 @@ export function StartDeskPage() {
               <p className="mt-1 text-sm text-[#9aa7bc]">Wohin möchtest du?</p>
             </div>
           </div>
+          <SetupNotice mode={notice} onSetup={openSetup} />
           <label className="mt-4 flex max-w-xl items-center gap-2 rounded-[6px] border border-s-rand bg-s-tief px-3 py-2.5 focus-within:border-s-rand-hover">
             <Search size={16} className="shrink-0 text-[#9aa7bc]" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="App suchen …" aria-label="App suchen"
@@ -52,7 +60,7 @@ export function StartDeskPage() {
             </div>
           ) : (
             <>
-              <BuddyButton onOpen={() => navigate("/buddy")} />
+              <BuddyButton onOpen={() => navigate("/buddy")} noLlm={notice !== "none"} />
               <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
                 {areas.map((a) => <AreaTile key={a.area.id} fa={a} label={label} onOpen={() => openArea(a)} />)}
               </div>
