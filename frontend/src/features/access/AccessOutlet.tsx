@@ -1,6 +1,8 @@
 import { Lock } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { Suspense } from "react"
 import { Outlet, useLocation } from "react-router-dom"
+import { PageLoading } from "@/shared/lazyPage"
 import { moduleNavOwners } from "@/modules/index.generated"
 import { pathAllowed } from "./navAccess"
 import { useMyAccess } from "./useMyAccess"
@@ -10,7 +12,10 @@ import { useMyAccess } from "./useMyAccess"
 export function AccessOutlet() {
   const { pathname } = useLocation()
   const access = useMyAccess()
-  if (pathAllowed(pathname, access, moduleNavOwners)) return <Outlet />
+  // Suspense hier statt in App.tsx: Seiten laden lazy, das Layout bleibt stehen.
+  if (pathAllowed(pathname, access, moduleNavOwners)) {
+    return <Suspense fallback={<PageLoading />}><Outlet /></Suspense>
+  }
   return <NoAccess />
 }
 

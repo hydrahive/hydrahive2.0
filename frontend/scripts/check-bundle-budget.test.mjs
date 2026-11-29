@@ -34,8 +34,9 @@ describe("check-bundle-budget", () => {
     expect(m.gz).toBe(gzipSync(a, { level: 9 }).length + gzipSync(b, { level: 9 }).length)
   })
 
-  it("Budget liegt beim Startwert aus dem Review (1,58 MB) plus kleinem Puffer", () => {
-    expect(BUDGET_GZIP_BYTES).toBeGreaterThanOrEqual(1_580_000)
-    expect(BUDGET_GZIP_BYTES).toBeLessThanOrEqual(1_650_000)
+  it("Budget liegt beim Messwert aus Etappe B (202.401 Byte) plus kleinem Puffer, unter dem Ziel 0,8 MB", () => {
+    expect(BUDGET_GZIP_BYTES).toBeGreaterThanOrEqual(202_401)
+    expect(BUDGET_GZIP_BYTES).toBeLessThanOrEqual(210_000)
+    expect(BUDGET_GZIP_BYTES).toBeLessThanOrEqual(800_000)
   })
 })

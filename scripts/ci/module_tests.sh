@@ -115,6 +115,14 @@ case "$cmd" in
     endgroup
     unlink_all
 
+    # 1b) Icon-Resolver ohne Mock gegen alle von Modulen genutzten Iconnamen
+    #     (manifest.json + icon:/moduleIcon("…") im Modul-Frontend). Die
+    #     blueprint-Tests mocken @/shared/module-icon, deshalb prüft das der Kern
+    #     (Review 29.11.2026, Etappe B2).
+    group "Icon-Resolver gegen Modul-Iconnamen"
+    (cd "$FE" && HH_MODULES_DIR="$MODS" npx vitest run src/shared/module-icon.resolver.test.ts) || FAILED+=("module-icons")
+    endgroup
+
     # 2) vitest je Modul, nur das Modul und seine Abhängigkeiten eingehängt – genau
     #    wie im Modul-Repo. Ein gemeinsamer Lauf aller Module ist NICHT gleichwertig:
     #    Tests, die das Modul-Register laden, ziehen dann fremde Module mit
