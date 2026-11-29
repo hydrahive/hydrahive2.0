@@ -1,4 +1,4 @@
-"""System-Admin-Routen: Update, Restart, Voice-Install, Logs."""
+"""System-Admin-Routen: Update, Restart, Logs, Integrity-Übersicht."""
 from __future__ import annotations
 
 import logging
@@ -9,7 +9,6 @@ from fastapi import APIRouter, Depends, Query, status
 
 from hydrahive.api.middleware.auth import require_admin
 from hydrahive.api.middleware.errors import coded
-from hydrahive.api.routes._addon_request import request_install
 from hydrahive.runner.integrity_metrics import summarize_integrity
 from hydrahive.settings import settings
 
@@ -29,7 +28,6 @@ UPDATE_SCRIPT = _installer_path("installer/update.sh")
 UPDATE_TRIGGER = settings.data_dir / ".update_request"
 UPDATE_LOG = settings.update_log
 RESTART_TRIGGER = settings.data_dir / ".restart_request"
-VOICE_LOG = settings.voice_log
 
 
 @router.get("/check-update", dependencies=[Depends(require_admin)])
@@ -101,27 +99,6 @@ def trigger_restart() -> dict:
     _last_restart_trigger = now
     logger.warning("Restart-Trigger geschrieben (%s)", RESTART_TRIGGER)
     return {"started": True}
-
-
-@router.post("/install-voice", dependencies=[Depends(require_admin)])
-def trigger_voice_install() -> dict:
-    """Alter Weg (eine Version lang): läuft jetzt über den Zusatz-Module-Runner (installer/addon-ctl.sh)."""
-    request_install("voice")
-    logger.info("Voice-Installation über den Zusatz-Module-Runner angefragt")
-    return {"started": True}
-
-
-@router.get("/install-voice/log", dependencies=[Depends(require_admin)])
-def voice_log(tail: int = 200) -> dict:
-    if not VOICE_LOG.exists():
-        return {"lines": [], "exists": False}
-    try:
-        with VOICE_LOG.open("r", encoding="utf-8", errors="replace") as f:
-            lines = f.readlines()
-    except (PermissionError, OSError) as e:
-        return {"lines": [], "exists": True, "error": str(e)}
-    capped = max(1, min(tail, 1000))
-    return {"lines": lines[-capped:], "exists": True}
 
 
 @router.get("/update/log", dependencies=[Depends(require_admin)])

@@ -1,8 +1,9 @@
 """Alte Install-Wege laufen über den gemeinsamen Runner (Spec installer-core-first §3, „angleichen“).
 
-Voice (POST /api/system/install-voice), Samba (POST /api/system/samba/setup) und Tailscale (POST /api/tailscale/install)
-bleiben eine Version lang erreichbar, schreiben aber nur noch „install <modul>“ in .addon_request. Tailscale ruft
-nicht mehr `sudo -n bash` aus dem Backend.
+Samba (POST /api/system/samba/setup) und Tailscale (POST /api/tailscale/install) bleiben erreichbar, schreiben aber nur
+noch „install <modul>“ in .addon_request. Tailscale ruft nicht mehr `sudo -n bash` aus dem Backend. Der alte Voice-Weg
+(POST /api/system/install-voice + /install-voice/log) ist entfernt (Review Welle 3, R3): Voice läuft über
+/api/system/addons/voice/install (test_addons_api.py), der Nachweis steht in test_welle3_entfernt.py.
 """
 from __future__ import annotations
 
@@ -18,25 +19,6 @@ def trigger(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / ".addon_request"
     monkeypatch.setattr(_addon_request, "trigger_path", lambda: path)
     return path
-
-
-def test_voice_writes_addon_request(client, admin_headers, trigger: Path) -> None:
-    r = client.post("/api/system/install-voice", headers=admin_headers)
-    assert r.status_code == 200
-    assert r.json() == {"started": True}
-    assert trigger.read_text() == "install voice\n"
-
-
-def test_voice_busy_is_409(client, admin_headers, trigger: Path) -> None:
-    trigger.write_text("install vms\n")
-    r = client.post("/api/system/install-voice", headers=admin_headers)
-    assert r.status_code == 409
-    assert r.json()["detail"]["code"] == "addon_busy"
-
-
-def test_voice_still_admin_only(client, auth_headers, trigger: Path) -> None:
-    assert client.post("/api/system/install-voice", headers=auth_headers).status_code == 403
-    assert not trigger.exists()
 
 
 def test_samba_writes_addon_request_and_keeps_password_file(client, admin_headers, trigger: Path,

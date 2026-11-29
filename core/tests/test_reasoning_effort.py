@@ -277,3 +277,11 @@ def test_non_claude_modelle_nicht_erkannt():
     assert not _is_claude_model("nvidia_nim/meta/llama-3.1-70b")
     assert not _is_claude_model("minimax/minimax-text-01")
     assert not _is_claude_model("")
+
+
+def test_catalog_enrich_marks_effort_support():
+    """Aus test_effort_models.py übernommen (Route /api/llm/effort-models entfernt, Welle 3 R3):
+    der LLM-Katalog markiert supports_effort weiterhin aus EFFORT_PARAM_MODELS."""
+    from hydrahive.llm.catalog import _enrich
+    assert _enrich("anthropic", {"id": "claude-opus-4-8"})["supports_effort"] is True
+    assert _enrich("anthropic", {"id": "claude-3-5-sonnet"})["supports_effort"] is False
