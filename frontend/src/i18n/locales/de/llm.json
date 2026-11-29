@@ -65,7 +65,7 @@
   "embed_model": "Embedding-Modell",
   "embed_model_hint": "Vektor-Dimension: {{dim}} — neue Events werden automatisch eingebettet",
   "default_models": {
-    "title": "Standard-Modelle",
+    "title": "Standardmodell",
     "chat": "Chat",
     "embed": "Embedding",
     "image": "Bild",
@@ -82,9 +82,10 @@
     "lessons_default": "Standard (wie Chat)",
     "lessons_off": "Aus – keine Lehren schreiben",
     "lessons_hint": "Am Ende einer Sitzung höchstens eine Lehre mit Beleg. Gilt ab der nächsten Sitzung.",
-    "chat_moved": "Chat-Standard und Lehren-Modell stellst du jetzt im Reiter „Agenten-Templates“ ein (Templates „Assistant“ und „Lehren & Karten“).",
     "lessons_on": "Lehren am Sitzungsende schreiben",
-    "lessons_on_hint": "Höchstens eine Lehre mit Beleg je Sitzung. Das Modell kommt aus dem Template „Lehren & Karten“."
+    "lessons_on_hint": "Höchstens eine Lehre mit Beleg je Sitzung. Das Modell kommt aus dem Template „Lehren & Karten“.",
+    "chat_current": "Chat-Standardmodell: {{model}}. Es ist das erste Modell des Templates „Assistant“ und wird im Reiter „Agenten-Templates“ geändert.",
+    "chat_unset": "Noch kein Chat-Standardmodell gesetzt. Es ist das erste Modell des Templates „Assistant“ im Reiter „Agenten-Templates“."
   },
   "media_models": {
     "title": "Media-Modelle",
@@ -199,5 +200,10 @@
     "undo": "rückgängig {{backup}}",
     "undo_confirm": "Sicherung {{backup}} zurückspielen?",
     "undone": "{{n}} Agent-Configs wiederhergestellt."
+  },
+  "cockpit_tile": {
+    "title": "Standardmodell",
+    "none": "Nicht gesetzt",
+    "hint": "Chat-Standard, öffnet die LLM-Einstellungen"
   }
 }
