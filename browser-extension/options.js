@@ -121,7 +121,7 @@ function pairForm(server) {
     code.value = ""; // Code nicht stehen lassen
     run(async () => {
       const result = await pair(server.origin, value, device.value);
-      await store.setKey(server.id, { key: result.key, keyId: result.keyId });
+      await store.setKey(server.id, { key: result.key, keyId: result.keyId, origin: server.origin });
       say(`Gekoppelt als ${result.username || "dein Konto"}.`);
     });
   });

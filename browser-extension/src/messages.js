@@ -20,6 +20,7 @@ const ERROR_TEXT = {
   invalid: "Die Eingabe ist ungültig.",
   duplicate: "Diesen Server gibt es schon in der Liste.",
   not_found: "Der Server ist nicht mehr in der Liste.",
+  stale: "Die Adresse wurde während des Koppelns geändert. Aus Sicherheitsgründen wurde nichts gespeichert – bitte noch einmal koppeln.",
   permission_denied: "Ohne die Browser-Berechtigung für diesen Server geht es nicht.",
   empty: "Bitte eine Adresse eingeben.",
   scheme: "Nur http:// oder https:// ist erlaubt.",

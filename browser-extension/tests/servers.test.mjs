@@ -96,7 +96,7 @@ test("move mit falscher Richtung oder unbekannter id → Fehler", async () => {
 test("update ändert Name und Beschreibung, nicht id/key/order", async () => {
   const { store } = mk();
   const a = await store.add(srv("A", "https://a.de"));
-  await store.setKey(a.id, { key: "hhb_x", keyId: "k1" });
+  await store.setKey(a.id, { key: "hhb_x", keyId: "k1", origin: a.origin });
   const u = await store.update(a.id, { name: "Neu", description: "neu", id: "böse", key: "böse", order: 9 });
   assert.equal(u.name, "Neu");
   assert.equal(u.description, "neu");
@@ -109,7 +109,7 @@ test("update mit neuer Adresse: normalisiert, Duplikat geprüft, Schlüssel verw
   const { store } = mk();
   const a = await store.add(srv("A", "https://a.de"));
   await store.add(srv("B", "https://b.de"));
-  await store.setKey(a.id, { key: "hhb_x", keyId: "k1" });
+  await store.setKey(a.id, { key: "hhb_x", keyId: "k1", origin: a.origin });
   await assert.rejects(store.update(a.id, { address: "https://B.de/z" }), { code: "duplicate" });
   await assert.rejects(store.update(a.id, { address: "ftp://x" }), { code: "invalid" });
   assert.equal((await store.list())[0].key, "hhb_x");
@@ -129,7 +129,7 @@ test("remove löscht Server samt Schlüssel, order wird dicht", async () => {
   const { store, storage } = mk();
   const a = await store.add(srv("A", "https://a.de"));
   await store.add(srv("B", "https://b.de"));
-  await store.setKey(a.id, { key: "hhb_geheim", keyId: "k1" });
+  await store.setKey(a.id, { key: "hhb_geheim", keyId: "k1", origin: a.origin });
   await store.remove(a.id);
   const list = await store.list();
   assert.deepEqual(list.map((x) => x.name), ["B"]);
@@ -141,13 +141,13 @@ test("remove löscht Server samt Schlüssel, order wird dicht", async () => {
 test("setKey setzt und löscht Schlüssel", async () => {
   const { store } = mk();
   const a = await store.add(srv("A", "https://a.de"));
-  const x = await store.setKey(a.id, { key: "hhb_x", keyId: "k1" });
+  const x = await store.setKey(a.id, { key: "hhb_x", keyId: "k1", origin: a.origin });
   assert.equal(x.key, "hhb_x");
   assert.equal(x.keyId, "k1");
   const y = await store.setKey(a.id, null);
   assert.equal(y.key, null);
   assert.equal(y.keyId, null);
-  await assert.rejects(store.setKey(a.id, { key: "", keyId: "k" }), { code: "invalid" });
+  await assert.rejects(store.setKey(a.id, { key: "", keyId: "k", origin: a.origin }), { code: "invalid" });
   await assert.rejects(store.setKey("nix", null), { code: "not_found" });
 });
 
@@ -156,7 +156,7 @@ test("B1: Liste überlebt neues createStore auf demselben Speicher", async () =>
   const a = await store.add(srv("A", "https://a.de"));
   await store.add(srv("B", "http://192.168.1.4:8000"));
   await store.move(a.id, "down");
-  await store.setKey(a.id, { key: "hhb_x", keyId: "k1" });
+  await store.setKey(a.id, { key: "hhb_x", keyId: "k1", origin: a.origin });
   const list = await createStore(storage).list();
   assert.deepEqual(list.map((x) => x.name), ["B", "A"]);
   assert.equal(list[0].insecure, true);
@@ -174,4 +174,34 @@ test("beschädigte Daten im Speicher → leere Liste statt Absturz", async () =>
   const storage = createMemoryStorage();
   await storage.set("servers", "kaputt");
   assert.deepEqual(await createStore(storage).list(), []);
+});
+
+test("setKey ohne Adresse wird abgelehnt (Schlüssel gehört immer zu einer Adresse)", async () => {
+  const { store } = mk();
+  const a = await store.add(srv("A", "https://a.de"));
+  await assert.rejects(store.setKey(a.id, { key: "hhb_x", keyId: "k1" }), { code: "invalid" });
+  assert.equal((await store.list())[0].key, null);
+});
+
+test("Sicherheit: Adresse während des Koppelns geändert → Schlüssel von A landet nicht bei B", async () => {
+  const { store } = mk();
+  const a = await store.add(srv("A", "https://a.de"));
+  const gekoppeltMit = a.origin; // pair() lief gegen diese Adresse
+  await store.update(a.id, { address: "https://b.de" }); // Nutzer ändert die Adresse, während die Antwort noch aussteht
+  await assert.rejects(
+    store.setKey(a.id, { key: "hhb_von_a", keyId: "k1", origin: gekoppeltMit }),
+    { code: "stale" },
+  );
+  const [b] = await store.list();
+  assert.equal(b.origin, "https://b.de");
+  assert.equal(b.key, null);
+  assert.equal(b.keyId, null);
+});
+
+test("Sicherheit: Server währenddessen entfernt → setKey wirft not_found, nichts wird gespeichert", async () => {
+  const { store } = mk();
+  const a = await store.add(srv("A", "https://a.de"));
+  await store.remove(a.id);
+  await assert.rejects(store.setKey(a.id, { key: "hhb_x", keyId: "k1", origin: a.origin }), { code: "not_found" });
+  assert.deepEqual(await store.list(), []);
 });

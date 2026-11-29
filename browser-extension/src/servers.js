@@ -1,7 +1,7 @@
 // Server-Liste der Erweiterung (vom Nutzer gepflegt, nichts fest eingebaut).
 //
 // Server = {id, name, description, origin, insecure, key, keyId, order}
-// Fehler tragen ein Feld `code`: "duplicate" | "invalid" | "not_found".
+// Fehler tragen ein Feld `code`: "duplicate" | "invalid" | "not_found" | "stale".
 
 import { normalize } from "./address.js";
 
@@ -151,7 +151,10 @@ export function createStore(storage) {
         } else {
           const ok = value && typeof value.key === "string" && value.key !== "" &&
             typeof value.keyId === "string" && value.keyId !== "";
-          if (!ok) throw new ServerError("invalid");
+          if (!ok || typeof value.origin !== "string" || value.origin === "") throw new ServerError("invalid");
+          // Der Schlüssel gehört zu der Adresse, gegen die gekoppelt wurde. Hat der Nutzer die Adresse
+          // inzwischen geändert, wäre er sonst beim falschen Server gelandet (Sicherheits-Review #852).
+          if (list[idx].origin !== value.origin) throw new ServerError("stale");
           list[idx] = { ...list[idx], key: value.key, keyId: value.keyId };
         }
         const saved = await save(list);

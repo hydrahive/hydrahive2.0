@@ -18,7 +18,7 @@ test("Status-Texte sind deutsch und unterscheiden widerrufen von nicht erreichba
 });
 
 test("alle Fehlercodes haben einen Text, unbekannte einen Standard", () => {
-  for (const c of ["code_invalid", "rate_limited", "server_too_old", "unreachable", "server_error", "invalid_address", "invalid", "duplicate", "not_found", "permission_denied"]) {
+  for (const c of ["code_invalid", "rate_limited", "server_too_old", "unreachable", "server_error", "invalid_address", "invalid", "duplicate", "not_found", "stale", "permission_denied"]) {
     assert.ok(errorText(c).length > 0, c);
   }
   assert.ok(errorText("gibt_es_nicht").length > 0);
