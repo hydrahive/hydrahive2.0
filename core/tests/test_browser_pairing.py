@@ -150,3 +150,47 @@ def test_alte_codes_werden_nach_7_tagen_beim_anlegen_geloescht(codes):
 def test_codes_sind_verschieden_und_lang_genug(codes):
     a, b = pairing.create_code(user_id="u-1"), pairing.create_code(user_id="u-1")
     assert a.code != b.code and len(a.code) >= 32 and a.code.isascii()
+
+
+def _row(code_id_of_code: str) -> dict:
+    with db() as conn:
+        r = conn.execute("SELECT code_id, consumed_at FROM browser_pairing_codes WHERE code_hmac = ?", (pairing.code_digest(code_id_of_code),)).fetchone()
+    return dict(r)
+
+
+def _now() -> str:
+    return pairing._stamp(pairing._utcnow())
+
+
+def test_mark_consumed_zweite_schicht_lehnt_verbrauchten_code_allein_ab(codes):
+    """Schicht 2 (UPDATE-Bedingung) schützt auch ohne die Prüfung im SELECT von redeem_code."""
+    created = pairing.create_code(user_id="u-1")
+    pairing.redeem_code(created.code, device_name="A")
+    with db(immediate=True) as conn, pytest.raises(pairing.PairingError):
+        pairing._mark_consumed(conn, _row(created.code)["code_id"], _now())
+
+
+def test_mark_consumed_zweite_schicht_lehnt_abgelaufenen_code_allein_ab(codes):
+    created = pairing.create_code(user_id="u-1", ttl_seconds=30)
+    later = pairing._stamp(datetime.now(UTC) + timedelta(seconds=31))
+    with db(immediate=True) as conn, pytest.raises(pairing.PairingError):
+        pairing._mark_consumed(conn, _row(created.code)["code_id"], later)
+
+
+def test_select_schicht_lehnt_verbrauchten_code_allein_ab(codes, monkeypatch):
+    """Schicht 1 (Prüfung in redeem_code) schützt auch, wenn Schicht 2 nichts mehr tut."""
+    monkeypatch.setattr(pairing, "_mark_consumed", lambda conn, code_id, now: None)
+    created = pairing.create_code(user_id="u-1")
+    with db() as conn:
+        conn.execute("UPDATE browser_pairing_codes SET consumed_at = ? WHERE code_hmac = ?", (_now(), pairing.code_digest(created.code)))
+    with pytest.raises(pairing.PairingError):
+        pairing.redeem_code(created.code, device_name="A")
+
+
+def test_select_schicht_lehnt_abgelaufenen_code_allein_ab(codes, monkeypatch):
+    monkeypatch.setattr(pairing, "_mark_consumed", lambda conn, code_id, now: None)
+    created = pairing.create_code(user_id="u-1", ttl_seconds=30)
+    later = datetime.now(UTC) + timedelta(seconds=31)
+    monkeypatch.setattr(pairing, "_utcnow", lambda: later)
+    with pytest.raises(pairing.PairingError):
+        pairing.redeem_code(created.code, device_name="A")

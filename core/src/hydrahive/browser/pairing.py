@@ -106,7 +106,9 @@ def _mark_consumed(conn: sqlite3.Connection, code_id: str, now: str) -> None:
         "UPDATE browser_pairing_codes SET consumed_at = ? WHERE code_id = ? AND consumed_at IS NULL AND expires_at > ?",
         (now, code_id, now),
     )
-    if result.rowcount != 1:  # pragma: no cover - BEGIN IMMEDIATE serialisiert die Einlöser
+    # Zweite, unabhängige Schicht neben der Prüfung in redeem_code: Auch wenn dort jemand etwas ändert, gelingt das
+    # Verbrauchen nur einmal und nur vor Ablauf. Eigene Tests: test_mark_consumed_* in test_browser_pairing.py.
+    if result.rowcount != 1:
         raise PairingError()
 
 
