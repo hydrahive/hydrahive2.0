@@ -32,7 +32,6 @@ const PluginsPage = lazyPage(() => import("@/features/plugins/PluginsPage"), "Pl
 const ExtensionsPage = lazyPage(() => import("@/features/extensions/ExtensionsPage"), "ExtensionsPage")
 const CommunicationPage = lazyPage(() => import("@/features/communication/CommunicationPage"), "CommunicationPage")
 const TeamchatPage = lazyPage(() => import("@/features/teamchat/TeamchatPage"), "TeamchatPage")
-const VMsPage = lazyPage(() => import("@/features/vms/VMsPage"), "VMsPage")
 const ContainerDetailPage = lazyPage(() => import("@/features/containers/ContainerDetailPage"), "ContainerDetailPage")
 const ButlerPage = lazyPage(() => import("@/features/butler/ButlerPage"), "ButlerPage")
 const BuddyPage = lazyPage(() => import("@/features/buddy/BuddyPage"), "BuddyPage")
@@ -92,7 +91,7 @@ export default function App() {
           <Route path="admin" element={<AdminGuard><AdminCockpitPage /></AdminGuard>} />
           <Route path="communication" element={<CommunicationPage />} />
           <Route path="teamchat" element={<TeamchatPage />} />
-          <Route path="vms" element={<VMsPage />} />
+          <Route path="vms" element={<OverlayEntry id="vms" />} />
           <Route path="containers" element={<OverlayEntry id="containers" />} />
           <Route path="containers/:id" element={<ContainerDetailPage />} />
           <Route path="butler" element={<ButlerPage />} />

@@ -60,7 +60,7 @@ export function VMsOverlay({ onClose }: { onClose: () => void }) {
         <div className="flex items-center gap-2">
           <CockpitButton onClick={() => setShowImports(true)}><Download size={12} className="mr-1 inline" />{t("imports.button")}</CockpitButton>
           <CockpitButton onClick={() => setShowISOs(true)}><Disc size={12} className="mr-1 inline" />{t("iso.title")}</CockpitButton>
-          <CockpitButton onClick={refresh}><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></CockpitButton>
+          <CockpitButton onClick={refresh} title={t("refresh")} aria-label={t("refresh")}><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></CockpitButton>
           <CockpitButton tone="primary" onClick={() => setShowCreate(true)}><Plus size={13} className="mr-1 inline" />{t("new_vm")}</CockpitButton>
         </div>
       }
