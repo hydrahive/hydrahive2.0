@@ -77,7 +77,7 @@ def client_disabled(setup_test_env):
 def test_get_rooms_disabled_returns_409(client_disabled):
     resp = client_disabled.get("/api/teamchat/rooms")
     assert resp.status_code == 409
-    assert resp.json()["detail"] == "teamchat_not_configured"
+    assert resp.json()["detail"] == {"code": "teamchat_not_configured"}
 
 
 def test_post_rooms_disabled_returns_409(client_disabled):
@@ -222,6 +222,9 @@ def test_post_rooms_room_error_returns_502(client_enabled):
         resp = client_enabled.post("/api/teamchat/rooms", json={"name": "Bad Room"})
 
     assert resp.status_code == 502
+    # Matrix-Interna bleiben im Log, der Client bekommt nur den Code.
+    assert resp.json()["detail"] == {"code": "teamchat_room_failed"}
+    assert "Matrix down" not in resp.text
 
 
 # ---------------------------------------------------------------------------
@@ -378,6 +381,8 @@ def test_post_message_message_error_returns_502(client_enabled):
         )
 
     assert resp.status_code == 502
+    assert resp.json()["detail"] == {"code": "teamchat_message_failed"}
+    assert "send failed" not in resp.text
 
 
 # ---------------------------------------------------------------------------
@@ -623,7 +628,7 @@ def test_stream_returns_403_when_not_member(client_enabled):
         resp = client_enabled.get(f"/api/teamchat/rooms/{room_id}/stream")
 
     assert resp.status_code == 403
-    assert resp.json()["detail"] == "not_a_member"
+    assert resp.json()["detail"] == {"code": "not_a_member"}
 
 
 def test_stream_subscribes_when_member(client_enabled):
@@ -704,7 +709,7 @@ def test_get_room_agents_not_member_403(client_enabled):
     with patch("hydrahive.api.routes.teamchat.rooms.is_member", new=AsyncMock(return_value=False)):
         resp = client_enabled.get("/api/teamchat/rooms/!secret:matrix.local/agents")
     assert resp.status_code == 403
-    assert resp.json()["detail"] == "not_a_member"
+    assert resp.json()["detail"] == {"code": "not_a_member"}
 
 
 def test_post_room_agent_attaches_when_member_and_owner(client_enabled):
@@ -748,7 +753,7 @@ def test_post_room_agent_not_owner_403(client_enabled):
         resp = client_enabled.post("/api/teamchat/rooms/!r:matrix.local/agents", json={"agent_id": "a1"})
 
     assert resp.status_code == 403
-    assert resp.json()["detail"] == "not_your_agent"
+    assert resp.json()["detail"] == {"code": "not_your_agent"}
     mock_attach.assert_not_awaited()
 
 
