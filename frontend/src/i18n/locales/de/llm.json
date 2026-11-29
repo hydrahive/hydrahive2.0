@@ -112,7 +112,8 @@
   },
   "tabs": {
     "providers": "Anbieter & Standards",
-    "templates": "Agenten-Templates"
+    "templates": "Agenten-Templates",
+    "catalog": "Modellkatalog"
   },
   "templates": {
     "title": "Agenten-Templates",

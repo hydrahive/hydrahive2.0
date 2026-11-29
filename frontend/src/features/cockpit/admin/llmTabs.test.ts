@@ -5,6 +5,7 @@ describe("Reiter des Fensters KI-Modelle aus der Adresse", () => {
   it("bekannte Reiter, sonst Anbieter", () => {
     expect(parseLlmTab("templates")).toBe("templates")
     expect(parseLlmTab("providers")).toBe("providers")
+    expect(parseLlmTab("catalog")).toBe("catalog")
     expect(parseLlmTab("quatsch")).toBe("providers")
     expect(parseLlmTab(null)).toBe("providers")
   })

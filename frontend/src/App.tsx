@@ -20,8 +20,6 @@ const DashboardPage = lazyPage(() => import("@/features/dashboard/DashboardPage"
 const OfficePage = lazyPage(() => import("@/features/office/OfficePage"), "OfficePage")
 const SessionDetailPage = lazyPage(() => import("@/features/analytics/SessionDetailPage"), "SessionDetailPage")
 const ChatPage = lazyPage(() => import("@/features/chat/ChatPage"), "ChatPage")
-const LlmPage = lazyPage(() => import("@/features/llm/LlmPage"), "LlmPage")
-const CatalogPage = lazyPage(() => import("@/features/llm/CatalogPage"), "CatalogPage")
 const McpPage = lazyPage(() => import("@/features/mcp/McpPage"), "McpPage")
 const SkillsPage = lazyPage(() => import("@/features/skills/SkillsPage"), "SkillsPage")
 const CredentialsPage = lazyPage(() => import("@/features/credentials/CredentialsPage"), "CredentialsPage")
@@ -99,8 +97,8 @@ export default function App() {
           <Route path="streaming" element={<StreamingPage />} />
           <Route path="datamining" element={<DataminingPage />} />
           <Route path="memory" element={<MemoryPage />} />
-          <Route path="llm" element={<LlmPage />} />
-          <Route path="llm/catalog" element={<CatalogPage />} />
+          <Route path="llm" element={<OverlayEntry id="llm" />} />
+          <Route path="llm/catalog" element={<OverlayEntry id="llm" tab="catalog" />} />
           <Route path="mcp" element={<McpPage />} />
           <Route path="skills" element={<SkillsPage />} />
           <Route path="ui-kit" element={<UiKitPage />} />

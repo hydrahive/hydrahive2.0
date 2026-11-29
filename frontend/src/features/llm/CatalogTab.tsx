@@ -1,8 +1,7 @@
 import type { CSSProperties } from "react"
 import { useTranslation } from "react-i18next"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Loader2, RefreshCw, ArrowLeft, Search } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Loader2, RefreshCw, Search } from "lucide-react"
 import { rgbFor } from "@/shared/colors"
 import { chatApi } from "@/features/chat/api"
 import type { AgentBrief } from "@/features/chat/types"
@@ -10,7 +9,8 @@ import { catalogApi, type CatalogProvider, type CatalogTestResult } from "./api"
 import { CatalogModelRow, UseInAgentDialog } from "./CatalogModelRow"
 import { OllamaCatalog } from "./OllamaCatalog"
 
-export function CatalogPage() {
+/** Reiter „Modellkatalog“ im Fenster KI-Modelle (`?section=llm&tab=catalog`, früher Seite /llm/catalog). */
+export function CatalogTab() {
   const { t } = useTranslation("llm")
   const [providers, setProviders] = useState<CatalogProvider[]>([])
   const [activePid, setActivePid] = useState<string>("")
@@ -77,16 +77,10 @@ export function CatalogPage() {
   }
 
   return (
-    <div className="space-y-4 max-w-6xl">
+    <div className="space-y-4" data-llm-catalog>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
-            <Link to="/llm" className="hover:text-zinc-300 inline-flex items-center gap-1">
-              <ArrowLeft size={12} /> LLM-Konfiguration
-            </Link>
-          </div>
-          <h1 className="text-xl font-bold text-white">{t("catalog.title")}</h1>
-          <p className="text-zinc-500 text-sm mt-0.5">
+          <p className="text-zinc-500 text-sm">
             Live-Listing pro Provider. Test-Button macht 1 Mini-Call (kostet 1 API-Credit).
           </p>
         </div>

@@ -116,3 +116,36 @@ describe("Einstieg /vms (W2b)", () => {
     expectNoAccess(entryTarget("/vms", "vms"))
   })
 })
+
+describe("Einstieg /llm und /llm/catalog (W2b)", () => {
+  it("Routen sind OverlayEntry id=llm (Katalog mit tab=catalog), LlmPage/CatalogPage gibt es nicht mehr", () => {
+    expect(routeElement("llm")).toBe('<OverlayEntry id="llm" />')
+    expect(routeElement("llm/catalog")).toBe('<OverlayEntry id="llm" tab="catalog" />')
+    expect(APP).not.toMatch(/LlmPage|CatalogPage/)
+  })
+
+  it("/llm öffnet als Admin das Fenster KI-Modelle, Lader liefert LlmOverlay", () => {
+    h.access = ADMIN; h.role = "admin"
+    const ziel = entryTarget("/llm", "llm")
+    expect(ziel).toBe("/dashboard?section=llm")
+    expectWindow(ziel, "llm")
+    expectLoader("llm", "LlmOverlay")
+  })
+
+  it("/llm/catalog → Reiter catalog; altes Lesezeichen /llm?tab=templates&template=x bleibt erhalten", () => {
+    h.access = ADMIN; h.role = "admin"
+    const katalog = entryTarget("/llm/catalog", "llm", "catalog")
+    expect(katalog).toBe("/dashboard?section=llm&tab=catalog")
+    expectWindow(katalog, "llm")
+    expect(entryTarget("/llm?tab=templates&template=projekt-master", "llm"))
+      .toBe("/dashboard?section=llm&tab=templates&template=projekt-master")
+  })
+
+  it("Nicht-Admin auf /llm und /llm/catalog → Hinweis „Kein Zugriff“ (OverlayNoAccess), Fenster wird nicht geladen", () => {
+    h.access = user({ "core.vms": "use" })
+    h.loaded.delete("llm")
+    expectNoAccess(entryTarget("/llm", "llm"))
+    expectNoAccess(entryTarget("/llm/catalog", "llm", "catalog"))
+    expect(h.loaded.has("llm")).toBe(false)
+  })
+})
