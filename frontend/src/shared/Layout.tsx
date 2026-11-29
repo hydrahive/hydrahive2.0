@@ -12,7 +12,7 @@ import { CockpitTopbar } from "@/features/cockpit/CockpitTopbar"
 import { AccessOutlet } from "@/features/access/AccessOutlet"
 import { useMyAccess } from "@/features/access/useMyAccess"
 import { HelpAssistant } from "@/features/helpdesk/HelpAssistant"
-import { OverlayHost } from "@/features/overlays/OverlayHost"
+import { OverlaySlot } from "@/features/overlays/OverlaySlot"
 import { useRememberCockpit } from "@/features/overlays/lastCockpit"
 
 /** LayoutHost — sammelt gemeinsames Chrome (Nav, Update-State) und hält globale
@@ -84,7 +84,7 @@ export function Layout() {
       )}
 
       {/* Bereichsfenster per ?section= auf jeder Seite und in jedem Cockpit (Welle 2, W2a). */}
-      <OverlayHost />
+      <OverlaySlot />
       <VaultPinDialog />
       <HelpAssistant />
       {updateState !== "idle" && (
