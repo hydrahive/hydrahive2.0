@@ -8,7 +8,7 @@ from typing import AsyncIterator
 
 from hydrahive.agents import config as agent_config
 from hydrahive.agents._defaults import DEFAULT_MAX_ITERATIONS
-from hydrahive.agentlink.runtime_profiles import session_budget
+from hydrahive.agentlink.runtime_profiles import handoff_channel, session_budget
 from hydrahive.runner._run_settings import chain_with_override, run_settings
 from hydrahive.runner._run_workspace import (
     effective_tool_config, project_layout_hint, resolve_run_context, skill_project_id,
@@ -86,6 +86,16 @@ def _runtime_limits(agent: dict, metadata: dict | None) -> tuple[int, int]:
     return rs.max_iterations, rs.max_tokens
 
 
+def _run_channel(session_channel: str | None, session_user: str, trigger_user: str | None,
+                 run_channel: str | None = None) -> str | None:
+    """Kanal dieses Laufs: echter Kanal der Sitzung hat Vorrang; sonst die mitgegebene Markierung des Auftrags
+    (Zustell-Lauf, `run_channel`); sonst fremder Auslöser → Markierung (nur für den Lauf)."""
+    channel = (session_channel or None) or (run_channel or None)
+    if trigger_user is None:
+        return channel
+    return handoff_channel(channel, trigger_user, session_user)
+
+
 async def run(
     session_id: str,
     user_input: str | list,
@@ -94,7 +104,14 @@ async def run(
     extra_system: str | None = None,
     origin: RunOrigin = OTHER,
     user_metadata: dict | None = None,
+    trigger_user: str | None = None,
+    run_channel: str | None = None,
 ) -> AsyncIterator[Event]:
+    """`trigger_user`: Benutzername dessen, der DIESEN Lauf auslöst (aus der Anmeldung der Route, nie aus dem Body).
+    Weicht er vom Besitzer der Sitzung ab (Admin schreibt in fremde Sitzung), gilt der Lauf als fremder Auftrag
+    (Ziel vault-agenten Regel 4b): `ToolContext.channel` bekommt für diesen Lauf die Markierung. Die Sitzung selbst
+    bleibt unverändert. Ohne Angabe (interne Läufe, Besitzer selbst) ändert sich nichts.
+    `run_channel`: Kanal/Markierung, die ein Zustell-Lauf von den ausgewerteten Hintergrund-Aufträgen erbt (agent_delegations)."""
     session = sessions_db.get(session_id)
     if not session:
         yield Error(f"Session '{session_id}' nicht gefunden"); return
@@ -110,7 +127,8 @@ async def run(
                      workspace=workspace, config=effective_tool_config(agent, tool_config),
                      project_id=active_project_id,
                      current_user_input=_user_text(user_input) if origin.trusted_user_input else None,
-                     origin=origin.kind, origin_depth=origin.depth, channel=session.channel or None)
+                     origin=origin.kind, origin_depth=origin.depth,
+                     channel=_run_channel(session.channel, session.user_id, trigger_user, run_channel))
 
     # Session-Lifecycle: start
     _first_prompt = user_input if isinstance(user_input, str) else None

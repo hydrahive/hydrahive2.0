@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 from typing import Callable
 
+from hydrahive.agentlink.runtime_profiles import FOREIGN_ORDER_CHANNEL
 from hydrahive.db import delegations as delegations_db
 from hydrahive.runner import concurrency
 from hydrahive.runner._delegation_message import build_metadata, build_text
@@ -45,8 +46,25 @@ def is_paused(session_id: str) -> bool:
     return session_id in _paused
 
 
-def kick(session_id: str, *, auto: bool = True) -> bool:
+def inherited_channel(claimed: list[dict]) -> str | None:
+    """Markierung für den Zustell-Lauf aus den beanspruchten Aufträgen (Ziel vault-agenten Regeln 4, 4a, 4b).
+
+    Trägt irgendein Auftrag einen Kanal oder die Markierung „fremder Auftrag“, startet der Lauf markiert (fail closed).
+    Ein echter Kanal hat Vorrang vor der Markierung. NULL/leer (auch alte Zeilen) zählt als unmarkiert."""
+    marks = [str(d.get("run_channel") or "").strip() for d in claimed]
+    marks = [m for m in marks if m]
+    if not marks:
+        return None
+    real = [m for m in marks if m != FOREIGN_ORDER_CHANNEL]
+    return real[0] if real else FOREIGN_ORDER_CHANNEL
+
+
+def kick(session_id: str, *, auto: bool = True, trigger_user: str | None = None) -> bool:
     """Startet einen Zustell-Lauf, falls Ergebnisse warten. True = gestartet.
+
+    `trigger_user`: wer „Jetzt auswerten“ drückt (aus der Anmeldung der Route). Ist er nicht der Besitzer der
+    Sitzung, läuft der Zustell-Lauf als fremder Auslöser (Regel 4b). Automatische Starts haben keinen Auslöser; dort
+    entscheidet allein die Markierung der Aufträge (`inherited_channel`).
 
     Synchron ohne await: is_running-Prüfung, claim und Task-Start laufen im
     Event-Loop ohne Unterbrechung, deshalb kein Doppelstart."""
@@ -76,9 +94,15 @@ def kick(session_id: str, *, auto: bool = True) -> bool:
                 delegations_db.unclaim(ids)
                 return False
         else:
+            extra: dict = {}
+            if trigger_user is not None:
+                extra["trigger_user"] = trigger_user
+            inherited = inherited_channel(claimed)
+            if inherited is not None:
+                extra["run_channel"] = inherited
             _start_run(
                 session_id, build_text(claimed),
-                origin=delegation(depth), user_metadata=build_metadata(claimed, depth),
+                origin=delegation(depth), user_metadata=build_metadata(claimed, depth), **extra,
             )
     except concurrency.SessionAlreadyRunning:
         delegations_db.unclaim(ids)
