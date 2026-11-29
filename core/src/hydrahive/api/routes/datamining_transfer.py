@@ -9,9 +9,10 @@ import time
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, UploadFile, status
 from fastapi.responses import FileResponse
 
+from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.auth import require_admin
 from hydrahive.settings import settings
 
@@ -28,7 +29,7 @@ _merge_import_state: dict = {"running": False, "done": False, "error": None}
 def _dsn() -> str:
     dsn = settings.pg_mirror_dsn
     if not dsn:
-        raise HTTPException(503, "pg_mirror_dsn nicht konfiguriert")
+        raise coded(status.HTTP_503_SERVICE_UNAVAILABLE, "datamining_mirror_not_configured")
     return dsn
 
 
@@ -56,7 +57,7 @@ def export_status() -> dict:
 def export_download() -> FileResponse:
     f = _export_state.get("file")
     if not f or not Path(f).exists():
-        raise HTTPException(404, "Kein Export vorhanden")
+        raise coded(status.HTTP_404_NOT_FOUND, "datamining_export_not_found")
     return FileResponse(
         path=f,
         filename=Path(f).name,

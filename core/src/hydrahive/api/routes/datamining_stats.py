@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, status
 
+from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.auth import require_auth
 from hydrahive.api.routes._datamining_access import owns, scoped_username
 from hydrahive.db import token_stats
@@ -39,7 +40,7 @@ def get_latest_sessions(auth: Auth, count: int = 5) -> dict:
 def get_session_stats(session_id: str, auth: Auth) -> dict:
     result = token_stats.session_stats(session_id)
     if result is None or not owns(auth, result.get("user_id")):
-        raise HTTPException(404, "Session nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "session_not_found")
     return result
 
 
