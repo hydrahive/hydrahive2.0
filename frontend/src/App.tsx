@@ -22,7 +22,6 @@ const SessionDetailPage = lazyPage(() => import("@/features/analytics/SessionDet
 const ChatPage = lazyPage(() => import("@/features/chat/ChatPage"), "ChatPage")
 const LlmPage = lazyPage(() => import("@/features/llm/LlmPage"), "LlmPage")
 const CatalogPage = lazyPage(() => import("@/features/llm/CatalogPage"), "CatalogPage")
-const McpPage = lazyPage(() => import("@/features/mcp/McpPage"), "McpPage")
 const SkillsPage = lazyPage(() => import("@/features/skills/SkillsPage"), "SkillsPage")
 const CredentialsPage = lazyPage(() => import("@/features/credentials/CredentialsPage"), "CredentialsPage")
 const SettingsHubPage = lazyPage(() => import("@/features/settings/SettingsHubPage"), "SettingsHubPage")
@@ -102,7 +101,7 @@ export default function App() {
           <Route path="memory" element={<MemoryPage />} />
           <Route path="llm" element={<LlmPage />} />
           <Route path="llm/catalog" element={<CatalogPage />} />
-          <Route path="mcp" element={<McpPage />} />
+          <Route path="mcp" element={<OverlayEntry id="mcp" />} />
           <Route path="skills" element={<SkillsPage />} />
           <Route path="ui-kit" element={<UiKitPage />} />
           <Route path="credentials" element={<CredentialsPage />} />
