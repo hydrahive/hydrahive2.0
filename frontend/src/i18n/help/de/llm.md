@@ -16,9 +16,10 @@ und Embedding fest und bestimmst in **Agenten-Templates**, welche Modelle ein Ag
    Modelle holt sich HydraHive danach live vom Anbieter.
 5. Wechsle in den Reiter **Agenten-Templates** und wähle beim Template **Assistant** ein Modell. Es ist der Standard
    fürs Chatten.
-6. Gehe zurück in den Reiter **Anbieter & Standards** und klicke unten auf **Verbindung testen**. HydraHive schickt dem Standard-Modell eine kurze Testfrage. Antwortet es,
-   siehst du ein grünes Häkchen mit seiner Antwort, sonst die Fehlermeldung des Anbieters in Rot. Der Knopf bleibt
-   grau, solange noch kein Standard-Modell gesetzt ist.
+6. Schließe das Fenster und öffne es wieder über **LLM**, damit es das neue Standard-Modell kennt. Klicke dann im
+   Reiter **Anbieter & Standards** unten auf **Verbindung testen**. HydraHive schickt dem Standard-Modell eine kurze
+   Testfrage. Antwortet es, siehst du ein grünes Häkchen mit seiner Antwort, sonst die Fehlermeldung des Anbieters in
+   Rot. Der Knopf bleibt grau, solange noch kein Standard-Modell gesetzt ist.
 
 ## Was du damit machen kannst
 
@@ -115,7 +116,7 @@ gestört oder zwei Stufen liegen beim selben Anbieter. Rot heißt, ein Modell fe
 sagt, wie viele Agenten am Template hängen. **Neues Template** legt ein weiteres an, du gibst dafür eine Kennung
 aus Kleinbuchstaben, Ziffern und Bindestrich an.
 
-Rechts bearbeitest du das gewählte Template. Nur Admins können speichern, andere Nutzer sehen es nur lesend.
+Rechts bearbeitest du das gewählte Template. Nur Admins können speichern.
 
 - **Modellkette**: bis zu drei Stufen, **1 · Primär**, **2 · Failover** und **3 · Notfall**. HydraHive nimmt zuerst
   das Primärmodell. Meldet der Anbieter ein Limit, ein leeres Konto, Überlastung oder eine ungültige Anmeldung, oder
@@ -179,8 +180,8 @@ Modell dort nicht mehr ändern. Dauerhaft änderst du es im Template.
   mit den letzten vier Zeichen, schickt Admins aber den vollen Wert an den Browser. Zeig diese Seite deshalb nie
   jemandem, dem du den Schlüssel nicht geben würdest.
 - Ist kein nutzbares Standard-Modell eingerichtet, meldet der Hilfe-Assistent, dass noch keine KI eingerichtet ist.
-- Die Seite zeigt erst etwas an, wenn die Einstellungen geladen sind. So überschreibt eine leere Ansicht nie alle
-  Anbieter. Das Löschen des letzten Anbieters lehnt der Server deshalb ab: Eine ganz leere Anbieterliste nimmt er nicht an.
+- Den letzten Anbieter kannst du nicht löschen: Eine ganz leere Anbieterliste nimmt der Server nicht an.
+- Warte nach dem Öffnen des Fensters, bis deine Anbieter in der Liste stehen, bevor du einen neuen hinzufügst.
 - Der Weg zurück aus dem Modell-Catalog und der Knopf im Hilfe-Assistenten öffnen eine ältere Ansicht dieser Seite
   ohne Reiter. Die **Agenten-Templates** findest du nur im Admin-Fenster.
 - Der Verbindungstest und der Test im Catalog kosten bei Bezahl-Anbietern einen winzigen Aufruf.
