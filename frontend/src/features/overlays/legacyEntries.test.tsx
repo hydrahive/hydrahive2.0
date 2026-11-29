@@ -149,3 +149,23 @@ describe("Einstieg /llm und /llm/catalog (W2b)", () => {
     expect(h.loaded.has("llm")).toBe(false)
   })
 })
+
+describe("Einstieg /plugins (W2b)", () => {
+  it("Route plugins ist ein OverlayEntry id=plugins, PluginsPage gibt es nicht mehr", () => {
+    expect(routeElement("plugins")).toBe('<OverlayEntry id="plugins" />')
+    expect(APP).not.toMatch(/PluginsPage/)
+  })
+
+  it("/plugins öffnet als Admin das Plugin-Fenster, Lader liefert PluginsOverlay", () => {
+    h.access = ADMIN; h.role = "admin"
+    const ziel = entryTarget("/plugins", "plugins")
+    expect(ziel).toBe("/dashboard?section=plugins")
+    expectWindow(ziel, "plugins")
+    expectLoader("plugins", "PluginsOverlay")
+  })
+
+  it("Nicht-Admin auf /plugins → Hinweis „Kein Zugriff“ (vorher AdminGuard)", () => {
+    h.access = user({ "core.vms": "use" })
+    expectNoAccess(entryTarget("/plugins", "plugins"))
+  })
+})

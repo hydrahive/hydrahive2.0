@@ -26,7 +26,6 @@ const CredentialsPage = lazyPage(() => import("@/features/credentials/Credential
 const SettingsHubPage = lazyPage(() => import("@/features/settings/SettingsHubPage"), "SettingsHubPage")
 const ProfilePage = lazyPage(() => import("@/features/profile/ProfilePage"), "ProfilePage")
 const UiKitPage = lazyPage(() => import("@/features/uikit/UiKitPage"), "UiKitPage")
-const PluginsPage = lazyPage(() => import("@/features/plugins/PluginsPage"), "PluginsPage")
 const ExtensionsPage = lazyPage(() => import("@/features/extensions/ExtensionsPage"), "ExtensionsPage")
 const CommunicationPage = lazyPage(() => import("@/features/communication/CommunicationPage"), "CommunicationPage")
 const TeamchatPage = lazyPage(() => import("@/features/teamchat/TeamchatPage"), "TeamchatPage")
@@ -108,7 +107,7 @@ export default function App() {
           <Route path="system" element={<OverlayEntry id="system" />} />
           <Route path="system/settings" element={<OverlayEntry id="system-settings" />} />
           <Route path="users" element={<OverlayEntry id="users" />} />
-          <Route path="plugins" element={<AdminGuard><PluginsPage /></AdminGuard>} />
+          <Route path="plugins" element={<OverlayEntry id="plugins" />} />
           <Route path="extensions" element={<AdminGuard><ExtensionsPage /></AdminGuard>} />
           <Route path="modules" element={<OverlayEntry id="modules" />} />
           <Route path="profile" element={<ProfilePage />} />
