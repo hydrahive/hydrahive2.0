@@ -155,10 +155,6 @@ class _PathsMixin:
         return self.log_dir / "hydrahive2-update.log"
 
     @cached_property
-    def voice_log(self) -> Path:
-        return self.log_dir / "hydrahive2-voice.log"
-
-    @cached_property
     def local_media_log(self) -> Path:
         return self.log_dir / "hydrahive2-local-media.log"
 
