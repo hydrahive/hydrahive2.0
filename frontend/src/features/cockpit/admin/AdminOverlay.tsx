@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react"
+import { useAuthStore } from "@/features/auth/useAuthStore"
 import { X } from "lucide-react"
 import { useDialogFokus } from "@/shared/dialog/useDialogFokus"
 import { BoxHead } from "@/shared/brand/BoxHead"
@@ -26,6 +27,17 @@ interface Props {
 }
 
 /**
+ * Kopfzeile „Admin“ nur für Admins (Review-Welle 2): Seit Fenster per Freigabe auch für Nutzer
+ * öffnen (vms mit core.vms, mcp/credentials/system für alle), wäre „ADMIN“ dort falsch. Andere
+ * Kopfzeilen (z. B. „Nur lesen“, „Admin · Container“ → „Container“) bleiben bzw. verlieren nur das Präfix.
+ */
+export function eyebrowFor(eyebrow: string | undefined, role: string | null): string | undefined {
+  if (!eyebrow || role === "admin") return eyebrow
+  if (eyebrow.trim().toLowerCase() === "admin") return undefined
+  return eyebrow.replace(/^\s*admin\s*·\s*/i, "") || undefined
+}
+
+/**
  * Einheitlicher Cockpit-Overlay-Rahmen für Admin-Unterbereiche.
  *
  * Verhalten wie bei den Projekt-Overlays: bewusst KEIN Schließen bei Klick auf
@@ -36,6 +48,8 @@ interface Props {
  * danach zurück zum Auslöser (docs/specs/ui-standard.md, Regel 6).
  */
 export function AdminOverlay({ eyebrow, title, description, headerActions, footer, onClose, children, maxWidthClass = "max-w-4xl", theme, status }: Props) {
+  const role = useAuthStore((s) => s.role)
+  const kopfzeile = eyebrowFor(eyebrow, role)
   const look = boxLook(theme, status)
   const titelId = useId()
   const dialogRef = useDialogFokus<HTMLDivElement>()
@@ -47,7 +61,7 @@ export function AdminOverlay({ eyebrow, title, description, headerActions, foote
           className="flex shrink-0 items-center gap-3 border-b border-s-rand bg-s-kopf px-4 py-3">
           {theme && <BoxHead theme={theme} />}
           <div className="min-w-0">
-            {eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#69d7ff]" style={look.streifen ? { color: look.streifen } : undefined}>{eyebrow}</p>}
+            {kopfzeile && <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#69d7ff]" style={look.streifen ? { color: look.streifen } : undefined}>{kopfzeile}</p>}
             <h2 id={titelId} className="truncate text-lg font-black text-[#e8eef8]">{title}</h2>
             {description && <p data-overlay-description="1" className="mt-0.5 line-clamp-2 text-xs text-[#9aa7bc]">{description}</p>}
           </div>
