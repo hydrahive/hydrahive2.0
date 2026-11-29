@@ -58,9 +58,18 @@ dependencies = [
     "discord.py>=2.3,<3",
     "matrix-nio>=0.25,<0.26",
     "asyncpg>=0.29,<1",
+    # pytest bleibt Laufzeit-Abhängigkeit: harness_bench/tasks.py startet im
+    # laufenden Betrieb `python -m pytest` (Bewertung der Benchmark-Aufgaben).
     "pytest>=9.0,<10",
+]
+
+[project.optional-dependencies]
+# Nur zum Testen (Review 29.11.2026, Welle 1, Etappe G). Produktion installiert
+# ohne Extras (`pip install -e core`), Tests mit `pip install -e "core/[dev]"`.
+dev = [
     # Testreihe auf mehreren Kernen (docs/specs/pytest-parallel.md): CI mit -n auto, lokal -n 16.
     "pytest-xdist>=3.6,<4",
+    # asyncio_mode=auto (siehe unten) braucht das Plugin, sonst scheitern alle async-Tests.
     "pytest-asyncio>=1.4,<2",
 ]
 
