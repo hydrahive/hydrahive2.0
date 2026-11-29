@@ -1,4 +1,4 @@
-import { Activity, Coins, MessageSquare, Server } from "lucide-react"
+import { Activity, MessageSquare, Server } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/shared/cn"
 import type { CSSProperties } from "react"
@@ -19,13 +19,6 @@ export function StatsRow({ stats }: Props) {
       c: "217 70 239",
     },
     {
-      icon: Coins,
-      label: t("stats.tokens_today"),
-      value: formatNumber(stats.tokens_today),
-      from: "from-amber-500", to: "to-orange-600",
-      c: "245 158 11",
-    },
-    {
       icon: Activity,
       label: t("stats.tool_calls_today"),
       value: formatNumber(stats.tool_calls_today),
@@ -44,7 +37,7 @@ export function StatsRow({ stats }: Props) {
     },
   ]
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
       {cards.map((c) => (
         <div key={c.label}
           className="box group relative px-3.5 py-3 flex items-center gap-2.5"

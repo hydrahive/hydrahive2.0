@@ -5,6 +5,8 @@ import { explicitAiActions, openLocalPath } from "./actionRegistry"
 import { AccessNotice } from "@/features/access/AccessNotice"
 import { TileIcon } from "@/shared/brand/TileIcon"
 import { AdminHealthPanel } from "./admin/AdminHealthPanel"
+import { DefaultModelTile } from "./admin/DefaultModelTile"
+import { useChatDefaultModel } from "./admin/useChatDefaultModel"
 import { overlayForPath } from "@/features/overlays/registry"
 import { useOverlay } from "@/features/overlays/useOverlay"
 import { ADMIN_AREAS, OPS_LINKS, type AdminLink } from "./adminCockpitLinks"
@@ -16,6 +18,7 @@ import { ADMIN_AREAS, OPS_LINKS, type AdminLink } from "./adminCockpitLinks"
 export function AdminCockpitPage() {
   // Fenster rendert der OverlayHost im Layout (Review-Welle 2, W2a); hier nur öffnen.
   const { open: openOverlay } = useOverlay()
+  const chatModel = useChatDefaultModel()
 
   const open = (link: AdminLink) => {
     const target = overlayForPath(link.path, link.id)
@@ -49,6 +52,7 @@ export function AdminCockpitPage() {
           <AccessNotice onOpen={() => openOverlay("access")} />
           <CockpitPanel theme="werkzeug" title="Betriebszentrale" eyebrow="Betrieb">
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              <DefaultModelTile model={chatModel} onOpen={() => openOverlay("llm")} />
               {OPS_LINKS.map((item) => (
                 <button key={item.path} type="button" onClick={() => open(item)}
                   className="group flex items-center gap-2.5 rounded-[4px] border border-s-rand bg-s-innen p-2 text-left hover:border-s-rand-hover hover:bg-s-hebung">

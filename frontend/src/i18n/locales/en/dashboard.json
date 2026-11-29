@@ -3,7 +3,6 @@
   "subtitle": "Overview of your HydraHive2 system",
   "stats": {
     "active_sessions": "Active sessions",
-    "tokens_today": "Tokens today",
     "tool_calls_today": "Tool calls today",
     "servers_running": "Servers running",
     "servers_total_suffix": "of {{total}}"
