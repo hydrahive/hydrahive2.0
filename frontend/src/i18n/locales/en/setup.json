@@ -1,0 +1,60 @@
+{
+  "title": "First-time setup",
+  "description": "A few steps to your first language model: pick a provider, enter access, run a quick test.",
+  "eyebrow": "Admin",
+  "steps": {
+    "provider": "Provider",
+    "access": "Access",
+    "model": "Model",
+    "test": "Test chat"
+  },
+  "step_of": "Step {{n}} of {{total}}",
+  "provider": {
+    "intro": "Which provider do you have access to? You can add more providers later under “Models”.",
+    "configured": "already added"
+  },
+  "access": {
+    "intro": "Enter the API key or sign in with OAuth. The key stays on this server.",
+    "saving": "Saving …"
+  },
+  "model": {
+    "intro": "We recommend this model from the {{provider}} catalog. You can change it.",
+    "label": "Default model for chats",
+    "recommended": "recommended",
+    "none": "The catalog currently knows no suitable model for this provider. Enter the model ID yourself.",
+    "manual_placeholder": "e.g. provider/model-name",
+    "loading": "Loading recommendation …"
+  },
+  "test": {
+    "intro": "A short test message goes to {{model}}.",
+    "running": "Waiting for the reply …",
+    "ok": "The model replied:",
+    "empty": "(empty reply)",
+    "failed": "The test did not work.",
+    "failed_hint": "Check the key and the model. Use “Back” to change either.",
+    "retry": "Test again",
+    "done_hint": "All set. Buddy and your agents now use this model."
+  },
+  "actions": {
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "finish": "Done",
+    "setup_now": "Set up now"
+  },
+  "skip_hint": "After skipping, the assistant no longer opens on its own. A notice stays on the start page.",
+  "notice": {
+    "title": "No language model set up yet",
+    "admin": "Without a language model, Buddy and the agents cannot reply.",
+    "user": "An admin needs to set up a language model first."
+  },
+  "buddy": {
+    "unavailable": "No language model set up yet",
+    "admin_hint": "Set up a language model first, then Buddy can reply.",
+    "user_hint": "An admin needs to set up a language model first."
+  },
+  "errors": {
+    "generic": "That did not work. Please try again.",
+    "test_generic": "No reply from the model."
+  }
+}
