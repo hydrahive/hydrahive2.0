@@ -145,7 +145,7 @@ def sse_run_response_raw(frames) -> StreamingResponse:
 
 def start_run_task(
     session_id: str, user_content, *, extra_system: str | None = None,
-    origin: RunOrigin = CHAT, user_metadata: dict | None = None,
+    origin: RunOrigin = CHAT, user_metadata: dict | None = None, trigger_user: str | None = None,
 ) -> "asyncio.Task":
     """Startet einen Agent-Run als ENTKOPPELTEN Server-Task.
 
@@ -184,6 +184,8 @@ def start_run_task(
                     kwargs["extra_system"] = extra_system
                 if user_metadata is not None:
                     kwargs["user_metadata"] = user_metadata
+                if trigger_user is not None:
+                    kwargs["trigger_user"] = trigger_user     # Regel 4b: fremder Auslöser → Lauf ohne Vault-Daten
                 gen = runner_run(session_id, user_content, **kwargs)
                 async for ev in gen:
                     # Volles Event in den Bus (flüssiges Token-Streaming für ALLE
@@ -218,13 +220,14 @@ def start_run_task(
     return task
 
 
-async def run_and_stream(session_id: str, user_content, *, extra_system: str | None = None) -> StreamingResponse:
+async def run_and_stream(session_id: str, user_content, *, extra_system: str | None = None,
+                         trigger_user: str | None = None) -> StreamingResponse:
     """Startet den entkoppelten Run und gibt einen SSE-Stream zurück, der die
     Events aus dem Event-Bus liest. Reißt DIESER Stream ab (Browser zu), läuft
     der Run weiter — er hängt am Server-Task, nicht an der Verbindung.
 
     409 wenn schon ein Run läuft (Variante A: kein Doppellauf)."""
-    start_run_task(session_id, user_content, extra_system=extra_system)  # wirft SessionAlreadyRunning → vom Router in 409 übersetzt
+    start_run_task(session_id, user_content, extra_system=extra_system, trigger_user=trigger_user)  # wirft SessionAlreadyRunning → vom Router in 409 übersetzt
 
     async def _events():
         async for _seq, sse_frame in event_bus.subscribe(session_id, after_seq=0):
