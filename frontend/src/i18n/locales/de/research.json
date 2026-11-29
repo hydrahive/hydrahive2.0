@@ -1,0 +1,26 @@
+{
+  "title": "Recherche-Quellen",
+  "tile": "Recherche-Quellen",
+  "description": "Wissenschaftliche und medizinische Quellen, die Agenten über fetch_url abfragen. Quellen ohne Schlüssel sind sofort nutzbar, Schlüssel nur wo nötig.",
+  "load_error": "Recherche-Quellen konnten nicht geladen werden: {{error}}",
+  "save_error": "Speichern fehlgeschlagen: {{error}}",
+  "empty": "Keine Recherche-Quellen vorhanden.",
+  "categories": {
+    "literatur": "Literatur und Studien",
+    "medikamente": "Medikamente und Wirkstoffe",
+    "krankheiten_gene": "Krankheiten, Gene, Diagnosen",
+    "studien": "Klinische Studien"
+  },
+  "key_needed": "Schlüssel nötig",
+  "key_set": "Schlüssel gesetzt",
+  "enabled": "aktiv",
+  "disabled": "aus",
+  "key_placeholder_set": "•••• gesetzt – neu eingeben zum Ersetzen",
+  "key_placeholder_token": "Token eingeben",
+  "key_placeholder_key": "API-Schlüssel eingeben",
+  "save": "Speichern",
+  "docs": "Doku ↗",
+  "test": "Testen",
+  "test_ok": "OK ({{status}})",
+  "test_failed": "Fehler: {{error}}"
+}

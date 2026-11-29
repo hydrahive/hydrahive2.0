@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react"
-import { Archive, Boxes, Brain, CircuitBoard, Container, GitBranch, Globe, KeyRound, ListChecks, MonitorCog, MoonStar, Network, PlugZap, RefreshCw, Server, ShieldCheck, ShieldHalf, SlidersHorizontal, Users, WandSparkles } from "lucide-react"
+import { Archive, Boxes, Brain, CircuitBoard, Container, GitBranch, Globe, KeyRound, ListChecks, Microscope, MonitorCog, MoonStar, Network, PlugZap, RefreshCw, Server, ShieldCheck, ShieldHalf, SlidersHorizontal, Users, WandSparkles } from "lucide-react"
 
 /**
  * Einstiege der Admin-Cockpit-Startseite (Plan admin-cockpit-kompakt): jeder genau einmal.
@@ -14,6 +14,8 @@ export interface AdminLink {
   desc?: string
   /** Reiter, mit dem das Fenster öffnet (`?tab=`). */
   tab?: string
+  /** Übersetzter Name (Namespace nav); ohne Angabe gilt `title`. */
+  titleKey?: string
 }
 
 export const ADMIN_AREAS: AdminLink[] = [
@@ -29,6 +31,8 @@ export const ADMIN_AREAS: AdminLink[] = [
 
 export const OPS_LINKS: AdminLink[] = [
   { title: "LLM", path: "/llm", icon: Brain },
+  // Review-Welle 3, W3c (R9): neben den Modellen, öffnet das Fenster research-apis.
+  { title: "Recherche-Quellen", titleKey: "items.research_apis", path: "/research-apis", icon: Microscope },
   { title: "MCP", path: "/mcp", icon: WandSparkles },
   { title: "Skills", path: "/skills", icon: SlidersHorizontal },
   { title: "VMs", path: "/vms", icon: MonitorCog },

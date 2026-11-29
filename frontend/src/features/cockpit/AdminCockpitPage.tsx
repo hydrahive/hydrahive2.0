@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { CockpitPanel } from "./CockpitPanel"
 import { CockpitShell } from "./CockpitShell"
 import { CockpitTopbar } from "./CockpitTopbar"
@@ -19,6 +20,7 @@ export function AdminCockpitPage() {
   // Fenster rendert der OverlayHost im Layout (Review-Welle 2, W2a); hier nur öffnen.
   const { open: openOverlay } = useOverlay()
   const chatModel = useChatDefaultModel()
+  const { t } = useTranslation("nav")
 
   const open = (link: AdminLink) => {
     const target = overlayForPath(link.path, link.id)
@@ -57,7 +59,7 @@ export function AdminCockpitPage() {
                 <button key={item.path} type="button" onClick={() => open(item)}
                   className="group flex items-center gap-2.5 rounded-[4px] border border-s-rand bg-s-innen p-2 text-left hover:border-s-rand-hover hover:bg-s-hebung">
                   <TileIcon target={item.path} icon={item.icon} />
-                  <span className="min-w-0 text-sm font-bold leading-tight text-[#e8eef8]">{item.title}</span>
+                  <span className="min-w-0 text-sm font-bold leading-tight text-[#e8eef8]">{item.titleKey ? t(item.titleKey) : item.title}</span>
                 </button>
               ))}
             </div>

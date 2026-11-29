@@ -1,5 +1,5 @@
 import { api } from "@/shared/api-client"
-import type { DmEvent, DmSession, DmSessionDetail } from "./types"
+import type { DmEvent, DmSession, DmSessionDetail, FulltextBackfillResult, IndexCoverage, IndexSyncResult } from "./types"
 
 export interface SearchParams {
   q: string
@@ -60,6 +60,11 @@ export const dataminingApi = {
 
   triggerRechunk: () =>
     api.post<{ ok: boolean }>("/datamining/embed/rechunk", {}),
+
+  // Gesamtindex + Volltext (datamining_fulltext.py, Admin; Review-Welle 3, W3c)
+  indexCoverage: () => api.get<IndexCoverage>("/datamining/index/coverage"),
+  indexSync: () => api.post<IndexSyncResult>("/datamining/index/sync", {}),
+  fulltextBackfill: () => api.post<FulltextBackfillResult>("/datamining/fulltext/backfill", {}),
 
   startExport: () =>
     api.post<{ ok: boolean; reason?: string }>("/datamining/export", {}),
