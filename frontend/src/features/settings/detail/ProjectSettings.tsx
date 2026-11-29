@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
-import { HelpButton } from "@/i18n/HelpButton"
 import { projectsApi } from "@/features/projects/api"
 import { useAuthStore } from "@/features/auth/useAuthStore"
 import { ProjectFormTabs } from "./ProjectFormTabs"
@@ -32,10 +31,6 @@ export function ProjectSettings({ itemId }: { itemId: string | null }) {
         <p className="text-center text-sm text-zinc-500">
           Oben ein Projekt wählen, um seine Einstellungen zu bearbeiten.
         </p>
-        <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-          <span>Neu hier? Erst die Hilfe lesen:</span>
-          <HelpButton topic="projects" />
-        </div>
       </div>
     )
   }

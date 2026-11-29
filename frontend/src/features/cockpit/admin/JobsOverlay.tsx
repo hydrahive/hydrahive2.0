@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Activity, ListChecks, RefreshCw, XCircle } from "lucide-react"
-import { HelpButton } from "@/i18n/HelpButton"
 import { jobsApi } from "@/features/jobs/api"
 import { JobStatusBadge } from "@/features/jobs/JobStatusBadge"
 import { JobDetailDialog } from "@/features/jobs/JobDetailDialog"
@@ -70,7 +69,6 @@ export function JobsOverlay({ onClose }: { onClose: () => void }) {
       maxWidthClass="max-w-6xl"
       headerActions={
         <div className="flex items-center gap-2">
-          <HelpButton topic="jobs" />
           <CockpitButton onClick={refresh} title={t("refresh")} aria-label={t("refresh")}>
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </CockpitButton>

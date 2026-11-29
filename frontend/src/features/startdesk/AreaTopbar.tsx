@@ -1,10 +1,12 @@
 // Bereichs-Leiste oben (docs/specs/startdesktop.md): ⌂ Start · Bereich ▾ · Apps des Bereichs · Kasten ⊞.
 // Ersetzt die frühere Cockpit-Leiste; CockpitTopbar reicht seine Props hierher durch.
 import { useEffect, type ReactNode } from "react"
-import { useLocation, useNavigate } from "react-router-dom"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { HydraLogo } from "@/shared/brand/HydraLogo"
 import { HelpButton } from "@/i18n/HelpButton"
 import type { HelpTopic } from "@/i18n/help/loader"
+import { helpTopicFor } from "@/i18n/help/topicForRoute"
+import { moduleNavOwners } from "@/modules/index.generated"
 import { VaultBadge } from "@/features/vault/VaultBadge"
 import { CockpitUserMenu } from "@/features/cockpit/CockpitUserMenu"
 import { AreaAppsMenu } from "./AreaAppsMenu"
@@ -22,11 +24,14 @@ export interface AreaTopbarProps {
 
 export function AreaTopbar({ action, extraActions, help = "onboarding" }: AreaTopbarProps) {
   const { pathname } = useLocation()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { areas, label } = useAreas()
   const prefs = useAreaPrefs()
   const hit = areaForPath(areas, pathname)
   const active = hit?.area ?? areas.find((a) => a.area.id === prefs.active) ?? null
+  // Modul-Seiten (/<modul-id>) öffnen das gleichnamige Modul-Thema.
+  const helpTopic = helpTopicFor(pathname, searchParams.get("section"), help, (id) => Object.values(moduleNavOwners).includes(id))
 
   // Bereich folgt der geöffneten App; der genaue Pfad wird als „zuletzt benutzt“ gemerkt.
   useEffect(() => {
@@ -66,7 +71,9 @@ export function AreaTopbar({ action, extraActions, help = "onboarding" }: AreaTo
         )}
         <div className="hidden xl:block"><VaultBadge /></div>
         <AreaAppsMenu areas={areas} activeId={active?.area.id ?? null} label={label} onOpen={(p) => navigate(p)} action={action} extraActions={extraActions} />
-        <div className="hidden lg:block"><HelpButton topic={help} /></div>
+        {/* Einzige Hilfe der Seite (Review-Welle 2, E6): Thema folgt offenem Fenster bzw. Seite, Vorgabe des Cockpits als Rückfall. */}
+        {/* Auch auf dem Handy sichtbar (nur Symbol): seit E6 gibt es keine Seiten-Hilfeknöpfe mehr. */}
+        <div data-topbar-help={helpTopic}><HelpButton topic={helpTopic} /></div>
         <CockpitUserMenu />
       </div>
     </header>

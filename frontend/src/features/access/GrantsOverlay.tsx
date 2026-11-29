@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { HelpButton } from "@/i18n/HelpButton"
 import { AdminOverlay } from "@/features/cockpit/admin/AdminOverlay"
 import { AdminFeedback, AdminStatus } from "@/features/cockpit/admin/ui"
 import { accessApi } from "./api"
@@ -46,8 +45,7 @@ export function GrantsOverlay({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <AdminOverlay theme={ADMIN_OVERLAY_THEME["access"]} eyebrow="Admin" title={t("grants.title")} onClose={onClose} maxWidthClass="max-w-6xl"
-      headerActions={<HelpButton topic="access" />}>
+    <AdminOverlay theme={ADMIN_OVERLAY_THEME["access"]} eyebrow="Admin" title={t("grants.title")} onClose={onClose} maxWidthClass="max-w-6xl">
       <div className="space-y-4">
         <p className="text-sm text-[#9aa7bc]">{t("grants.description")}</p>
         {catalog && adminNames(catalog).length > 0 && (

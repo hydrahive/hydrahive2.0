@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Box, Play, Plus, RefreshCw } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { HelpButton } from "@/i18n/HelpButton"
 import type { Container } from "@/features/containers/types"
 import { containersApi } from "@/features/containers/api"
 import { ContainerCard } from "@/features/containers/ContainerCard"
@@ -61,7 +60,6 @@ export function ContainersOverlay({ onClose, selectedContainerId = null, onSelec
       maxWidthClass="max-w-6xl"
       headerActions={(
         <div className="flex items-center gap-2">
-          <HelpButton topic="containers" />
           <CockpitButton onClick={refresh} title={t("detail.refresh")} aria-label={t("detail.refresh")}>
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </CockpitButton>

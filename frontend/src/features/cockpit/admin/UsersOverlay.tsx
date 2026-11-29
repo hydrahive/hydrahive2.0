@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom"
 import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useAuthStore } from "@/features/auth/useAuthStore"
-import { HelpButton } from "@/i18n/HelpButton"
 import { ApiKeysSection } from "@/features/users/ApiKeysSection"
 import { GroupsSection } from "@/features/access/GroupsSection"
 import { ChangePasswordDialog } from "@/features/users/ChangePasswordDialog"
@@ -62,7 +61,6 @@ export function UsersOverlay({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       headerActions={(
         <div className="flex items-center gap-2">
-          <HelpButton topic="users" />
           {/* Gruppen und API-Keys haben eigene Anlege-Knöpfe – „Neuer Benutzer“ nur im Reiter Benutzer. */}
           {tab === "benutzer" && (
             <CockpitButton tone="primary" onClick={() => setShowNew(true)}>

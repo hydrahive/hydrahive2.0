@@ -1,5 +1,5 @@
 // Hilfe-Assistent (docs/plans/help-assistant.md): Knopf unten rechts + Fenster. Nur Darstellung (Props), testbar.
-import { HelpCircle, Loader2, Send, Settings2, X } from "lucide-react"
+import { Loader2, MessageCircleQuestion, Send, Settings2, X } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { LazyMarkdown } from "@/features/chat/LazyMarkdown"
@@ -29,12 +29,13 @@ export function HelpAssistantView(p: HelpAssistantViewProps) {
     if (el) el.scrollTop = el.scrollHeight
   }, [p.bubbles])
 
+  // Review-Welle 2, E6: der schwebende Knopf ist nur der Hilfe-*Assistent* (Chat); Artikel öffnet die Topbar-Hilfe.
   if (!p.open) {
     return (
-      <button type="button" data-help-toggle="1" onClick={p.onToggle} title={t("helpdesk.open")}
+      <button type="button" data-help-toggle="1" data-help-assistant="1" onClick={p.onToggle} title={t("helpdesk.open")}
         aria-label={t("helpdesk.open")}
         className="fixed bottom-14 right-4 z-[70] hidden h-12 w-12 sm:flex items-center justify-center rounded-full border border-[#69d7ff]/50 bg-s-box text-[#69d7ff] shadow-xl hover:bg-s-hebung">
-        <HelpCircle size={22} />
+        <MessageCircleQuestion size={22} aria-hidden="true" />
       </button>
     )
   }
@@ -45,7 +46,7 @@ export function HelpAssistantView(p: HelpAssistantViewProps) {
       className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-s-box shadow-2xl sm:inset-auto sm:bottom-14 sm:right-4 sm:h-[min(560px,calc(100dvh-5rem))] sm:w-[400px] sm:rounded-[8px] sm:border sm:border-s-rand">
       <header className="flex items-center justify-between border-b border-s-rand px-3 py-2">
         <div className="flex items-center gap-2">
-          <HelpCircle size={16} className="text-[#69d7ff]" />
+          <MessageCircleQuestion size={16} className="text-[#69d7ff]" aria-hidden="true" />
           <strong className="text-sm text-[#e8eef8]">{t("helpdesk.title")}</strong>
         </div>
         <button type="button" onClick={p.onToggle} aria-label={t("helpdesk.close")} title={t("helpdesk.close")}

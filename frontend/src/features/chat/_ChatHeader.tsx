@@ -1,6 +1,5 @@
 import { Archive, Loader2, SquarePen } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { HelpButton } from "@/i18n/HelpButton"
 import { NewChatHint } from "./NewChatHint"
 import { SessionMenu } from "./_SessionMenu"
 import { TokenMeter } from "./TokenMeter"
@@ -132,7 +131,6 @@ export function ChatHeader({
           </p>
         </div>
         <div className="hidden sm:flex" data-token-meter="1"><TokenMeter sessionId={session.id} refresh={tokenRefresh} /></div>
-        <HelpButton topic="chat" />
         <button
           onClick={onNewSession}
           disabled={busy || newSessionBusy}

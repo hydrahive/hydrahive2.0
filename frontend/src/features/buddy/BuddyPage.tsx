@@ -5,7 +5,6 @@ import { useNavigate } from "react-router-dom"
 import { AssistantRuntimeProvider } from "@assistant-ui/react"
 import { DelegationStrip } from "@/features/chat/DelegationStrip"
 import { MessageInput } from "@/features/chat/MessageInput"
-import { HelpButton } from "@/i18n/HelpButton"
 import { RunErrorBanner } from "@/features/chat/RunErrorBanner"
 import { ToolConfirmBanner } from "@/features/chat/ToolConfirmBanner"
 import { useChat } from "@/features/chat/useChat"
@@ -155,7 +154,6 @@ export function BuddyPage() {
                 <ProjectPicker current={state.project_id} projects={projects} onPick={handleProjectPick} busy={projectBusy} />
                 {state.model && <div className="w-[210px]"><ModelPicker current={state.model} hint="Buddy-Modell wechseln" fullWidth onPick={async (m) => { await buddyApi.setModel(m); setReasoningEffort(null); setState(await buddyApi.state()) }} /></div>}
                 {effortLevels.length > 0 && <ReasoningEffortPill current={reasoningEffort} levels={effortLevels} agentDefault={state.default_reasoning_effort} onSelect={async (effort) => { if (state.session_id) await chatApi.updateSession(state.session_id, { reasoning_effort: effort ?? "" }); setReasoningEffort(effort) }} />}
-                <HelpButton topic="buddy" />
                 <CockpitButton disabled={chat.busy || handoverBusy} tone="primary" onClick={newChat}>{handoverBusy ? "Übergabe wird erstellt …" : "Neuer Chat"}</CockpitButton>
               </div>
             </div>
