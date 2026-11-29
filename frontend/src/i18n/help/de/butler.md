@@ -13,10 +13,16 @@ Beispiel: *„Wenn eine E-Mail von meinem Chef kommt (Trigger), und sie das Wort
 Eine solche Regel heißt **Flow**. Du kannst mehrere Flows haben, jeden einzeln
 **aktiv** oder **inaktiv** schalten.
 
+<!-- shot: /butler | warte 1500 | name=butler-start -->
+![Der Butler mit der Palette links, der Arbeitsfläche in der Mitte und dem Eigenschaften-Panel rechts](bilder/butler-start.webp)
+
 ## Die drei Bausteine
 
 Ein Flow liest sich immer von links nach rechts: **Trigger → Bedingung(en) →
 Aktion(en)**. Nur der Trigger ist Pflicht — Bedingungen sind optional.
+
+<!-- shot: /butler | klick-enthaelt "BEDINGUNGEN" | klick-enthaelt "AKTIONEN" | warte 800 | name=butler-palette -->
+![Die Palette mit Triggern, Bedingungen und Aktionen](bilder/butler-palette.webp)
 
 ### 1. Trigger (der Auslöser — „Wenn …")
 
