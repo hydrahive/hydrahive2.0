@@ -49,6 +49,13 @@ describe("SetupWizardView – die vier Schritte", () => {
     expect(out).toMatch(/<option value="claude-opus-4-8" selected="">claude-opus-4-8 \(model.recommended\)<\/option>/)
     expect(out).toContain('<option value="claude-haiku-4-5">claude-haiku-4-5</option>')
   })
+  it("Schritt 3 mit Stufen: Karten im Assistenten, Empfohlen gewählt (Details: ModelStep.test.tsx)", () => {
+    const tiers = { recommended: "claude-sonnet-5", budget: "claude-haiku-4-5", strong: "claude-opus-5-5" }
+    const out = body({ step: "model", providerId: "anthropic", model: "claude-sonnet-5",
+      recommendation: { provider_id: "anthropic", model: "claude-sonnet-5", tiers, candidates: Object.values(tiers) } })
+    expect(out).toContain('data-setup-tiers="1"')
+    expect(out).toMatch(/<button[^>]*role="radio"[^>]*aria-checked="true"[^>]*data-setup-tier="recommended"/)
+  })
   it("Schritt 3 ohne Empfehlung: Hinweis und freie Eingabe der Modell-ID", () => {
     const out = body({ step: "model", providerId: "ollama", recommendation: { provider_id: "ollama", model: null, candidates: [] } })
     expect(out).toContain('data-setup-no-model="1"')

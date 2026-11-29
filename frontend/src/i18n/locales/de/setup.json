@@ -18,12 +18,29 @@
     "saving": "Wird gespeichert …"
   },
   "model": {
-    "intro": "Dieses Modell empfehlen wir aus dem Katalog von {{provider}}. Du kannst es ändern.",
+    "intro": "Wähle das Standardmodell für Chats. Vorausgewählt ist die Empfehlung für {{provider}}.",
     "label": "Standardmodell für Chats",
     "recommended": "empfohlen",
     "none": "Der Katalog kennt für diesen Anbieter gerade kein passendes Modell. Trag die Modell-ID selbst ein.",
     "manual_placeholder": "z. B. anbieter/modell-name",
-    "loading": "Empfehlung wird geladen …"
+    "loading": "Empfehlung wird geladen …",
+    "tiers": {
+      "recommended": {
+        "title": "Empfohlen",
+        "text": "Ausgewogen: gute Antworten zu vernünftigen Kosten. Passt für die meisten."
+      },
+      "budget": {
+        "title": "Günstig",
+        "text": "Schnell und sparsam, für einfache Aufgaben und viele Anfragen."
+      },
+      "strong": {
+        "title": "Stark (teuer)",
+        "text": "Das stärkste Modell für schwierige Aufgaben. Kostet deutlich mehr."
+      }
+    },
+    "all": "Alle Modelle …",
+    "all_selected": "gewählt: {{model}}",
+    "selected": "ausgewählt"
   },
   "test": {
     "intro": "Eine kurze Testnachricht geht an {{model}}.",

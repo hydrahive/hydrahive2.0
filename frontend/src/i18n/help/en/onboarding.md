@@ -30,9 +30,11 @@ update. In four steps:
    OpenRouter, Ollama).
 2. **Access** — enter the **API key**. For Anthropic and ChatGPT Plus/Pro you
    can also sign in with **OAuth login**.
-3. **Model** — HydraHive suggests a suitable model from the provider's catalog
-   (marked “recommended”). You can pick another one. It becomes your **default
-   model** for chats; your master agent gets it as well.
+3. **Model** — up to three cards: **Recommended** (balanced, preselected),
+   **Budget** and **Strong (expensive)**, each with the model ID below it. If a
+   provider has no model for a tier, that card is missing. Under **All models …**
+   you can pick any other model of the provider. The chosen model becomes your
+   **default model** for chats; your master agent gets it as well.
 4. **Test chat** — a short test message goes to the model and you see the
    reply. If it fails, the error message is shown; use **Back** to change the
    key or model, or **Test again** to retry. **Done** closes the assistant.

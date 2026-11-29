@@ -18,12 +18,29 @@
     "saving": "Saving …"
   },
   "model": {
-    "intro": "We recommend this model from the {{provider}} catalog. You can change it.",
+    "intro": "Pick the default model for chats. The recommendation for {{provider}} is preselected.",
     "label": "Default model for chats",
     "recommended": "recommended",
     "none": "The catalog currently knows no suitable model for this provider. Enter the model ID yourself.",
     "manual_placeholder": "e.g. provider/model-name",
-    "loading": "Loading recommendation …"
+    "loading": "Loading recommendation …",
+    "tiers": {
+      "recommended": {
+        "title": "Recommended",
+        "text": "Balanced: good answers at reasonable cost. Right for most people."
+      },
+      "budget": {
+        "title": "Budget",
+        "text": "Fast and frugal, for simple tasks and many requests."
+      },
+      "strong": {
+        "title": "Strong (expensive)",
+        "text": "The strongest model for hard tasks. Costs considerably more."
+      }
+    },
+    "all": "All models …",
+    "all_selected": "selected: {{model}}",
+    "selected": "selected"
   },
   "test": {
     "intro": "A short test message goes to {{model}}.",

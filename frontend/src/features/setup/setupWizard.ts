@@ -1,5 +1,5 @@
 // Zustand des Assistenten als Reducer (Schrittfolge ohne DOM testbar, Etappe E2 / E8).
-import { nextStep, prevStep, type Recommendation, type SetupStep } from "./setupLogic"
+import { nextStep, preselectedModel, prevStep, type Recommendation, type SetupStep } from "./setupLogic"
 
 export type TestState =
   | { status: "idle" }
@@ -48,7 +48,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     case "provider_saved":
       return { ...state, step: nextStep("access"), busy: false, error: null }
     case "recommendation":
-      return { ...state, recommendation: action.recommendation, model: state.model || action.recommendation.model || "", busy: false }
+      // Vorauswahl = Karte „Empfohlen“ (tiers.recommended, laut API gleich model); eine eigene Wahl bleibt.
+      return { ...state, recommendation: action.recommendation, model: state.model || preselectedModel(action.recommendation), busy: false }
     case "set_model":
       return { ...state, model: action.model }
     case "model_applied":
