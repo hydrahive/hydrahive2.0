@@ -499,3 +499,16 @@ def test_d2_main_mit_echter_daten_json_findet_fehlende_agenten(seed_local, insta
     """Die echte daten.json passt nicht zur Test-Umgebung (kein Märchen-Agent) → saubere Meldung, kein Traceback."""
     assert seed_local.main([]) == 2
     assert "seed.py" in capsys.readouterr().err
+
+
+
+def test_d2_chats_stehen_in_der_sitzungsliste_des_agenten(seed_local, instanz):
+    """Probelauf 29.11.: Ohne Eintrag in tools/_sessions blieb der Reiter Sessions auf der Seite Gedächtnis leer."""
+    from hydrahive.tools import _sessions
+    seed_local.run(instanz["daten"])
+    s = instanz["session"]
+    eintrag = _sessions.session_get(s.agent_id, s.id)
+    assert eintrag is not None and eintrag["first_prompt"]
+    assert eintrag["project"] == instanz["project_id"]
+    seed_local.run(instanz["daten"])                               # zweiter Lauf: bleibt ein Eintrag
+    assert len([x for x in _sessions.session_list(s.agent_id, limit=100) if x["id"] == s.id]) == 1
