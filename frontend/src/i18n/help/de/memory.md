@@ -7,12 +7,12 @@ Ein normaler Chat ist nach dem Schließen „vergessen" — das Gedächtnis ist 
 Ort, an dem wichtige Dinge dauerhaft bleiben: Notizen, gelernte Fakten und die
 verdichtete Essenz vergangener Sitzungen.
 
-Du wählst rechts einen **Agenten** aus und siehst dann seinen Erinnerungsstand in
-drei Reitern.
+Du öffnest **Gedächtnis** im Menü, wählst in der Liste rechts einen **Agenten** aus und siehst dann seinen
+Erinnerungsstand in drei Reitern.
 
 ## Die drei Reiter
 
-### 1. Memory (Notizen)
+### 1. Notizen
 
 Konkrete Merk-Einträge, die der Agent selbst anlegt oder die du ihm gibst. Jeder
 Eintrag hat:
@@ -55,7 +55,7 @@ wann passiert ist.
 ## Schritt-für-Schritt: Erinnerungen ansehen
 
 1. Rechts den **Agenten** wählen.
-2. Reiter **Memory** öffnen — die aktiven Notizen erscheinen.
+2. Reiter **Notizen** öffnen — die aktiven Notizen erscheinen.
 3. Über die **Suche** nach einem Stichwort filtern.
 4. Nicht mehr gewünschte Einträge lassen sich einzeln **löschen**.
 

@@ -1,12 +1,12 @@
 {
-  "title": "Agent-Memory",
+  "title": "Gedächtnis",
   "no_agent_selected": "Kein Agent ausgewählt",
   "select_agent": "Wähle rechts einen Agenten aus.",
   "loading": "Lädt…",
   "delete": "Löschen",
 
   "tabs": {
-    "memory": "Memory",
+    "memory": "Notizen",
     "crystals": "Kristalle",
     "sessions": "Sessions"
   },
@@ -25,7 +25,7 @@
   },
 
   "entry_count": "{{count}} Einträge",
-  "no_entries": "Keine Memory-Einträge gefunden.",
+  "no_entries": "Keine Notizen gefunden.",
 
   "col": {
     "key": "Schlüssel",

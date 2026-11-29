@@ -66,7 +66,8 @@ export function MemoryPage() {
       </main>
 
       {/* Agent selector sidebar */}
-      <CollapsibleSidebar>
+      {/* Agentenliste offen: ohne gewählten Agenten zeigt die Seite nichts (Rückmeldung Handbuch 28.11.) */}
+      <CollapsibleSidebar defaultOpen>
         <div className="flex flex-col h-full">
           <div className="p-3 border-b border-white/[6%]">
             <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
