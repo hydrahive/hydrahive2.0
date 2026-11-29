@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import html
+import base64
 import json
 import os
 import re
@@ -45,6 +46,35 @@ def wikilinks(md: str, known: set[str]) -> str:
     return LINK.sub(rep, md)
 
 
+IMAGE = re.compile(r"!\[([^\]]*)\]\((bilder/[^)\s]+)\)")
+
+
+MIME = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif"}
+
+
+def hide_images(md: str, wiki: Path) -> tuple[str, dict[str, str]]:
+    """Wiki-Bilder durch Platzhalter ersetzen – der Renderer (GitHub-API) darf keine Bilddaten sehen/filtern.
+
+    Das Bild kommt als data:-URL nach dem Rendern wieder hinein (B2), das PDF zeigt es also ohne Netz.
+    Fehlt die Datei oder liegt sie außerhalb von <wiki>/bilder, bleibt nur der Alt-Text.
+    """
+    tags: dict[str, str] = {}
+    root = (wiki / "bilder").resolve()
+
+    def rep(m: re.Match) -> str:
+        alt, ref = m.group(1), m.group(2)
+        file = (wiki / ref).resolve()
+        mime = MIME.get(file.suffix.lower(), "")                 # fest nach Endung, nicht von /etc/mime.types abhängig
+        if not file.is_file() or root not in file.parents or not mime:
+            return alt
+        key = f"HHBILDPLATZ{len(tags)}ENDE"
+        data = base64.b64encode(file.read_bytes()).decode()
+        tags[key] = f'<img src="data:{mime};base64,{data}" alt="{html.escape(alt, quote=True)}">'
+        return key
+
+    return IMAGE.sub(rep, md), tags
+
+
 def gfm(md: str, token: str) -> str:
     req = urllib.request.Request(
         "https://api.github.com/markdown", method="POST",
@@ -60,7 +90,10 @@ def document(wiki: Path, render, today: str) -> str:
     known = set(order)
     parts = []
     for page in order:
-        body = render(wikilinks((wiki / f"{page}.md").read_text(encoding="utf-8"), known))
+        md, tags = hide_images(wikilinks((wiki / f"{page}.md").read_text(encoding="utf-8"), known), wiki)
+        body = render(md)
+        for key, tag in tags.items():
+            body = body.replace(key, tag)
         parts.append(f'<section class="page" id="{slug(page)}">{body}</section>')
     toc = "".join(
         f"<h3>{html.escape(name)}</h3><ul>"

@@ -206,3 +206,200 @@ def test_readme_jede_markierte_zeile_und_kein_kern_mit_zeichen():
         text = (REPO / name).read_text(encoding="utf-8")
         line = next((ln for ln in text.splitlines() if word in ln), "")
         assert "🧩" in line, (name, word)
+
+
+# --- Bilder in Hilfe-Artikeln (docs/specs/handbuch-screenshots.md, Etappe S1: B1, B2) ---------------------------------
+
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001"
+                    "e221bc330000000049454e44ae426082")
+
+
+def _core_article(core, name, body):
+    p = core / "frontend/src/i18n/help/de" / f"{name}.md"
+    p.write_text(f"# {name}\n\n{body}\n")
+
+
+def _core_bild(core, name, data=PNG):
+    p = core / "frontend/src/i18n/help/de/bilder" / name
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(data)
+
+
+def _mod_article(mods, name, body):
+    p = mods / name / "frontend/help/de" / f"{name}.md"
+    p.write_text(f"# {name}\n\n{body}\n")
+
+
+def _mod_bild(mods, mod, name, data=PNG):
+    p = mods / mod / "frontend/help/de/bilder" / name
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(data)
+
+
+def test_b1_kern_bild_wird_kopiert_und_nur_referenzierte(repos):
+    core, mods, wiki = repos
+    _core_article(core, "buddy", "Text\n\n![Der Buddy](bilder/buddy-start.png)\n")
+    _core_bild(core, "buddy-start.png")
+    _core_bild(core, "nicht-benutzt.png")
+    written, gaps, problems = build.build(core, mods, wiki)
+    assert problems == [] and (wiki / "bilder" / "buddy-start.png").read_bytes() == PNG
+    assert not (wiki / "bilder" / "nicht-benutzt.png").exists()                      # nicht referenziert → nicht kopiert
+    assert "![Der Buddy](bilder/buddy-start.png)" in (wiki / "Buddy.md").read_text()
+    assert not any("Bild" in g for g in gaps)
+
+
+def test_b1_modul_bild_liegt_unter_bilder_modulname(repos):
+    core, mods, wiki = repos
+    _mod_article(mods, "haushaltsbuch", "![Buchungen](bilder/buchungen.png)")
+    _mod_bild(mods, "haushaltsbuch", "buchungen.png")
+    _core_article(core, "buddy", "![Gleicher Name](bilder/buchungen.png)")
+    _core_bild(core, "buchungen.png", PNG + b"kern")
+    build.build(core, mods, wiki)
+    assert "![Buchungen](bilder/haushaltsbuch/buchungen.png)" in (wiki / "Haushaltsbuch.md").read_text()
+    assert (wiki / "bilder/haushaltsbuch/buchungen.png").read_bytes() == PNG
+    assert (wiki / "bilder/buchungen.png").read_bytes() == PNG + b"kern"             # kein Zusammenstoß Kern ↔ Modul
+
+
+def test_b1_fehlendes_bild_ist_luecke_und_bau_laeuft(repos):
+    core, mods, wiki = repos
+    _core_article(core, "buddy", "![Fehlt](bilder/gibt-es-nicht.png)")
+    written, gaps, problems = build.build(core, mods, wiki)
+    assert "Buddy" in written and problems == []
+    assert any(g.startswith("Buddy:") and "gibt-es-nicht.png" in g for g in gaps)
+    assert "bilder/gibt-es-nicht.png" not in (wiki / "Buddy.md").read_text()          # keine kaputte Referenz im Wiki
+    assert "Fehlt" in (wiki / "Buddy.md").read_text()                                 # Alt-Text bleibt
+
+
+@pytest.mark.parametrize("ref", ["bilder/../../geheim.png", "bilder/a/b.png", "/etc/passwd.png", "bilder/x.svg",
+                                 "http://example.org/x.png", "bilder/.versteckt.png"])
+def test_b1_unsichere_pfade_werden_nie_kopiert(repos, ref):
+    core, mods, wiki = repos
+    (core / "frontend/src/i18n/help/geheim.png").write_bytes(PNG)
+    _core_article(core, "buddy", f"![x]({ref})")
+    build.build(core, mods, wiki)
+    assert not (wiki / "bilder").exists() or list((wiki / "bilder").rglob("*.*")) == []
+    assert not (wiki.parent / "geheim.png").exists()
+
+
+def test_b1_altes_bild_verschwindet_beim_neubau(repos):
+    core, mods, wiki = repos
+    _core_article(core, "buddy", "![a](bilder/a.png)")
+    _core_bild(core, "a.png")
+    build.build(core, mods, wiki)
+    assert (wiki / "bilder/a.png").exists()
+    _core_article(core, "buddy", "kein Bild mehr")
+    build.build(core, mods, wiki)
+    assert not (wiki / "bilder/a.png").exists()
+
+
+def test_b1_luecke_steht_im_protokoll(repos, capsys):
+    core, mods, wiki = repos
+    _core_article(core, "buddy", "![Fehlt](bilder/weg.png)")
+    assert build.main(["x", str(core), str(mods), str(wiki)]) == 0
+    assert "LÜCKE: Buddy: Bild" in capsys.readouterr().out
+
+
+def test_b2_pdf_bettet_bilder_als_data_url_ein(repos):
+    core, mods, wiki = repos
+    _core_article(core, "buddy", "Text\n\n![Der Buddy](bilder/buddy-start.png)\n")
+    _core_bild(core, "buddy-start.png")
+    _mod_article(mods, "haushaltsbuch", "![Buchungen](bilder/buchungen.png)")
+    _mod_bild(mods, "haushaltsbuch", "buchungen.png")
+    build.build(core, mods, wiki)
+    doc = pdf_html.document(wiki, lambda md: f"<p>{md}</p>", "23.11.2026")
+    import base64
+    b64 = base64.b64encode(PNG).decode()
+    assert doc.count(f'src="data:image/png;base64,{b64}"') == 2
+    assert 'alt="Der Buddy"' in doc and 'alt="Buchungen"' in doc
+    assert 'src="bilder/' not in doc and "](bilder/" not in doc
+
+
+def test_b2_data_url_wird_erst_nach_dem_rendern_eingesetzt(repos):
+    """Der echte Renderer (GitHub-API) filtert data:-URLs – deshalb erst nach dem Rendern einsetzen."""
+    core, mods, wiki = repos
+    _core_article(core, "buddy", "![Der Buddy](bilder/buddy-start.png)")
+    _core_bild(core, "buddy-start.png")
+    build.build(core, mods, wiki)
+    seen = []
+
+    def render(md):
+        seen.append(md)
+        return f"<p>{md}</p>".replace("data:", "gefiltert:")
+
+    doc = pdf_html.document(wiki, render, "23.11.2026")
+    assert all("data:image" not in m for m in seen)                                   # Renderer bekommt nie die Bilddaten
+    assert 'src="data:image/png;base64,' in doc
+
+
+def test_b2_fehlende_bilddatei_wird_alt_text(repos):
+    core, mods, wiki = repos
+    _core_article(core, "buddy", "kein Bild")
+    build.build(core, mods, wiki)
+    (wiki / "Buddy.md").write_text((wiki / "Buddy.md").read_text() + "\n![Weg](bilder/weg.png)\n")
+    doc = pdf_html.document(wiki, lambda md: f"<p>{md}</p>", "23.11.2026")
+    assert "weg.png" not in doc and "Weg" in doc
+
+
+# --- Review #811: nur echte Bilder ins öffentliche Wiki --------------------------------------------------------------
+
+def _bild_repo(repos, name: str, data: bytes | None = None, link_to: Path | None = None):
+    core, mods, wiki = repos
+    d = core / "frontend/src/i18n/help/de/bilder"
+    d.mkdir(parents=True, exist_ok=True)
+    if link_to is not None:
+        (d / name).symlink_to(link_to)
+    else:
+        (d / name).write_bytes(data or b"")
+    art = core / "frontend/src/i18n/help/de/buddy.md"
+    art.write_text(art.read_text() + f"\n![Bild](bilder/{name})\n")
+    return core, mods, wiki
+
+
+WEBP = b"RIFF\x24\x00\x00\x00WEBPVP8 " + b"\x00" * 24
+
+
+def test_symlink_im_bilderordner_wird_nicht_kopiert(repos, tmp_path):
+    geheim = tmp_path / "geheim.txt"
+    geheim.write_text("Server 192.168.1.5")
+    core, mods, wiki = _bild_repo(repos, "link.png", link_to=geheim)
+    written, gaps, problems = build.build(core, mods, wiki)
+    assert not (wiki / "bilder" / "link.png").exists()
+    assert any("link.png" in g for g in gaps)
+
+
+def test_umbenannte_nicht_bilddatei_wird_nicht_kopiert(repos):
+    core, mods, wiki = _bild_repo(repos, "falsch.webp", data=b"kein Bild, nur Text mit 10.0.0.1")
+    _, gaps, _ = build.build(core, mods, wiki)
+    assert not (wiki / "bilder" / "falsch.webp").exists()
+    assert any("falsch.webp" in g for g in gaps)
+
+
+def test_echtes_webp_wird_kopiert_und_zu_grosses_gemeldet(repos):
+    core, mods, wiki = _bild_repo(repos, "ok.webp", data=WEBP)
+    build.build(core, mods, wiki)
+    assert (wiki / "bilder" / "ok.webp").read_bytes() == WEBP
+    core, mods, wiki = _bild_repo(repos, "riesig.webp", data=WEBP + b"\x00" * (301 * 1024))
+    _, gaps, _ = build.build(core, mods, wiki)
+    assert not (wiki / "bilder" / "riesig.webp").exists()
+    assert any("riesig.webp" in g and "groß" in g for g in gaps)
+
+
+def test_pdf_mime_typ_fest_nach_endung(tmp_path):
+    (tmp_path / "bilder").mkdir()
+    (tmp_path / "bilder" / "a.webp").write_bytes(WEBP)
+    md, tags = pdf_html.hide_images("![A](bilder/a.webp)", tmp_path)
+    assert "data:image/webp;base64," in next(iter(tags.values()))
+
+
+def test_verlinkter_bilderordner_wird_nicht_genutzt(repos, tmp_path):
+    """Review #811 (kann): Ist ganz bilder/ ein Symlink, kämen sonst echte Bilder von außerhalb ins Wiki."""
+    core, mods, wiki = repos
+    fremd = tmp_path / "fremd"
+    fremd.mkdir()
+    (fremd / "x.webp").write_bytes(WEBP)
+    (core / "frontend/src/i18n/help/de/bilder").symlink_to(fremd)
+    art = core / "frontend/src/i18n/help/de/buddy.md"
+    art.write_text(art.read_text() + "\n![X](bilder/x.webp)\n")
+    _, gaps, _ = build.build(core, mods, wiki)
+    assert not (wiki / "bilder" / "x.webp").exists()
+    assert any("x.webp" in g for g in gaps)
