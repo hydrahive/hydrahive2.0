@@ -14,16 +14,24 @@ from pydantic import BaseModel, ConfigDict, Field
 from hydrahive.agents import AgentValidationError
 from hydrahive.api.middleware.auth import require_auth
 from hydrahive.api.middleware.errors import coded
-from hydrahive.buddy import commands, get_or_create_buddy
+from hydrahive.buddy import BuddyNoModel, commands, get_or_create_buddy
 from hydrahive.buddy import _config as buddy_config
 
 router = APIRouter(prefix="/api/buddy", tags=["buddy"])
 
 
+def _buddy_or_409(username: str) -> dict:
+    """Buddy holen bzw. anlegen. Ohne eingerichtetes Sprachmodell: 409 statt Buddy mit geratenem Modell."""
+    try:
+        return get_or_create_buddy(username)
+    except BuddyNoModel:
+        raise coded(status.HTTP_409_CONFLICT, "llm_not_configured")
+
+
 @router.get("/state")
 def buddy_state(auth: Annotated[tuple[str, str], Depends(require_auth)]) -> dict:
     username, _ = auth
-    return get_or_create_buddy(username)
+    return _buddy_or_409(username)
 
 
 def _user(auth: tuple[str, str]) -> str:
@@ -34,7 +42,7 @@ def _user(auth: tuple[str, str]) -> str:
 async def buddy_clear(auth: Annotated[tuple[str, str], Depends(require_auth)]) -> dict:
     try:
         username = _user(auth)
-        state = get_or_create_buddy(username)
+        state = _buddy_or_409(username)
         if state.get("project_id"):
             from hydrahive.agents import config as agent_config
             from hydrahive.handover import create_for_session
@@ -120,7 +128,7 @@ def buddy_log_cmd(
     """
     from hydrahive.db import messages as messages_db
 
-    state = get_or_create_buddy(_user(auth))
+    state = _buddy_or_409(_user(auth))
     sid = state.get("session_id") or ""
     if not sid:
         raise coded(status.HTTP_404_NOT_FOUND, "buddy_no_session")

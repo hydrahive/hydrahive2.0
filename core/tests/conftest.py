@@ -145,6 +145,26 @@ def client(setup_test_env):
 
 
 @pytest.fixture
+def chat_default_model():
+    """Setzt ein Standardmodell (Zweck chat) in der llm.json der Sitzung und stellt danach den alten Stand her.
+
+    Buddy und Master werden seit dem Erststart-Assistenten (docs/specs/erststart-assistent.md E3) nur noch mit dem
+    eingerichteten Standardmodell angelegt, nicht mehr mit einem festen Ersatzmodell. Tests, die einen Buddy brauchen,
+    nutzen diese Fixture. Ohne Anbieter, damit nichts live nach Modellen fragt.
+    """
+    from hydrahive.settings import settings
+    path = settings.llm_config
+    before = path.read_bytes() if path.exists() else None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"providers": [], "default_model": "claude-sonnet-4-6"}))
+    yield "claude-sonnet-4-6"
+    if before is None:
+        path.unlink(missing_ok=True)
+    else:
+        path.write_bytes(before)
+
+
+@pytest.fixture
 def auth_headers(client):
     """Returns valid auth headers with JWT token for testuser."""
     response = client.post("/api/auth/login", json={

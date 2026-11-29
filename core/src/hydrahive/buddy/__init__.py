@@ -16,6 +16,14 @@ from hydrahive.llm._config import load_config
 logger = logging.getLogger(__name__)
 
 
+class BuddyNoModel(LookupError):
+    """Kein Sprachmodell eingerichtet: Buddy wird nicht mit einem geratenen Modell angelegt.
+
+    Früher fiel die Anlage auf ein festes ``claude-sonnet-4-6`` zurück. Der Buddy blieb dann auf diesem Modell
+    stehen, auch wenn der Admin später einen anderen Anbieter einrichtete (docs/specs/erststart-assistent.md E3).
+    """
+
+
 _TONE_DESC = {
     "locker": "locker, ehrlich, direkt — keine 'gerne helfe ich dir'-Floskeln, kein Schleimen",
     "professionell": "professionell und präzise, aber nicht steif oder förmlich",
@@ -139,7 +147,9 @@ def get_or_create_buddy(username: str) -> dict:
     model = cfg.get("default_model") or ""
     if not model:
         all_models = [m for p in cfg.get("providers", []) for m in p.get("models", [])]
-        model = all_models[0] if all_models else "claude-sonnet-4-6"
+        if not all_models:
+            raise BuddyNoModel("Noch kein Sprachmodell eingerichtet")
+        model = all_models[0]
 
     universe, character = _pick_character()
     soul = _build_soul(username, universe, character)
@@ -177,4 +187,4 @@ def get_or_create_buddy(username: str) -> dict:
     }
 
 
-__all__ = ["get_or_create_buddy", "BUDDY_SOUL"]
+__all__ = ["get_or_create_buddy", "BUDDY_SOUL", "BuddyNoModel"]

@@ -9,6 +9,9 @@ import pytest
 
 from hydrahive.agents._validation import AgentValidationError, validate_reasoning_effort
 
+# Buddy wird nur mit eingerichtetem Standardmodell angelegt (docs/specs/erststart-assistent.md E3).
+pytestmark = pytest.mark.usefixtures("chat_default_model")
+
 
 @pytest.mark.parametrize("effort", ["", "low", "high", "xhigh", "max"])
 def test_gueltige_stufen_fuer_opus(effort):

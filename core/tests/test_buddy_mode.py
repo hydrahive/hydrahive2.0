@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import pytest
 
+# Buddy wird nur mit eingerichtetem Standardmodell angelegt (docs/specs/erststart-assistent.md E3).
+pytestmark = pytest.mark.usefixtures("chat_default_model")
+
 
 def test_modus_haengt_hinweis_nur_beim_buddy_an():
     from hydrahive.runner._buddy_mode import with_buddy_mode
