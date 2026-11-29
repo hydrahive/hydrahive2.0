@@ -203,9 +203,9 @@
     "f_host": "Host / IP (z.B. 192.168.178.219)",
     "f_share": "Freigabe (z.B. backups)",
     "f_subpath": "Unterpfad (optional)",
-    "f_credential": "Credential-Name (optional, leer = Gast)",
+    "f_credential": "Name der Zugangsdaten (optional, leer = Gast)",
     "f_readonly": "Nur lesen",
-    "credential_hint": "Login über ein 'basic'-Credential (Benutzer:Passwort) unter /credentials. Leer = Gast-Zugang."
+    "credential_hint": "Login über Zugangsdaten vom Typ 'basic' (Benutzer:Passwort) unter /credentials. Leer = Gast-Zugang."
   },
   "linked": {
     "title": "Verknüpfte Projekte (nur lesen)",

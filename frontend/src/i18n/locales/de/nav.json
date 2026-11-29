@@ -29,7 +29,7 @@
     "llm": "LLM",
     "mcp": "MCP",
     "skills": "Skills",
-    "credentials": "Credentials",
+    "credentials": "Zugangsdaten",
     "system": "System",
     "users": "Benutzer",
     "plugins": "Plugins",

@@ -50,6 +50,7 @@ export function ModulesOverlay({ onClose }: { onClose: () => void }) {
     <AdminOverlay theme={ADMIN_OVERLAY_THEME["modules"]} status={modulesStatus({ error, outdated: outdated.length })}
       eyebrow="Admin"
       title={t("title")}
+      description={t("term_explainer")}
       onClose={onClose}
       maxWidthClass="max-w-6xl"
       headerActions={

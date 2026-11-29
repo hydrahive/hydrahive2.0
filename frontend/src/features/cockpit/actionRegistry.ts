@@ -31,7 +31,7 @@ export const adminOfflineActions = [
   { id: "modules", label: "Module", kind: "local-link", path: "/modules", description: "Modulverwaltung öffnen." },
   { id: "extensions", label: "Extensions", kind: "local-link", path: "/extensions", description: "Erweiterungen öffnen." },
   { id: "plugins", label: "Plugins", kind: "local-link", path: "/plugins", description: "Pluginverwaltung öffnen." },
-  { id: "credentials", label: "Credentials", kind: "local-link", path: "/credentials", description: "Secrets-Verwaltung öffnen." },
+  { id: "credentials", label: "Zugangsdaten", kind: "local-link", path: "/credentials", description: "Zugangsdaten öffnen." },
   { id: "archive", label: "Archiv", kind: "local-link", path: "/archive", description: "Archiv & Sicherung: gelöschte Daten und Netzwerk-Freigabe." },
 ] satisfies CockpitAction[]
 

@@ -46,5 +46,6 @@
     "label": "Module durchsuchen",
     "placeholder": "Name, Kennung oder Beschreibung …",
     "none": "Kein Modul passt zur Suche."
-  }
+  },
+  "term_explainer": "Module sind installierbare Funktionsbereiche mit eigener Oberfläche, zum Beispiel Haushaltsbuch oder Atelier."
 }

@@ -46,5 +46,6 @@
     "label": "Search modules",
     "placeholder": "Name, id or description …",
     "none": "No module matches the search."
-  }
+  },
+  "term_explainer": "Modules are installable feature areas with their own interface, for example Household Book or Atelier."
 }

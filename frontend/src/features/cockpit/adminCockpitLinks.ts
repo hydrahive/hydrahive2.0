@@ -23,7 +23,7 @@ export const ADMIN_AREAS: AdminLink[] = [
   { id: "modules", title: "Module", path: "/modules", icon: Boxes, desc: "Installieren und aktualisieren" },
   { id: "extensions", title: "Extensions", path: "/extensions", icon: GitBranch, desc: "Gitea und Docker-Dienste" },
   { id: "plugins", title: "Plugins", path: "/plugins", icon: PlugZap, desc: "Agent-Werkzeuge" },
-  { id: "credentials", title: "Credentials", path: "/credentials", icon: KeyRound, desc: "Tokens und Schlüssel" },
+  { id: "credentials", title: "Zugangsdaten", path: "/credentials", icon: KeyRound, desc: "Tokens und Schlüssel" },
   { id: "archive", title: "Archiv", path: "/archive", icon: Archive, desc: "Gelöschtes, Freigabe, NAS" },
 ]
 

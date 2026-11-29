@@ -9,6 +9,8 @@ import type { BoxTheme } from "@/shared/brand/boxThemes"
 interface Props {
   eyebrow?: string
   title: string
+  /** Ein Satz unter dem Titel, was der Bereich ist (Review-Welle 2, E10: Begriffe erklären). */
+  description?: string
   /** Optionale Aktionen rechts im Header (z. B. "+ Neu"). */
   headerActions?: ReactNode
   /** Optionale Leiste unten (z. B. Speichern/Abbrechen). Ohne footer nur "Schließen". */
@@ -33,7 +35,7 @@ interface Props {
  * Escape nicht. Tastatur: Fokus beim Öffnen hinein, Tab bleibt im Overlay,
  * danach zurück zum Auslöser (docs/specs/ui-standard.md, Regel 6).
  */
-export function AdminOverlay({ eyebrow, title, headerActions, footer, onClose, children, maxWidthClass = "max-w-4xl", theme, status }: Props) {
+export function AdminOverlay({ eyebrow, title, description, headerActions, footer, onClose, children, maxWidthClass = "max-w-4xl", theme, status }: Props) {
   const look = boxLook(theme, status)
   const titelId = useId()
   const dialogRef = useDialogFokus<HTMLDivElement>()
@@ -47,6 +49,7 @@ export function AdminOverlay({ eyebrow, title, headerActions, footer, onClose, c
           <div className="min-w-0">
             {eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#69d7ff]" style={look.streifen ? { color: look.streifen } : undefined}>{eyebrow}</p>}
             <h2 id={titelId} className="truncate text-lg font-black text-[#e8eef8]">{title}</h2>
+            {description && <p data-overlay-description="1" className="mt-0.5 line-clamp-2 text-xs text-[#9aa7bc]">{description}</p>}
           </div>
           <div className="flex-1" />
           {look.schild && <BoxStatusSchild status={look.schild} />}
