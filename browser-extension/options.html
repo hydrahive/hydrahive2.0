@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>HydraHive – Server verwalten</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="options">
+  <header>
+    <h1>HydraHive – Server verwalten</h1>
+    <p class="hint">
+      Hier pflegst du deine eigenen HydraHive-Server. Zum Koppeln erzeugst du im Cockpit unter
+      „Profil → Browser koppeln“ einen Einmal-Code und fügst ihn hier beim Server ein.
+      Dein Passwort wird nie gespeichert.
+    </p>
+  </header>
+
+  <p id="feedback" role="status" aria-live="polite" class="feedback" hidden></p>
+
+  <section class="card">
+    <h2>Server hinzufügen</h2>
+    <form id="add-form" autocomplete="off">
+      <label>Name <input name="name" type="text" maxlength="100" placeholder="z. B. Zuhause"></label>
+      <label>Adresse <input name="address" type="text" required placeholder="https://hydrahive.example.de"></label>
+      <label>Beschreibung <input name="description" type="text" maxlength="500" placeholder="optional"></label>
+      <button type="submit">Hinzufügen</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Meine Server</h2>
+    <div id="servers"></div>
+  </section>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>
