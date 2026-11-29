@@ -40,6 +40,10 @@ OPEN_ROUTES: tuple[OpenRoute, ...] = (
     OpenRoute("GET", "/api/project-preview/auth",
               "Prüfstelle für nginx auth_request vor der Testseite: liest nur das signierte Cookie "
               "hh_project_preview, sonst 401; falsches Projekt 403; liefert keinen Inhalt außer dem Ziel-Port."),
+    OpenRoute("POST", "/api/browser/pair",
+              "Kopplung der Browser-Erweiterung: der Browser hat noch keinen Schlüssel, prüft selbst den Einmal-Code "
+              "aus dem Cockpit (nur als Digest gespeichert, einmalig, befristet); Rate-Limit je IP (10/min), bei jedem "
+              "Fehler dieselbe Antwort 401 pairing_code_invalid."),
     OpenRoute("POST", "/api/butler/webhooks/project/{project_id}",
               "Eingehender Projekt-Webhook von außen: prüft X-Webhook-Secret gegen das "
               "Projekt-Secret (compare_digest); unbekanntes Projekt 404, Antwort enthält "
