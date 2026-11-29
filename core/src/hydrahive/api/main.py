@@ -26,6 +26,7 @@ from hydrahive.api.routes.analytics import router as analytics_router
 from hydrahive.api.routes.harness_doctor import router as harness_doctor_router
 from hydrahive.api.routes.auth import router as auth_router
 from hydrahive.api.routes.backup import router as backup_router
+from hydrahive.api.routes.browser import router as browser_router
 from hydrahive.api.routes.migration import router as migration_router
 from hydrahive.api.routes.buddy import router as buddy_router
 from hydrahive.api.routes.buddy_sessions import router as buddy_sessions_router
@@ -156,6 +157,7 @@ app.include_router(agentlink_router)
 app.include_router(agentlink_dashboard_router)
 app.include_router(auth_router)
 app.include_router(backup_router)
+app.include_router(browser_router)
 app.include_router(archive_router)
 app.include_router(archive_location_router)
 app.include_router(archive_remote_router)

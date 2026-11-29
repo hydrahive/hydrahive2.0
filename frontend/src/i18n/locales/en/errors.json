@@ -229,5 +229,8 @@
   "tailscale_logout_failed": "Tailscale logout failed (details in the server log)",
   "tailscale_admin_key_invalid": "Invalid Tailscale API key: {{reason}}",
   "tailscale_admin_not_configured": "Tailscale admin access is not set up",
-  "tailscale_api_unreachable": "The Tailscale API is unreachable"
+  "tailscale_api_unreachable": "The Tailscale API is unreachable",
+  "pairing_code_invalid": "The pairing code is invalid, expired or already used.",
+  "too_many_pairing_attempts": "Too many pairing attempts, please try again later.",
+  "browser_key_not_found": "This paired browser does not exist."
 }
