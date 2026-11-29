@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock("./AdminOverlay", () => ({ AdminOverlay: ({ children }: { children: ReactNode }) => <div>{children}</div> }))
-vi.mock("@/features/llm/AnthropicUsageCard", () => ({ AnthropicUsageCard: () => null }))
+vi.mock("@/features/llm/AnthropicUsageCard", () => ({ AnthropicUsageCard: () => <div data-testid="anthropic-usage" /> }))
 vi.mock("@/features/llm/DefaultModelsSection", () => ({ DefaultModelsSection: () => <div data-testid="default-models" /> }))
 vi.mock("@/features/llm/MediaBackendsSection", () => ({ MediaBackendsSection: () => <div data-testid="media-backends" /> }))
 vi.mock("@/features/llm/api", () => ({ llmApi: { getConfig: () => new Promise(() => {}) } }))
@@ -21,6 +21,15 @@ describe("Admin-Fenster KI-Modelle", () => {
     const html = render()
     expect(html).toContain('data-testid="media-backends"')
     expect(html.indexOf("default-models")).toBeLessThan(html.indexOf("media-backends"))
+  })
+
+  // Review-Welle 2, E7: Standardmodell ist der erste Abschnitt im Reiter Anbieter.
+  it("Standardmodell steht als erster Abschnitt vor Nutzung, Anbietern und Diensten", () => {
+    const html = render()
+    const first = html.indexOf("default-models")
+    expect(first).toBeGreaterThan(-1)
+    expect(first).toBeLessThan(html.indexOf("anthropic-usage"))
+    expect(first).toBeLessThan(html.indexOf("providers.title"))
   })
 
   it("hat die Reiter Anbieter und Agenten-Templates, Start auf Anbieter", () => {
