@@ -169,3 +169,23 @@ describe("Einstieg /plugins (W2b)", () => {
     expectNoAccess(entryTarget("/plugins", "plugins"))
   })
 })
+
+describe("Einstieg /extensions (W2b)", () => {
+  it("Route extensions ist ein OverlayEntry id=extensions, ExtensionsPage gibt es nicht mehr", () => {
+    expect(routeElement("extensions")).toBe('<OverlayEntry id="extensions" />')
+    expect(APP).not.toMatch(/ExtensionsPage/)
+  })
+
+  it("/extensions öffnet als Admin das Extensions-Fenster, Lader liefert ExtensionsOverlay", () => {
+    h.access = ADMIN; h.role = "admin"
+    const ziel = entryTarget("/extensions", "extensions")
+    expect(ziel).toBe("/dashboard?section=extensions")
+    expectWindow(ziel, "extensions")
+    expectLoader("extensions", "ExtensionsOverlay")
+  })
+
+  it("Nicht-Admin auf /extensions → Hinweis „Kein Zugriff“ (vorher AdminGuard)", () => {
+    h.access = user({ "core.vms": "use" })
+    expectNoAccess(entryTarget("/extensions", "extensions"))
+  })
+})

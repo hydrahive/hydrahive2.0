@@ -2,8 +2,8 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { authHeaders } from "@/features/extensions/api"
 
-/** Docker-Installation als SSE-Stream (aus ExtensionsPage ausgelagert, damit das
- *  Overlay schlank unter ~200 Zeilen bleibt). onDone wird bei Abschluss gerufen. */
+/** Docker-Installation als SSE-Stream (ausgelagert, damit das Fenster Extensions
+ *  schlank unter ~200 Zeilen bleibt). onDone wird bei Abschluss gerufen. */
 export function useDockerInstall(onDone: () => void) {
   const { t } = useTranslation("extensions")
   const [log, setLog] = useState<string[] | null>(null)
