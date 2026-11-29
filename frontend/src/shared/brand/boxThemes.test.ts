@@ -7,7 +7,7 @@ import { isOverlayId } from "@/features/overlays/registry"
 
 const PUBLIC = join(__dirname, "../../../public")
 const OVERLAY_IDS = ["users", "modules", "plugins", "credentials", "mcp", "llm", "extensions", "system",
-  "system-settings", "containers", "vms", "nodes", "jobs", "scheduled-tasks", "access", "archive", "federation", "zahnfee", "agent-rights", "research-apis"]
+  "system-settings", "containers", "vms", "nodes", "jobs", "scheduled-tasks", "access", "archive", "federation", "zahnfee", "agent-rights", "research-apis", "setup"]
 
 describe("BOX_THEMES", () => {
   it("fünf Themen mit den fünf Köpfen", () => {
