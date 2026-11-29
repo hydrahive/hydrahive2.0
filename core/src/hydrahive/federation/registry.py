@@ -1,7 +1,6 @@
 """A2A-Card-Fetch und Remote-Chat für Federation-Workstations."""
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import time
@@ -88,15 +87,3 @@ async def remote_chat(ws_id: str, input_text: str, persona_id: str = "", system:
         data = resp.json()
 
     return data.get("text") or ""
-
-
-async def refresh_all_cards() -> None:
-    """Alle aktivierten Workstations im Hintergrund aktualisieren."""
-    workstations = fed_db.list_workstations()
-    tasks = [
-        fetch_card(ws["id"], force=True)
-        for ws in workstations
-        if ws.get("enabled")
-    ]
-    if tasks:
-        await asyncio.gather(*tasks, return_exceptions=True)

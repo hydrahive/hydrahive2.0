@@ -66,38 +66,6 @@ def top_cost(
     return [dict(r) for r in rows]
 
 
-def daily_rollup(*, since: str | None = None) -> list[dict]:
-    """Aggregat pro Tag (UTC) — für Dashboard-Zeitreihen.
-
-    Returnt: [{day, sessions, llm_calls, input_tokens, output_tokens,
-               cache_read_tokens, cost_micros, errors}].
-    """
-    sql = """
-        SELECT
-            substr(created_at, 1, 10)            AS day,
-            COUNT(*)                             AS sessions,
-            SUM(llm_calls)                       AS llm_calls,
-            SUM(input_tokens)                    AS input_tokens,
-            SUM(output_tokens)                   AS output_tokens,
-            SUM(cache_read_tokens)               AS cache_read_tokens,
-            SUM(cache_creation_tokens)           AS cache_creation_tokens,
-            SUM(cost_micros)                     AS cost_micros,
-            SUM(tool_calls)                      AS tool_calls,
-            SUM(tool_errors)                     AS tool_errors,
-            SUM(compactions)                     AS compactions,
-            SUM(errors)                          AS errors
-        FROM session_metrics
-    """
-    params: tuple = ()
-    if since:
-        sql += " WHERE created_at >= ?"
-        params = (since,)
-    sql += " GROUP BY day ORDER BY day ASC"
-    with db() as conn:
-        rows = conn.execute(sql, params).fetchall()
-    return [dict(r) for r in rows]
-
-
 def totals_for_agent(agent_id: str) -> dict:
     """All-time Aggregat über alle Sessions eines Agents."""
     with db() as conn:

@@ -52,6 +52,11 @@ def login(req: LoginRequest, request: Request) -> LoginResponse:
 
 @router.get("/me")
 def me(auth: Annotated[tuple[str, str], Depends(require_auth)]) -> dict:
+    """Wer bin ich? Antwort ``{username, role}`` für ein gültiges Token oder einen API-Key, sonst 401.
+
+    Aufrufer: VR-Brille (hydrahive2-modules/vr), nicht entfernen. Die Brille prüft damit nach dem Pairing ihren
+    API-Key (vr/tests/test_pairing.py). Das Kern-Frontend nutzt die Route nicht; Test: tests/test_auth_me_route.py.
+    """
     username, role = auth
     return {"username": username, "role": role}
 

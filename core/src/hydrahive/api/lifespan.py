@@ -39,6 +39,24 @@ from hydrahive.vms import reconciler as vm_reconciler
 logger = logging.getLogger(__name__)
 
 
+MCP_SHUTDOWN_TIMEOUT = 10.0
+
+
+async def _disconnect_mcp(timeout: float = MCP_SHUTDOWN_TIMEOUT) -> None:
+    """Alle MCP-Verbindungen beim Herunterfahren schließen (Review Welle 3, R1).
+
+    Ohne das bleiben stdio-MCP-Server als verwaiste Kindprozesse liegen. Ein hängender oder kaputter Server darf den
+    Shutdown nicht blockieren oder abbrechen: begrenzt durch ``timeout``, Fehler werden nur geloggt.
+    """
+    from hydrahive.mcp import manager as mcp_manager
+    try:
+        await asyncio.wait_for(mcp_manager.disconnect_all(), timeout=timeout)
+    except asyncio.TimeoutError:
+        logger.warning("MCP: disconnect_all nach %.0fs abgebrochen (Timeout)", timeout)
+    except Exception:
+        logger.exception("MCP: disconnect_all beim Herunterfahren fehlgeschlagen")
+
+
 async def _whatsapp_auto_reconnect(adapter: WhatsAppAdapter) -> None:
     """Reconnect alle User die bereits gepaart waren (auth/creds.json existiert)
     automatisch nach Backend-Restart. Bridge wartet kurz bis sie HTTP-ready ist."""
@@ -340,4 +358,6 @@ async def lifespan(app: FastAPI):
             await asyncio.wait_for(task, timeout=5.0)
         except (asyncio.TimeoutError, asyncio.CancelledError):
             task.cancel()
+    # Erst nach Handoffs und Hintergrund-Tasks: die können bis eben noch MCP-Werkzeuge benutzt haben.
+    await _disconnect_mcp()
     logger.info("HydraHive2 beendet")

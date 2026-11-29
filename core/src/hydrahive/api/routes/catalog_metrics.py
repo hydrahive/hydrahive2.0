@@ -17,6 +17,8 @@ from hydrahive.db import sessions as sessions_db
 router = APIRouter(tags=["catalog"])
 
 
+# Noch ohne Oberfläche, gehört zu docs/specs/tool-skill-katalog.md (V7/K8) und
+# hydrahive2-modules/ziele/tool-skill-katalog.md (KX1). Nicht als verwaist entfernen (Review Welle 3, R4).
 @router.get("/api/catalog/metrics")
 def get_metrics(
     auth: Annotated[tuple[str, str], Depends(require_auth)],

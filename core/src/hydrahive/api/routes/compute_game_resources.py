@@ -32,6 +32,9 @@ def _raise_store_error(exc: game_resources.GameResourceError) -> None:
     raise coded(status.HTTP_409_CONFLICT, exc.code)
 
 
+# Noch ohne Oberfläche, gehört zu docs/specs/game-studio-module-v0.1.md §11.2.1 (Core-Freigabe
+# compute_game_isolation_approvals): Game-Ressourcen verlangen isolation_approval_id
+# (_compute_game_resource_schemas.py). Gilt für GET/POST/DELETE. Nicht als verwaist entfernen (Review Welle 3, R4).
 @router.get("/game-isolation-approvals")
 def list_game_isolation_approvals(
     principal: Annotated[AuthPrincipal, Depends(require_admin_principal)],
