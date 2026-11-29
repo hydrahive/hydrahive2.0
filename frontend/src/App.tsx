@@ -20,9 +20,7 @@ const DashboardPage = lazyPage(() => import("@/features/dashboard/DashboardPage"
 const OfficePage = lazyPage(() => import("@/features/office/OfficePage"), "OfficePage")
 const SessionDetailPage = lazyPage(() => import("@/features/analytics/SessionDetailPage"), "SessionDetailPage")
 const ChatPage = lazyPage(() => import("@/features/chat/ChatPage"), "ChatPage")
-const McpPage = lazyPage(() => import("@/features/mcp/McpPage"), "McpPage")
 const SkillsPage = lazyPage(() => import("@/features/skills/SkillsPage"), "SkillsPage")
-const CredentialsPage = lazyPage(() => import("@/features/credentials/CredentialsPage"), "CredentialsPage")
 const SettingsHubPage = lazyPage(() => import("@/features/settings/SettingsHubPage"), "SettingsHubPage")
 const ProfilePage = lazyPage(() => import("@/features/profile/ProfilePage"), "ProfilePage")
 const UiKitPage = lazyPage(() => import("@/features/uikit/UiKitPage"), "UiKitPage")
@@ -35,7 +33,6 @@ const BuddySettingsPage = lazyPage(() => import("@/features/buddy/BuddySettingsP
 const DataminingPage = lazyPage(() => import("@/features/datamining/DataminingPage"), "DataminingPage")
 const MemoryPage = lazyPage(() => import("@/features/memory/MemoryPage"), "MemoryPage")
 const HelpPage = lazyPage(() => import("@/features/help/HelpPage"), "HelpPage")
-const ZahnfeePage = lazyPage(() => import("@/features/zahnfee/ZahnfeePage"), "ZahnfeePage")
 const StreamingPage = lazyPage(() => import("@/features/streaming/StreamingPage"), "StreamingPage")
 const ProjectCockpitPage = lazyPage(() => import("@/features/cockpit/ProjectCockpitPage"), "ProjectCockpitPage")
 const MediaCockpitPage = lazyPage(() => import("@/features/cockpit/MediaCockpitPage"), "MediaCockpitPage")
@@ -97,10 +94,10 @@ export default function App() {
           <Route path="memory" element={<MemoryPage />} />
           <Route path="llm" element={<OverlayEntry id="llm" />} />
           <Route path="llm/catalog" element={<OverlayEntry id="llm" tab="catalog" />} />
-          <Route path="mcp" element={<McpPage />} />
+          <Route path="mcp" element={<OverlayEntry id="mcp" />} />
           <Route path="skills" element={<SkillsPage />} />
           <Route path="ui-kit" element={<UiKitPage />} />
-          <Route path="credentials" element={<CredentialsPage />} />
+          <Route path="credentials" element={<OverlayEntry id="credentials" />} />
           <Route path="settings" element={<SettingsHubPage />} />
           <Route path="settings/:groupId" element={<SettingsHubPage />} />
           <Route path="system" element={<OverlayEntry id="system" />} />
@@ -111,7 +108,7 @@ export default function App() {
           <Route path="modules" element={<OverlayEntry id="modules" />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="help" element={<HelpPage />} />
-          <Route path="zahnfee" element={<AdminGuard><ZahnfeePage /></AdminGuard>} />
+          <Route path="zahnfee" element={<OverlayEntry id="zahnfee" tab="auswertung" />} />
           {appModuleRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}

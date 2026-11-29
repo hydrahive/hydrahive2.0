@@ -67,7 +67,8 @@ export const OVERLAYS: Record<OverlayId, OverlayDef> = {
     load: () => named(import("@/features/archive/ArchiveOverlay"), "ArchiveOverlay") },
   federation: { access: { capability: "core.federation" }, legacyPaths: ["/federation"],
     load: () => named(import("@/features/cockpit/admin/FederationOverlay"), "FederationOverlay") },
-  zahnfee: { access: "admin", legacyPaths: ["/zahnfee-config"],
+  // /zahnfee = Auswertung (frühere Seite), /zahnfee-config = Admin-Kachel (öffnet tab=einstellungen).
+  zahnfee: { access: "admin", legacyPaths: ["/zahnfee", "/zahnfee-config"],
     load: () => named(import("@/features/cockpit/admin/ZahnfeeOverlay"), "ZahnfeeOverlay") },
   "agent-rights": { access: "admin", legacyPaths: ["/agent-rights"],
     load: () => named(import("@/features/cockpit/admin/AgentRightsOverlay"), "AgentRightsOverlay") },

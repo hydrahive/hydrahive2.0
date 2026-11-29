@@ -33,5 +33,10 @@
     "saving": "Saving…",
     "saved": "Saved ✓",
     "model_from_template": "Comes from the “Zahnfee” agent template (LLM page → Agent templates)."
-  }
+  },
+  "tabs": {
+    "auswertung": "Briefing",
+    "einstellungen": "Settings"
+  },
+  "overlay_title": "Zahnfee"
 }

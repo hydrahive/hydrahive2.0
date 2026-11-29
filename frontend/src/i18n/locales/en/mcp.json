@@ -43,5 +43,12 @@
   "new_dialog": {
     "title": "Add MCP server"
   },
-  "admin_only_hint": "Only admins can create, edit or connect MCP servers. You can assign existing servers to your agents in the agent editor."
+  "admin_only_hint": "Only admins can create, edit or connect MCP servers. You can assign existing servers to your agents in the agent editor.",
+  "overlay": {
+    "overlay_title": "MCP servers",
+    "new_server": "New server",
+    "quick_add_entry": "Quick add",
+    "no_servers_yet": "No servers yet.",
+    "read_only_badge": "Read only"
+  }
 }
