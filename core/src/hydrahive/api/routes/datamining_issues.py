@@ -8,9 +8,10 @@ from datetime import datetime, timezone
 from typing import Annotated, Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel
 
+from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.auth import require_admin
 from hydrahive.db import mirror
 
@@ -94,9 +95,9 @@ async def _fetch_github(owner: str, repo: str, token: str) -> list[tuple]:
                 params={"state": "all", "per_page": 100, "page": page},
             )
             if r.status_code == 404:
-                raise HTTPException(404, f"GitHub repo {owner}/{repo} nicht gefunden")
+                raise coded(status.HTTP_404_NOT_FOUND, "datamining_repo_not_found", repo=f"{owner}/{repo}")
             if r.status_code == 403:
-                raise HTTPException(403, "GitHub: Rate-limit oder Token fehlt")
+                raise coded(status.HTTP_403_FORBIDDEN, "datamining_github_rate_limited")
             r.raise_for_status()
             items = r.json()
             if not items:
@@ -160,7 +161,7 @@ async def _fetch_gitea(owner: str, repo: str, base_url: str, token: str) -> list
                     params={"state": "open", "limit": 50, "page": page},
                 )
                 if r.status_code == 404:
-                    raise HTTPException(404, f"Gitea repo {owner}/{repo} nicht gefunden")
+                    raise coded(status.HTTP_404_NOT_FOUND, "datamining_repo_not_found", repo=f"{owner}/{repo}")
                 r.raise_for_status()
                 items = r.json()
                 if not items:
@@ -209,7 +210,7 @@ async def _fetch_gitea(owner: str, repo: str, base_url: str, token: str) -> list
 @router.post("/github", dependencies=[Depends(require_admin)])
 async def import_github(body: GithubImportRequest) -> dict:
     if mirror._pool is None:
-        raise HTTPException(503, "Mirror nicht aktiv")
+        raise coded(status.HTTP_503_SERVICE_UNAVAILABLE, "datamining_mirror_inactive")
     rows = await _fetch_github(body.owner, body.repo, body.token)
     inserted = await _insert_rows(rows)
     logger.info("GitHub %s/%s: %d Events importiert", body.owner, body.repo, inserted)
@@ -219,7 +220,7 @@ async def import_github(body: GithubImportRequest) -> dict:
 @router.post("/gitea", dependencies=[Depends(require_admin)])
 async def import_gitea(body: GiteaImportRequest) -> dict:
     if mirror._pool is None:
-        raise HTTPException(503, "Mirror nicht aktiv")
+        raise coded(status.HTTP_503_SERVICE_UNAVAILABLE, "datamining_mirror_inactive")
     rows = await _fetch_gitea(body.owner, body.repo, body.base_url, body.token)
     inserted = await _insert_rows(rows)
     logger.info("Gitea %s/%s: %d Events importiert", body.owner, body.repo, inserted)

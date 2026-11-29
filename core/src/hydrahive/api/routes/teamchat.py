@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from hydrahive.agents import config as agent_config
 from hydrahive.api.middleware import users as hh_users
 from hydrahive.api.middleware.auth import require_auth
+from hydrahive.api.middleware.errors import coded
 from hydrahive.db import teamchat as db_teamchat
 from hydrahive.teamchat import agent_bridge, agent_membership, messages, rooms
 from hydrahive.teamchat.agent_membership import AgentMembershipError
@@ -30,6 +31,19 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/teamchat", tags=["teamchat"])
 
+# Matrix-Fehlertexte (enthalten Server-Antworten, IDs) gehören ins Log, nicht zum Client.
+_MATRIX_CODES = {
+    RoomError: "teamchat_room_failed",
+    MessageError: "teamchat_message_failed",
+    AgentMembershipError: "teamchat_agent_join_failed",
+}
+
+
+def _matrix_failed(exc: Exception) -> HTTPException:
+    code = _MATRIX_CODES.get(type(exc), "teamchat_room_failed")
+    logger.warning("Team-Chat: Matrix-Aufruf fehlgeschlagen (%s): %s", code, exc)
+    return coded(status.HTTP_502_BAD_GATEWAY, code)
+
 
 # ---------------------------------------------------------------------------
 # Availability guard
@@ -41,10 +55,7 @@ def _require_teamchat() -> None:
     from hydrahive.settings import settings
 
     if not settings.teamchat_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="teamchat_not_configured",
-        )
+        raise coded(status.HTTP_409_CONFLICT, "teamchat_not_configured")
 
 
 _TC = Depends(_require_teamchat)
@@ -85,18 +96,18 @@ async def _require_member(room_id: str, user_id: str) -> None:
     try:
         member = await rooms.is_member(room_id, user_id)
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
     if not member:
-        raise HTTPException(status_code=403, detail="not_a_member")
+        raise coded(status.HTTP_403_FORBIDDEN, "not_a_member")
 
 
 def _require_agent_owner(agent_id: str, user_id: str, role: str) -> dict:
     """404 wenn der Agent fehlt, 403 wenn der User ihn nicht besitzt (Admin darf)."""
     cfg = agent_config.get(agent_id)
     if cfg is None:
-        raise HTTPException(status_code=404, detail="agent_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "agent_not_found")
     if role != "admin" and cfg.get("owner") != user_id:
-        raise HTTPException(status_code=403, detail="not_your_agent")
+        raise coded(status.HTTP_403_FORBIDDEN, "not_your_agent")
     return cfg
 
 
@@ -108,9 +119,9 @@ def _require_room_manager(room_id: str, user_id: str, role: str) -> dict:
     """
     room = db_teamchat.get_room(room_id)
     if room is None:
-        raise HTTPException(status_code=404, detail="room_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "room_not_found")
     if role != "admin" and room.get("created_by") != user_id:
-        raise HTTPException(status_code=403, detail="not_room_manager")
+        raise coded(status.HTTP_403_FORBIDDEN, "not_room_manager")
     return room
 
 
@@ -118,7 +129,7 @@ def _require_known_user(user_id: str) -> None:
     """404 wenn der User kein registrierter HH-User ist — verhindert, dass ein
     Tippfehler beim Einladen einen Geister-Matrix-Account provisioniert."""
     if not any(u.get("username") == user_id for u in hh_users.list_users()):
-        raise HTTPException(status_code=404, detail="user_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "user_not_found")
 
 
 # ---------------------------------------------------------------------------
@@ -133,7 +144,7 @@ async def get_rooms(
     try:
         return await rooms.list_joined_rooms(user_id)
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
 
 
 @router.post("/rooms", status_code=status.HTTP_201_CREATED, dependencies=[_TC])
@@ -148,7 +159,7 @@ async def post_rooms(
     try:
         room_id = await rooms.create_room(user_id, body.name, body.members, body.visibility)
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
     return {"room_id": room_id}
 
 
@@ -160,7 +171,7 @@ async def get_open_rooms(
     try:
         return await rooms.list_open_rooms(auth[0])
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
 
 
 @router.post(
@@ -174,13 +185,13 @@ async def post_join(
 ) -> None:
     room = db_teamchat.get_room(room_id)
     if room is None:
-        raise HTTPException(status_code=404, detail="room_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "room_not_found")
     if room.get("visibility") != "open":
-        raise HTTPException(status_code=403, detail="room_not_open")
+        raise coded(status.HTTP_403_FORBIDDEN, "room_not_open")
     try:
         await rooms.join_room(room_id, auth[0])
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
 
 
 @router.patch(
@@ -198,7 +209,7 @@ async def patch_room(
     try:
         await rooms.rename_room(room_id, user_id, body.name)
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
 
 
 @router.delete(
@@ -215,7 +226,7 @@ async def delete_room(
     try:
         await rooms.delete_room(room_id, user_id)
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
 
 
 @router.get("/rooms/{room_id}/messages", dependencies=[_TC])
@@ -228,7 +239,7 @@ async def get_messages(
     try:
         return await messages.history(room_id, user_id, limit)
     except MessageError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
 
 
 @router.post("/rooms/{room_id}/messages", dependencies=[_TC])
@@ -241,7 +252,7 @@ async def post_message(
     try:
         result = await messages.send_message(room_id, user_id, body.text)
     except MessageError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
     # Broadcast to all SSE subscribers of this room (Schicht-1: POST-side broadcast)
     room_broadcaster.broadcast(room_id, json.dumps(result))
     # Zugeschaltete Agenten bei Anrede antworten lassen — fire-and-forget,
@@ -262,7 +273,7 @@ async def get_members(
     try:
         return await rooms.list_members(room_id, user_id)
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
 
 
 @router.post(
@@ -283,7 +294,7 @@ async def post_members(
         # wenn ein Admin einlädt, der den Raum nicht erstellt hat).
         await rooms.invite_member(room_id, room["created_by"], body.user_id)
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
 
 
 @router.delete(
@@ -300,12 +311,12 @@ async def delete_member(
     room = _require_room_manager(room_id, requester, role)
     if user_id == room["created_by"]:
         # Den Ersteller zu kicken würde den Raum unbedienbar machen (Power-Level weg).
-        raise HTTPException(status_code=422, detail="cannot_remove_room_owner")
+        raise coded(status.HTTP_422_UNPROCESSABLE_ENTITY, "cannot_remove_room_owner")
     try:
         # Kick als Ersteller ausführen (Power-Level), nicht als Requester.
         await rooms.kick_member(room_id, room["created_by"], user_id)
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
 
 
 @router.get("/rooms/{room_id}/stream", dependencies=[_TC])
@@ -323,9 +334,9 @@ async def stream_room(
     try:
         member = await rooms.is_member(room_id, user_id)
     except RoomError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
     if not member:
-        raise HTTPException(status_code=403, detail="not_a_member")
+        raise coded(status.HTTP_403_FORBIDDEN, "not_a_member")
 
     queue = room_broadcaster.subscribe(room_id)
 
@@ -401,7 +412,7 @@ async def post_room_agent(
     try:
         await agent_membership.attach_agent(room_id, user_id, body.agent_id)
     except AgentMembershipError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise _matrix_failed(exc) from exc
     return {"room_id": room_id, "agent_id": body.agent_id}
 
 
