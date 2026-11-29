@@ -6,7 +6,10 @@ Vorstufe V0 (PR #557): Vault-Cockpit ehrlich gemacht – keine erfundene Sperre 
 > **Hinweis (29.11.2026):** Zu Agenten-Werkzeugen gilt `hydrahive2-modules/ziele/vault-agenten.md` (ersetzt §3 „Grundsatz“ und
 > §4.1 „Agenten-Werkzeuge laufen ohne PIN“). Dort stehen auch Regel 4 (Kanäle nie) und Regel 4a: Aufträge eines anderen
 > Nutzers per `ask_agent` bekommen nie Vault-Daten (Kern: `agentlink/runtime_profiles.handoff_channel`, Kanal-Wert
-> `fremder-auftrag`, Hinweis in `vault/agent_gate.py`).
+> `fremder-auftrag`, Hinweis in `vault/agent_gate.py`) und Regel 4b: Ein Lauf, den ein anderer Nutzer als der
+> Sitzungsbesitzer auslöst (Admin schreibt in eine fremde Sitzung: Nachricht, erneut senden, einfügen), bekommt keine
+> Vault-Daten. Kern: `runner.run(..., trigger_user=...)` aus der Anmeldung der Route; der Runner setzt die Markierung
+> nur für diesen Lauf in `ToolContext.channel`, die Sitzung bleibt unverändert.
 
 ## 1. Problem
 
