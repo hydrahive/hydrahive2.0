@@ -229,5 +229,8 @@
   "tailscale_logout_failed": "Tailscale-Abmeldung fehlgeschlagen (Details im Server-Log)",
   "tailscale_admin_key_invalid": "Tailscale-API-Schlüssel ungültig: {{reason}}",
   "tailscale_admin_not_configured": "Tailscale-Verwaltung ist nicht eingerichtet",
-  "tailscale_api_unreachable": "Die Tailscale-API ist nicht erreichbar"
+  "tailscale_api_unreachable": "Die Tailscale-API ist nicht erreichbar",
+  "pairing_code_invalid": "Der Kopplungs-Code ist ungültig, abgelaufen oder schon benutzt.",
+  "too_many_pairing_attempts": "Zu viele Kopplungsversuche, bitte später erneut versuchen.",
+  "browser_key_not_found": "Diesen gekoppelten Browser gibt es nicht."
 }

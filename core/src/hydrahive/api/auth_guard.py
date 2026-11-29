@@ -24,6 +24,7 @@ from fastapi import FastAPI
 from fastapi.routing import APIRoute, APIWebSocketRoute
 
 from hydrahive.api.middleware import auth as _auth
+from hydrahive.browser.auth import require_browser_key
 
 WS = "WS"                        # Methode für WebSocket-Routen
 MAX_DEPTH = 12                   # Abhängigkeitsketten sind kurz; schützt vor Schleifen
@@ -37,6 +38,7 @@ CORE_AUTH_CALLS: frozenset[Callable[..., Any]] = frozenset({
     _auth.require_session_principal,
     _auth.require_admin,
     _auth.require_admin_principal,
+    require_browser_key,         # nur Browser-Schlüssel hhb_ (browser/auth.py); alle anderen Abhängigkeiten weisen ihn ab
 })
 
 

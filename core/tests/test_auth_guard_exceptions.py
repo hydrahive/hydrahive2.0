@@ -49,6 +49,12 @@ HTTP_CASES: dict[tuple[str, str], list[tuple[str, dict, set[int]]]] = {
         ("/api/compute/agent/enroll",
          {"content": b'{"token":"' + b"a" * 40 + b'","csr_pem":"x","agent_version":"1"}'}, {400, 401, 403, 404}),
     ],
+    ("POST", "/api/browser/pair"): [
+        ("/api/browser/pair", {"json": {"code": "x" * 43, "device_name": "Chrome"}}, {401}),
+        ("/api/browser/pair", {"json": {"code": "x" * 43, "device_name": "Chrome"},
+                               "headers": {"Authorization": f"Bearer {FAKE_JWT}"}}, {401}),
+        ("/api/browser/pair", {"json": {"code": "hhb_" + "a" * 40, "device_name": "Chrome"}}, {401}),
+    ],
     ("POST", "/api/butler/webhooks/project/{project_id}"): [
         ("/api/butler/webhooks/project/gibt-es-nicht", {"json": {}}, {404}),
     ],
