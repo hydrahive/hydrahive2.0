@@ -25,7 +25,9 @@ else
   used="$( { dscl . -list /Users UniqueID; dscl . -list /Groups PrimaryGroupID; } 2>/dev/null | awk '{print $2}')"
   ID=""
   for ((i = FIRST; i <= LAST; i++)); do
-    if ! printf '%s\n' "$used" | grep -qx "$i"; then ID="$i"; break; fi
+    # here-string statt Pipe in grep: grep -q endet beim ersten Treffer, printf bekommt dann SIGPIPE und
+    # unter `set -o pipefail` liefert die Pipeline 141 → eine BELEGTE ID galt als frei (Wackel-Test 29.11.).
+    if ! grep -qx "$i" <<< "$used"; then ID="$i"; break; fi
   done
   if [ -z "$ID" ]; then
     echo "Dienst-Konto: keine freie ID zwischen $FIRST und $LAST" >&2
