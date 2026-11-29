@@ -27,7 +27,9 @@ export default defineConfig({
           if (id.includes("node_modules/clsx") || id.includes("node_modules/tailwind-merge")) return "vendor-ui"
           // Keine d3-Regel mehr: d3-* kommt nur noch transitiv über den lazy geladenen
           // 3D-Graphen (react-force-graph-3d) und landet so in dessen Chunk statt im Start.
-          if (id.includes("node_modules/@xyflow")) return "vendor-flow"
+          // Keine feste @xyflow-Regel: Der Chunk nahm geteilte Pakete (zustand,
+          // use-sync-external-store, react/jsx-runtime) mit und wurde so vom Start
+          // geladen, obwohl nur Butler/Blueprint den Graph-Editor brauchen.
           if (id.includes("node_modules/i18next") || id.includes("node_modules/react-i18next")) return "vendor-i18n"
           if (id.includes("node_modules/@tiptap") || id.includes("node_modules/prosemirror-") || id.includes("node_modules/marked")) return "vendor-prose"
         },
