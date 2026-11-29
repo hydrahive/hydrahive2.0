@@ -1,4 +1,5 @@
-"""Erststart-Assistent E4 (docs/specs/erststart-assistent.md): empfohlenes Modell je Anbieter aus dem Katalog."""
+"""Erststart-Assistent E4 (docs/specs/erststart-assistent.md) und Modellstufen S1–S3: Empfehlung je Anbieter aus dem
+Katalog, gepflegte Stufen statt Kontextfenster, Varianten nie vorne."""
 from __future__ import annotations
 
 import inspect
@@ -20,9 +21,11 @@ def _m(mid, **kw):
     return base
 
 
-def test_groesseres_kontextfenster_gewinnt():
+def test_kontextfenster_zaehlt_nicht_mehr():
+    """S2: Ohne Stufen gewinnt das erste gepflegte Modell, nicht das mit dem größten Kontextfenster."""
     entry = {"models": [_m("klein", context_window=32_000), _m("gross", context_window=1_000_000)]}
-    assert recommend_chat_model(entry) == "gross"
+    assert recommend_chat_model(entry) == "klein"
+    assert rank_chat_models(entry) == ["klein", "gross"]
 
 
 def test_gepflegt_vor_unbekannt_und_werkzeuge_vor_unklar():
@@ -55,6 +58,7 @@ def test_nichts_passendes_liefert_none():
 
 
 def test_keine_eigene_modellliste_neben_dem_katalog():
+    """Die Rangfolge selbst kennt keine Modellnamen; gepflegt wird allein in llm/model_tiers.py."""
     src = inspect.getsource(catalog_recommend)
     for prefix in ("claude-", "gpt-", "MiniMax-", "gemini-", "deepseek"):
         assert f'"{prefix}' not in src, prefix
@@ -85,19 +89,43 @@ def _llm_json():
         path.write_bytes(before)
 
 
-def test_endpunkt_liefert_empfehlung(client, admin_headers, _llm_json, monkeypatch):
+def test_endpunkt_ohne_sonnet_empfiehlt_nicht_opus(client, admin_headers, _llm_json, monkeypatch):
+    """Fehlt die gepflegte Vorauswahl im Katalog, wird das nächste passende Modell empfohlen – nie die starke Stufe."""
     _llm_json.write_text(json.dumps({"providers": [
         {"id": "anthropic", "name": "Anthropic", "api_key": "sk-ant-x", "models": []}], "default_model": ""}))
 
     async def live(_pid, _key):
-        return [{"id": "claude-haiku-4-5", "context_window": 200_000},
-                {"id": "claude-opus-4-8", "context_window": 1_000_000},
+        return [{"id": "claude-opus-4-8", "context_window": 1_000_000},
+                {"id": "claude-haiku-4-5", "context_window": 200_000},
                 {"id": "text-embedding-x", "context_window": 8_000}]
     monkeypatch.setattr(catalog_mod, "_cached_fetch", live)
     r = client.get("/api/llm/catalog/recommended", params={"provider_id": "anthropic"}, headers=admin_headers)
     assert r.status_code == 200, r.text
-    assert r.json() == {"provider_id": "anthropic", "model": "claude-opus-4-8",
-                        "candidates": ["claude-opus-4-8", "claude-haiku-4-5"]}
+    body = r.json()
+    assert body["model"] == body["tiers"]["recommended"] == "claude-haiku-4-5"
+    assert body["tiers"]["strong"] == "claude-opus-4-8"
+    assert body["tiers"]["budget"] is None          # gleiche ID wie recommended → keine doppelte Karte
+    assert body["candidates"] == ["claude-opus-4-8", "claude-haiku-4-5"]
+
+
+def test_endpunkt_liefert_stufen(client, admin_headers, _llm_json, monkeypatch):
+    """S2: tiers im Antwortformat, model = tiers.recommended, Sonnet statt Opus vorausgewählt."""
+    _llm_json.write_text(json.dumps({"providers": [
+        {"id": "anthropic", "name": "Anthropic", "api_key": "sk-ant-x", "models": []}], "default_model": ""}))
+
+    async def live(_pid, _key):
+        return [{"id": "claude-opus-4-8", "context_window": 1_000_000},
+                {"id": "claude-sonnet-4-6", "context_window": 1_000_000},
+                {"id": "claude-haiku-4-5", "context_window": 200_000},
+                {"id": "text-embedding-x", "context_window": 8_000}]
+    monkeypatch.setattr(catalog_mod, "_cached_fetch", live)
+    r = client.get("/api/llm/catalog/recommended", params={"provider_id": "anthropic"}, headers=admin_headers)
+    assert r.status_code == 200, r.text
+    assert r.json() == {
+        "provider_id": "anthropic", "model": "claude-sonnet-4-6",
+        "tiers": {"recommended": "claude-sonnet-4-6", "budget": "claude-haiku-4-5", "strong": "claude-opus-4-8"},
+        "candidates": ["claude-opus-4-8", "claude-sonnet-4-6", "claude-haiku-4-5"],
+    }
 
 
 def test_endpunkt_unbekannter_anbieter_404(client, admin_headers, _llm_json):
