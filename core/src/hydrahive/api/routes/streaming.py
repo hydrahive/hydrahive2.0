@@ -5,9 +5,10 @@ import asyncio
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, status
 from pydantic import BaseModel
 
+from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.auth import require_auth
 from hydrahive.credentials._crypto import decrypt, encrypt
 from hydrahive.db import streaming as db
@@ -69,13 +70,13 @@ async def scrape(body: ScrapeIn, auth: Auth) -> dict:
     user_id, _ = auth
     creds = db.get_credentials(user_id)
     if not creds:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST,
-                            "Keine Ghostflix-Credentials gespeichert")
+        raise coded(status.HTTP_400_BAD_REQUEST, "streaming_credentials_missing")
     password = decrypt(creds["password_enc"], settings.data_dir)
     try:
         result = await scraper.scrape_series(body.url, creds["username"], password)
     except ValueError as e:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(e))
+        logger.warning("Streaming-Scrape fehlgeschlagen (%s): %s", body.url, e)
+        raise coded(status.HTTP_422_UNPROCESSABLE_ENTITY, "streaming_scrape_failed") from e
     return result
 
 
@@ -105,7 +106,7 @@ async def start_download(
     user_id, _ = auth
 
     if not body.jobs:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Keine Episoden ausgewählt")
+        raise coded(status.HTTP_400_BAD_REQUEST, "streaming_no_episodes")
 
     created_ids = []
     for j in body.jobs:
@@ -146,7 +147,7 @@ def list_jobs(auth: Auth) -> list[dict]:
 def delete_job(job_id: str, auth: Auth) -> None:
     user_id, _ = auth
     if not db.delete_job(job_id, user_id):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Job nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "streaming_job_not_found")
 
 
 @router.post("/jobs/{job_id}/cancel", status_code=status.HTTP_204_NO_CONTENT)
@@ -154,5 +155,5 @@ async def cancel_job(job_id: str, auth: Auth) -> None:
     user_id, _ = auth
     job = await asyncio.to_thread(db.get_job, job_id)
     if not job or job["user_id"] != user_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Job nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "streaming_job_not_found")
     await downloader.cancel_job(job_id)

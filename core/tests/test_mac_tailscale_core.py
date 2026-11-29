@@ -231,12 +231,16 @@ def test_login_programm_fehlt_kein_internal_error(monkeypatch):
     assert "Tailscale" in str(e.value)
 
 
-def test_login_route_startfehler_502(client, admin_headers, monkeypatch):
+def test_login_route_startfehler_502(client, admin_headers, monkeypatch, caplog):
     from hydrahive.api.routes import tailscale as route
 
     async def boom():
         raise RuntimeError("Tailscale nicht erreichbar: failed to connect")
     monkeypatch.setattr(route, "login", boom)
-    r = client.post("/api/tailscale/login", headers=admin_headers)
+    with caplog.at_level("WARNING", logger="hydrahive.api.routes.tailscale"):
+        r = client.post("/api/tailscale/login", headers=admin_headers)
     assert r.status_code == 502
-    assert "failed to connect" in r.json()["detail"]
+    # Review-Welle 1 / E1: stabiler Code an den Client, der Grund steht im Log.
+    assert r.json()["detail"] == {"code": "tailscale_login_failed"}
+    assert "failed to connect" not in r.text
+    assert "failed to connect" in caplog.text

@@ -4,8 +4,9 @@ import logging
 import re
 from typing import Annotated
 
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Header, Request, status
 
+from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.client_ip import client_ip
 from hydrahive.api.middleware.inbound_ratelimit import check_rate
 from hydrahive.api.middleware.secret_compare import verify_secret
@@ -45,11 +46,12 @@ async def wa_incoming(
 ) -> dict:
     allowed, retry_after = check_rate(f"wa-incoming:{client_ip(request)}")
     if not allowed:
-        raise HTTPException(status_code=429, detail="rate_limited",
-                            headers={"Retry-After": str(retry_after)})
+        exc = coded(status.HTTP_429_TOO_MANY_REQUESTS, "rate_limited")
+        exc.headers = {"Retry-After": str(retry_after)}
+        raise exc
     expected = ensure_secret(settings.whatsapp_bridge_secret_file)
     if not verify_secret(x_hh_bridge_secret, expected):
-        raise HTTPException(status_code=401, detail="bad_secret")
+        raise coded(status.HTTP_401_UNAUTHORIZED, "bad_secret")
 
     target_username = payload.get("target_username")
     external_user_id = payload.get("external_user_id")
@@ -59,9 +61,9 @@ async def wa_incoming(
     media_type = payload.get("media_type")
 
     if not target_username or not external_user_id:
-        raise HTTPException(status_code=400, detail="missing_fields")
+        raise coded(status.HTTP_400_BAD_REQUEST, "missing_fields")
     if not text and media_type not in ("audio", "audio_failed"):
-        raise HTTPException(status_code=400, detail="missing_fields")
+        raise coded(status.HTTP_400_BAD_REQUEST, "missing_fields")
 
     cfg = wa_config.load(target_username)
     sender_for_filter = participant if (is_group and participant) else external_user_id

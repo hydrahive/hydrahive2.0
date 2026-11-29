@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 
+from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.auth import require_auth
 from hydrahive.api.routes._dashboard_helpers import today_start_iso, week_start_iso
 from hydrahive.db import usage_window
@@ -111,11 +112,9 @@ def session_detail(
     username, role = auth
     s = sessions_db.get(session_id)
     if not s:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=404, detail="session_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "session_not_found")
     if role != "admin" and s.user_id != username:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=403, detail="forbidden")
+        raise coded(status.HTTP_403_FORBIDDEN, "session_no_access")
 
     metrics = session_metrics.for_session(session_id)
     agent = agent_config.get(s.agent_id) if s.agent_id else None

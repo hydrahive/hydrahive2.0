@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 
 from hydrahive.api.middleware.auth import require_auth
+from hydrahive.api.middleware.errors import coded
 from hydrahive.db import prompt_archive as db_pa
 
 router = APIRouter(prefix="/api/prompts", tags=["prompts"])
@@ -87,9 +88,9 @@ def get_prompt(prompt_id: str, auth: Auth) -> dict:
     username = auth[0]
     entry = db_pa.get(prompt_id)
     if not entry:
-        raise HTTPException(status_code=404, detail="prompt_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "prompt_not_found")
     if entry["user_id"] != username and not entry["is_public"]:
-        raise HTTPException(status_code=403, detail="not_your_prompt")
+        raise coded(status.HTTP_403_FORBIDDEN, "not_your_prompt")
     return entry
 
 
@@ -100,7 +101,7 @@ def update_prompt(prompt_id: str, body: UpdatePromptBody, auth: Auth) -> dict:
     updated = db_pa.update(prompt_id, username, **fields)
     if updated is None:
         # Eintrag fehlt oder gehört dem User nicht — nicht unterscheidbar nach außen.
-        raise HTTPException(status_code=404, detail="prompt_not_found_or_not_owned")
+        raise coded(status.HTTP_404_NOT_FOUND, "prompt_not_found_or_not_owned")
     return updated
 
 
@@ -108,7 +109,7 @@ def update_prompt(prompt_id: str, body: UpdatePromptBody, auth: Auth) -> dict:
 def delete_prompt(prompt_id: str, auth: Auth) -> None:
     username = auth[0]
     if not db_pa.delete(prompt_id, username):
-        raise HTTPException(status_code=404, detail="prompt_not_found_or_not_owned")
+        raise coded(status.HTTP_404_NOT_FOUND, "prompt_not_found_or_not_owned")
 
 
 @router.post("/{prompt_id}/use")
@@ -117,8 +118,8 @@ def mark_used(prompt_id: str, auth: Auth) -> dict:
     username = auth[0]
     entry = db_pa.get(prompt_id)
     if not entry:
-        raise HTTPException(status_code=404, detail="prompt_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "prompt_not_found")
     if entry["user_id"] != username and not entry["is_public"]:
-        raise HTTPException(status_code=403, detail="not_your_prompt")
+        raise coded(status.HTTP_403_FORBIDDEN, "not_your_prompt")
     db_pa.bump_use_count(prompt_id)
     return {"ok": True}

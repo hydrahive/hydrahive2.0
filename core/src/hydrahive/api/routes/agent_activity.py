@@ -5,9 +5,10 @@ import asyncio
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
 
+from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.auth import require_auth
 from hydrahive.api.routes._trace_extras import github_link, result_summary
 from hydrahive.db import sessions as sessions_db
@@ -55,7 +56,7 @@ async def get_trace(
     username, _role = auth
     session = sessions_db.get(session_id)
     if session is None or session.user_id != username:
-        raise HTTPException(404, "Session nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "session_not_found")
     calls = list(reversed(tools_db.list_for_session(session_id)))
     return {
         "session_id": session_id,
