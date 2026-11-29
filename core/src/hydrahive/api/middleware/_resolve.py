@@ -16,6 +16,8 @@ API-Key:
   eine ausdrückliche Vollmacht, ein Rollenwechsel macht ihn ungültig.
 - Alte Keys ohne user_id werden beim ersten Einsatz an den Nutzer gebunden.
 
+Browser-Schlüssel (``hhb_``) werden hier immer abgewiesen (401 ``invalid_token``).
+
 Wirft 401 (``invalid_token`` bzw. ``token_expired``) statt Zugriff zu gewähren.
 """
 from __future__ import annotations
@@ -27,6 +29,7 @@ from fastapi import status
 from hydrahive.api.middleware.errors import coded
 
 API_KEY_PREFIX = "hhk_"
+BROWSER_KEY_PREFIX = "hhb_"      # Browser-Schlüssel (hydrahive/browser): gilt nur an Routen mit require_browser_key
 SERVICE_ROLES = frozenset({"projektx"})
 USER_ROLES = frozenset({"admin", "user"})
 
@@ -86,6 +89,10 @@ def _from_api_key(token: str) -> Identity:
 
 def resolve_credential(token: str) -> Identity:
     """Prüft JWT oder API-Key gegen den aktuellen Nutzerbestand."""
+    if token.startswith(BROWSER_KEY_PREFIX):
+        # Browser-Schlüssel sind kein Login und kein API-Key: vor jeder Weiterverarbeitung abweisen (nie an _decode,
+        # nie zu einem Nutzer). Sie gelten nur an Routen mit browser.auth.require_browser_key.
+        raise _invalid()
     if token.startswith(API_KEY_PREFIX):
         return _from_api_key(token)
     from hydrahive.api.middleware.auth import _decode
