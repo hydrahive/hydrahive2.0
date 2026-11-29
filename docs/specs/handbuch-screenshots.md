@@ -1,6 +1,7 @@
 # Handbuch mit Screenshots – Testserver mit Beispieldaten
 
-> **Status:** ENTWURF, wartet auf Tills Freigabe.
+> **Status:** FREIGEGEBEN (Till, 28.11.2026: eigener Container „handbuch“, Beispieldaten aus Fantasy und Märchen,
+> Bilder auch in der In-App-Hilfe).
 > **Anlass:** Till, 28.11.2026: „Könnten wir Screenshots mit einbauen? Dann könnte man das komplette Handbuch mit
 > Screenshots versehen, dazu den Testserver mit Dummy-Daten füllen.“ Vorher: Viele Kern-Hilfeseiten passen nicht mehr
 > zur Oberfläche (Prüfung 28.11.: 20 Kern-Seiten 2–7 Monate älter als der Code).
@@ -29,9 +30,10 @@
 
 ### 3.1 Beispieldaten (Seed)
 - Skript `scripts/handbuch/seed.py` füllt eine **frisch zurückgesetzte** Testinstanz über die normale API (kein
-  DB-Hack): Nutzer „Alex Beispiel“ (Admin) und „Kim Beispiel“, Buddy und 2 Projekte („Gartenhaus planen“,
-  „Website Bäckerei Sonnenschein“), je einige Chats, Gedächtnis-Einträge, Tasks, Ideen, Butler-Regel, Credential
-  mit Platzhalter-Wert.
+  DB-Hack). **Alle Daten stammen aus Märchen und Fantasy** (Till, 28.11.): z. B. Nutzer „Schneewittchen“ (Admin) und
+  „Rumpelstilzchen“, Projekte „Lebkuchenhaus renovieren“ und „Zauberbohnen-Ernte“, Gedächtnis „Das Spinnrad steht im
+  Turmzimmer“, Haushaltsbuch „Goldtaler für Spinnrad-Reparatur“, Tickets aus dem Märchenwald. Keine echten Personen,
+  Firmen oder Orte. Credentials nur mit Platzhalter-Werten.
 - Module: je Modul eine kleine Datei `<modul>/handbuch/seed.json` (im Modul-Repo, wird mit dem Modul gepflegt), die
   das Seed-Skript über die Modul-API einspielt (z. B. Haushaltsbuch: 20 erfundene Buchungen; Tickets: 5 Tickets).
   Fehlt die Datei, bleibt das Modul leer (Leer-Ansicht ist auch ein gültiges Bild).
@@ -75,7 +77,12 @@ am selben Stand.
 - Keine Bilder in README (bleibt kurz).
 - Kein Screenshot-Vergleich als Test der Oberfläche (eigenes Thema).
 
-## 6. Offene Fragen an Till
+## 6. Entscheidungen (Till, 28.11.2026)
+1. Eigener frischer Container **„handbuch“** auf dem Entwicklungsrechner, `hydratest` bleibt unberührt.
+2. Beispieldaten aus **Märchen und Fantasy**.
+3. Bilder auch **in der In-App-Hilfe** (~10 MB im Repo sind in Ordnung).
+
+## 6a. Ursprüngliche Fragen
 1. Eigener frischer Container „handbuch“ (empfohlen) oder den bestehenden `hydratest` dafür zurücksetzen?
 2. Namen der Beispiel-Personen und -Projekte so ok, oder Vorschläge?
 3. Sollen die Bilder auch in der In-App-Hilfe erscheinen (größere App) oder nur in Wiki/PDF? (Vorschlag: überall,
