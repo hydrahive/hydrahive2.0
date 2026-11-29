@@ -13,12 +13,13 @@ import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { gzipSync } from "node:zlib"
 
-// Startwert: am 29.11.2026 auf core@dd232189 gemessen 1.577.746 Byte gzip
-// (≈ 1,58 MB, deckt sich mit der Messung im Review). Puffer ≈ 2 % (+ 34 kB),
-// damit kleine Änderungen nicht sofort rot werden – wachsen darf das Start-
-// Bundle aber nicht. Etappe B (Bundle verkleinern) senkt den Wert auf ≤ 0,8 MB.
-// Ändern nur bewusst und mit Begründung im PR.
-export const BUDGET_GZIP_BYTES = 1_612_000
+// Verlauf:
+// - Etappe A4 (core@dd232189): 1.577.746 Byte gzip, Budget 1.612.000.
+// - Etappe B (PR #826, 29.11.2026): Seiten lazy, manualChunks auf Paketgrenzen,
+//   Icons über lucide-react/dynamic, Englisch lazy, Markdown/@xyflow aus dem
+//   Startpfad. Gemessen 202.401 Byte gzip, Budget = Messwert + ≈ 2 % (206.500).
+// Ändern nur bewusst und mit Begründung im PR. Wachsen darf das Start-Bundle nicht.
+export const BUDGET_GZIP_BYTES = 206_500
 
 const fmt = (n) => `${(n / 1000).toFixed(1).padStart(8)} kB`
 

@@ -2,7 +2,7 @@
 import { HelpCircle, Loader2, Send, Settings2, X } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
-import { Markdown } from "@/features/chat/Markdown"
+import { LazyMarkdown } from "@/features/chat/LazyMarkdown"
 import type { HelpBubble } from "./_helpThread"
 import { HelpReportCard } from "./HelpReportCard"
 
@@ -103,7 +103,7 @@ function Bubble({ b }: { b: HelpBubble }) {
   }
   return (
     <div className="mr-4 rounded-[6px] bg-s-innen p-2 text-[#d4deeb]">
-      {b.text && <Markdown text={b.text} />}
+      {b.text && <LazyMarkdown text={b.text} />}
       {b.busy && (
         <p className="flex items-center gap-1.5 text-xs text-[#9aa7bc]">
           <Loader2 size={12} className="animate-spin" />{t(`helpdesk.busy.${b.busy}`)}

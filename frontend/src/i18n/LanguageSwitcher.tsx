@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { Languages } from "lucide-react"
-import { SUPPORTED_LANGUAGES } from "./index"
+import { SUPPORTED_LANGUAGES, changeLanguage } from "./index"
 
 export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { i18n } = useTranslation()
@@ -8,7 +8,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
     ?? SUPPORTED_LANGUAGES[0]
 
   function setLang(code: string) {
-    i18n.changeLanguage(code)
+    void changeLanguage(code)
   }
 
   if (compact) {

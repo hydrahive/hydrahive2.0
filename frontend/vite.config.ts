@@ -16,10 +16,20 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("node_modules/react") || id.includes("node_modules/react-dom") || id.includes("node_modules/react-router")) return "vendor-react"
-          if (id.includes("node_modules/lucide-react") || id.includes("node_modules/clsx") || id.includes("node_modules/tailwind-merge")) return "vendor-ui"
-          if (id.includes("node_modules/d3") || id.includes("node_modules/d3-")) return "vendor-charts"
-          if (id.includes("node_modules/@xyflow")) return "vendor-flow"
+          // Nur auf Paketgrenzen matchen: `node_modules/react` traf früher auch
+          // react-force-graph-3d (→ three), react-markdown, react-syntax-highlighter
+          // (→ refractor) usw. und zog sie alle in den Start-Chunk (Review 29.11.2026, B).
+          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return "vendor-react"
+          // lucide-react NICHT in einen festen Chunk zwingen: Seit module-icon.ts die
+          // Icons über lucide-react/dynamic nachlädt, würde die Regel alle ~1.950
+          // Icon-Dateien (auch die dynamischen) in den Start-Chunk ziehen. Rollup
+          // verteilt die statisch genutzten Icons so auf die Chunks ihrer Nutzer.
+          if (id.includes("node_modules/clsx") || id.includes("node_modules/tailwind-merge")) return "vendor-ui"
+          // Keine d3-Regel mehr: d3-* kommt nur noch transitiv über den lazy geladenen
+          // 3D-Graphen (react-force-graph-3d) und landet so in dessen Chunk statt im Start.
+          // Keine feste @xyflow-Regel: Der Chunk nahm geteilte Pakete (zustand,
+          // use-sync-external-store, react/jsx-runtime) mit und wurde so vom Start
+          // geladen, obwohl nur Butler/Blueprint den Graph-Editor brauchen.
           if (id.includes("node_modules/i18next") || id.includes("node_modules/react-i18next")) return "vendor-i18n"
           if (id.includes("node_modules/@tiptap") || id.includes("node_modules/prosemirror-") || id.includes("node_modules/marked")) return "vendor-prose"
         },

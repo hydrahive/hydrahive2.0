@@ -7,7 +7,8 @@ export function formatBytes(bytes: number): string {
 export function formatUptime(seconds: number, t: (key: string, options?: Record<string, unknown>) => string): string {
   const days = Math.floor(seconds / 86400)
   const hours = Math.floor((seconds % 86400) / 3600)
-  if (days > 0) return t("uptime.days_hours", { days, hours })
+  // Schlüssel und Platzhalter wie in locales/*/system.json („uptime.days“: {{d}}d {{h}}h, „uptime.hours“: {{h}}h {{m}}m).
+  if (days > 0) return t("uptime.days", { d: days, h: hours })
   const minutes = Math.floor((seconds % 3600) / 60)
-  return t("uptime.hours_minutes", { hours, minutes })
+  return t("uptime.hours", { h: hours, m: minutes })
 }

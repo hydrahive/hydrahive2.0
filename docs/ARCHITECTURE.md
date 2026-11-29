@@ -83,7 +83,7 @@ Startup initializes logging, the database, bundled/runtime modules, themes, back
 
 ### 3.2 React frontend
 
-The frontend is a React 19 + TypeScript + Vite single-page application. It uses route-level code splitting for most screens. Major route families cover:
+The frontend is a React 19 + TypeScript + Vite single-page application. Core pages in `App.tsx` load lazily via `React.lazy` (`shared/lazyPage.tsx`, Suspense boundary in `AccessOutlet`); only login, layout, guards and the landing redirect are part of the start bundle. Module routes from `modules/index.generated.ts` are still bundled eagerly unless the module itself splits them. Icons resolved by name (`shared/module-icon.ts`) load per icon through `lucide-react/dynamic`, English core translations load on demand (German is the fallback and ships with the start bundle). CI enforces a start-bundle budget (`frontend/scripts/check-bundle-budget.mjs`). Major route families cover:
 
 - Buddy, chat, agents and runs;
 - projects, tasks, files, graphs and specialists;

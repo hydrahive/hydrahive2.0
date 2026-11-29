@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import logging
+
+from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel
 
+from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.auth import require_admin
 from hydrahive.tailscale.admin import (
     create_invite, public_config, save_admin_config, validate_api_key,
@@ -10,6 +13,8 @@ from hydrahive.tailscale.admin import (
 from hydrahive.tailscale.control import login, logout, up
 from hydrahive.api.routes._addon_request import request_install
 from hydrahive.tailscale.status import get_status
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/tailscale", tags=["tailscale"])
 
@@ -34,7 +39,8 @@ async def tailscale_up(req: UpRequest, _=Depends(require_admin)) -> dict:
         await up(req.authkey)
         return await get_status()
     except RuntimeError as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        logger.warning("tailscale up fehlgeschlagen: %s", e)
+        raise coded(status.HTTP_500_INTERNAL_SERVER_ERROR, "tailscale_up_failed") from e
 
 
 @router.post("/login")
@@ -44,7 +50,8 @@ async def tailscale_login(_=Depends(require_admin)) -> dict:
     try:
         return {"auth_url": await login()}
     except RuntimeError as e:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+        logger.warning("tailscale login fehlgeschlagen: %s", e)
+        raise coded(status.HTTP_502_BAD_GATEWAY, "tailscale_login_failed") from e
 
 
 @router.post("/logout")
@@ -53,7 +60,8 @@ async def tailscale_logout(_=Depends(require_admin)) -> dict:
         await logout()
         return await get_status()
     except RuntimeError as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        logger.warning("tailscale logout fehlgeschlagen: %s", e)
+        raise coded(status.HTTP_500_INTERNAL_SERVER_ERROR, "tailscale_logout_failed") from e
 
 
 @router.post("/install")
@@ -77,10 +85,7 @@ async def tailscale_admin_config_put(req: AdminConfigRequest, _=Depends(require_
     """Validiert api_key gegen Tailscale-API (probt /devices) und speichert mode 0600."""
     ok, err = await validate_api_key(req.api_key, req.tailnet)
     if not ok:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "tailscale_admin_key_invalid", "params": {"reason": err}},
-        )
+        raise coded(status.HTTP_400_BAD_REQUEST, "tailscale_admin_key_invalid", reason=err)
     save_admin_config(req.api_key, req.tailnet)
     return public_config()
 
@@ -96,4 +101,4 @@ async def tailscale_invite(_=Depends(require_admin)) -> dict:
             status.HTTP_400_BAD_REQUEST if code == "tailscale_admin_not_configured"
             else status.HTTP_502_BAD_GATEWAY
         )
-        raise HTTPException(status_code=http_status, detail={"code": code, "params": {}})
+        raise coded(http_status, code) from e

@@ -8,9 +8,10 @@ from typing import Annotated, Any
 
 logger = logging.getLogger(__name__)
 
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
+from fastapi import APIRouter, Depends, Query, UploadFile, File, status
 from pydantic import BaseModel
 
+from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.auth import require_admin
 from hydrahive.api.routes._datamining_access import AdminAuth, Auth, owns, scoped_username
 from hydrahive.db import mirror, mirror_query
@@ -84,7 +85,7 @@ async def get_session(session_id: str, auth: Auth) -> dict:
     detail = await mirror_query.get_session_detail(session_id)
     # Fremde Sessions wie nicht vorhanden behandeln (kein Existenz-Leak).
     if detail is None or not owns(auth, (detail.get("session") or {}).get("username")):
-        raise HTTPException(404, "Session nicht gefunden")
+        raise coded(status.HTTP_404_NOT_FOUND, "session_not_found")
     return detail
 
 
@@ -161,7 +162,7 @@ def _dt(s: str) -> datetime:
 async def ingest_transcript(body: _IngestRequest) -> dict:
     """Nimmt geparste Claude-Code-Session-Events und schreibt sie in die Mirror-DB."""
     if mirror._pool is None:
-        raise HTTPException(503, "Mirror nicht aktiv")
+        raise coded(status.HTTP_503_SERVICE_UNAVAILABLE, "datamining_mirror_inactive")
     if not body.events:
         return {"ok": True, "inserted": 0}
 

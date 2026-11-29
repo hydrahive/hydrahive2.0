@@ -7,48 +7,51 @@ import { moduleRoutes } from "@/modules/index.generated"
 
 interface ModuleRoute { path: string; element: ReactElement }
 const appModuleRoutes = moduleRoutes as ModuleRoute[]
-import { DashboardPage } from "@/features/dashboard/DashboardPage"
-import { OfficePage } from "@/features/office/OfficePage"
-import { SessionDetailPage } from "@/features/analytics/SessionDetailPage"
-import { ChatPage } from "@/features/chat/ChatPage"
 
-import { LlmPage } from "@/features/llm/LlmPage"
-import { CatalogPage } from "@/features/llm/CatalogPage"
-import { McpPage } from "@/features/mcp/McpPage"
-import { SkillsPage } from "@/features/skills/SkillsPage"
-import { CredentialsPage } from "@/features/credentials/CredentialsPage"
-import { SystemPage } from "@/features/system/SystemPage"
-import { SettingsPage } from "@/features/system/SettingsPage"
-import { SettingsHubPage } from "@/features/settings/SettingsHubPage"
-import { UsersPage } from "@/features/users/UsersPage"
-import { ProfilePage } from "@/features/profile/ProfilePage"
-import { UiKitPage } from "@/features/uikit/UiKitPage"
-import { PluginsPage } from "@/features/plugins/PluginsPage"
-import { ExtensionsPage } from "@/features/extensions/ExtensionsPage"
-import { ModulesPage } from "@/features/modules/ModulesPage"
-// GrapesJS ist groß (~1 MB) → nur laden wenn der Editor wirklich geöffnet wird.
-import { CommunicationPage } from "@/features/communication/CommunicationPage"
-import { TeamchatPage } from "@/features/teamchat/TeamchatPage"
-import { VMsPage } from "@/features/vms/VMsPage"
-import { ContainersPage } from "@/features/containers/ContainersPage"
-import { ContainerDetailPage } from "@/features/containers/ContainerDetailPage"
-import { ButlerPage } from "@/features/butler/ButlerPage"
-import { BuddyPage } from "@/features/buddy/BuddyPage"
-import { BuddySettingsPage } from "@/features/buddy/BuddySettingsPage"
-import { DataminingPage } from "@/features/datamining/DataminingPage"
-import { MemoryPage } from "@/features/memory/MemoryPage"
-import { HelpPage } from "@/features/help/HelpPage"
-import { ZahnfeePage } from "@/features/zahnfee/ZahnfeePage"
-import { FederationPage } from "@/features/federation/FederationPage"
-import { StreamingPage } from "@/features/streaming/StreamingPage"
-import { ProjectCockpitPage } from "@/features/cockpit/ProjectCockpitPage"
-import { MediaCockpitPage } from "@/features/cockpit/MediaCockpitPage"
-import { VaultCockpitPage } from "@/features/cockpit/VaultCockpitPage"
-import { AdminCockpitPage } from "@/features/cockpit/AdminCockpitPage"
-import { WerkstattCockpitPage } from "@/features/cockpit/WerkstattCockpitPage"
 import { NotFoundPage } from "@/shared/NotFoundPage"
 import { LandingRedirect } from "@/features/profile/LandingRedirect"
-import { StartDeskPage } from "@/features/startdesk/StartDeskPage"
+import { lazyPage } from "@/shared/lazyPage"
+// Seiten werden erst beim Aufruf geladen (Review 29.11.2026, Etappe B). Direkt
+// importiert bleiben nur Login, Layout, Guards und die Landing-Weiche. Die
+// Suspense-Grenze sitzt in AccessOutlet, damit das Layout stehen bleibt.
+const DashboardPage = lazyPage(() => import("@/features/dashboard/DashboardPage"), "DashboardPage")
+const OfficePage = lazyPage(() => import("@/features/office/OfficePage"), "OfficePage")
+const SessionDetailPage = lazyPage(() => import("@/features/analytics/SessionDetailPage"), "SessionDetailPage")
+const ChatPage = lazyPage(() => import("@/features/chat/ChatPage"), "ChatPage")
+const LlmPage = lazyPage(() => import("@/features/llm/LlmPage"), "LlmPage")
+const CatalogPage = lazyPage(() => import("@/features/llm/CatalogPage"), "CatalogPage")
+const McpPage = lazyPage(() => import("@/features/mcp/McpPage"), "McpPage")
+const SkillsPage = lazyPage(() => import("@/features/skills/SkillsPage"), "SkillsPage")
+const CredentialsPage = lazyPage(() => import("@/features/credentials/CredentialsPage"), "CredentialsPage")
+const SystemPage = lazyPage(() => import("@/features/system/SystemPage"), "SystemPage")
+const SettingsPage = lazyPage(() => import("@/features/system/SettingsPage"), "SettingsPage")
+const SettingsHubPage = lazyPage(() => import("@/features/settings/SettingsHubPage"), "SettingsHubPage")
+const UsersPage = lazyPage(() => import("@/features/users/UsersPage"), "UsersPage")
+const ProfilePage = lazyPage(() => import("@/features/profile/ProfilePage"), "ProfilePage")
+const UiKitPage = lazyPage(() => import("@/features/uikit/UiKitPage"), "UiKitPage")
+const PluginsPage = lazyPage(() => import("@/features/plugins/PluginsPage"), "PluginsPage")
+const ExtensionsPage = lazyPage(() => import("@/features/extensions/ExtensionsPage"), "ExtensionsPage")
+const ModulesPage = lazyPage(() => import("@/features/modules/ModulesPage"), "ModulesPage")
+const CommunicationPage = lazyPage(() => import("@/features/communication/CommunicationPage"), "CommunicationPage")
+const TeamchatPage = lazyPage(() => import("@/features/teamchat/TeamchatPage"), "TeamchatPage")
+const VMsPage = lazyPage(() => import("@/features/vms/VMsPage"), "VMsPage")
+const ContainersPage = lazyPage(() => import("@/features/containers/ContainersPage"), "ContainersPage")
+const ContainerDetailPage = lazyPage(() => import("@/features/containers/ContainerDetailPage"), "ContainerDetailPage")
+const ButlerPage = lazyPage(() => import("@/features/butler/ButlerPage"), "ButlerPage")
+const BuddyPage = lazyPage(() => import("@/features/buddy/BuddyPage"), "BuddyPage")
+const BuddySettingsPage = lazyPage(() => import("@/features/buddy/BuddySettingsPage"), "BuddySettingsPage")
+const DataminingPage = lazyPage(() => import("@/features/datamining/DataminingPage"), "DataminingPage")
+const MemoryPage = lazyPage(() => import("@/features/memory/MemoryPage"), "MemoryPage")
+const HelpPage = lazyPage(() => import("@/features/help/HelpPage"), "HelpPage")
+const ZahnfeePage = lazyPage(() => import("@/features/zahnfee/ZahnfeePage"), "ZahnfeePage")
+const FederationPage = lazyPage(() => import("@/features/federation/FederationPage"), "FederationPage")
+const StreamingPage = lazyPage(() => import("@/features/streaming/StreamingPage"), "StreamingPage")
+const ProjectCockpitPage = lazyPage(() => import("@/features/cockpit/ProjectCockpitPage"), "ProjectCockpitPage")
+const MediaCockpitPage = lazyPage(() => import("@/features/cockpit/MediaCockpitPage"), "MediaCockpitPage")
+const VaultCockpitPage = lazyPage(() => import("@/features/cockpit/VaultCockpitPage"), "VaultCockpitPage")
+const AdminCockpitPage = lazyPage(() => import("@/features/cockpit/AdminCockpitPage"), "AdminCockpitPage")
+const WerkstattCockpitPage = lazyPage(() => import("@/features/cockpit/WerkstattCockpitPage"), "WerkstattCockpitPage")
+const StartDeskPage = lazyPage(() => import("@/features/startdesk/StartDeskPage"), "StartDeskPage")
 
 function Guard({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((s) => s.token)

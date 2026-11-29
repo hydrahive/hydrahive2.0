@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
-vi.mock("@/features/chat/Markdown", () => ({ Markdown: ({ text }: { text: string }) => <div>{text}</div> }))
+vi.mock("@/features/chat/LazyMarkdown", () => ({ LazyMarkdown: ({ text }: { text: string }) => <div>{text}</div> }))
 vi.mock("./HelpReportCard", () => ({ HelpReportCard: ({ reportId }: { reportId: string }) => <div data-card={reportId} /> }))
 import { HelpAssistantView, type HelpAssistantViewProps } from "./HelpAssistantView"
 
