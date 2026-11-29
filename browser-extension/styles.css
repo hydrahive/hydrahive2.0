@@ -73,6 +73,7 @@ button.danger { background: transparent; color: var(--danger); border: 1px solid
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+[hidden] { display: none !important; } /* sonst überschreibt display:flex das hidden-Attribut */
 form.edit, form.pair { border-top: 1px solid var(--line); padding-top: 8px; }
 label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 12px; }
 input {

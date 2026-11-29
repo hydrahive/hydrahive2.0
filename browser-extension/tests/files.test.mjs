@@ -27,3 +27,8 @@ test("Oberflächen-Code setzt nie innerHTML und loggt nie", () => {
     assert.ok(!/console\./.test(code), `${f}: console`);
   }
 });
+
+test("hidden-Attribut wird nicht durch display überschrieben (Koppel-Formular blendet sich aus)", () => {
+  const css = readFileSync(path("styles.css"), "utf8");
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+});

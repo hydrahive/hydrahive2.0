@@ -42,3 +42,8 @@ export function defaultDeviceName(nav) {
   const name = platform ? `Chrome auf ${platform}` : "Chrome";
   return name.slice(0, 64);
 }
+
+// Koppel-Formular: ohne Schlüssel immer; mit Schlüssel nur, wenn der Server ihn widerrufen hat (Neu-Koppeln).
+export function pairFormVisible(hasKey, state) {
+  return !hasKey || state === "revoked";
+}

@@ -6,7 +6,7 @@ import { createStore } from "./src/servers.js";
 import { createChromeStorage } from "./src/storage.js";
 import { pair } from "./src/api.js";
 import { check } from "./src/status.js";
-import { errorText, statusText, defaultDeviceName } from "./src/messages.js";
+import { errorText, statusText, defaultDeviceName, pairFormVisible } from "./src/messages.js";
 import { el, clear, permissionPattern } from "./src/dom.js";
 
 const store = createStore(createChromeStorage());
@@ -122,6 +122,7 @@ function pairForm(server) {
     run(async () => {
       const result = await pair(server.origin, value, device.value);
       await store.setKey(server.id, { key: result.key, keyId: result.keyId, origin: server.origin });
+      lastStates.delete(server.id); // alter Zustand („widerrufen“) gilt für den neuen Schlüssel nicht mehr
       say(`Gekoppelt als ${result.username || "dein Konto"}.`);
     });
   });
@@ -154,6 +155,7 @@ function remove(server) {
 
 function card(server, index, total, editing, paired) {
   const dot = el("span", { class: "dot dot-checking", title: "Wird geprüft …" });
+  const pairing = pairForm(server);
   const statusLine = el("span", { class: "status", text: "Wird geprüft …" });
 
   const node = el(
@@ -176,9 +178,10 @@ function card(server, index, total, editing, paired) {
       el("button", { type: "button", class: "danger", text: "Entfernen", onclick: () => remove(server) }),
     ),
     editing ? editForm(server) : null,
-    !server.key || paired === "revoked" ? pairForm(server) : null,
+    pairing,
   );
-  return { node, dot, statusLine };
+  pairing.hidden = !pairFormVisible(Boolean(server.key), paired);
+  return { node, dot, statusLine, pairing, hasKey: Boolean(server.key) };
 }
 
 let lastStates = new Map();
@@ -210,6 +213,7 @@ async function render(editingId = null) {
     }
     const result = await check(server);
     lastStates.set(server.id, result.state);
+    parts.pairing.hidden = !pairFormVisible(parts.hasKey, result.state);
     parts.dot.className = `dot dot-${result.state}`;
     parts.dot.title = statusText(result.state);
     parts.statusLine.textContent = statusText(result.state) + (result.version ? ` · v${result.version}` : "");

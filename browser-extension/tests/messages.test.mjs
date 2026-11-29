@@ -32,3 +32,14 @@ test("Gerätename-Vorschlag: Chrome auf <Plattform>, mit Rückfall", () => {
   assert.equal(defaultDeviceName(undefined), "Chrome");
   assert.ok(defaultDeviceName({ platform: "x".repeat(200) }).length <= 64);
 });
+
+import { pairFormVisible } from "../src/messages.js";
+
+test("Koppel-Formular: ohne Schlüssel immer, mit Schlüssel nur wenn widerrufen", () => {
+  assert.equal(pairFormVisible(false, undefined), true);
+  assert.equal(pairFormVisible(false, "online"), true);
+  assert.equal(pairFormVisible(true, "revoked"), true);
+  assert.equal(pairFormVisible(true, "online"), false);
+  assert.equal(pairFormVisible(true, "unreachable"), false);
+  assert.equal(pairFormVisible(true, undefined), false);
+});
