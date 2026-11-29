@@ -15,7 +15,10 @@ metrics, token usage, connections, running sessions, and servers. You can
 - **Token usage** — today's usage and cost, including cache usage. Useful to keep
   an eye on spending.
 - **Connections** — status of **Tailscale** (secure networking) and **AgentLink**
-  (agent-to-agent communication).
+  (agent-to-agent communication). AgentLink shows one of three states:
+  **not installed** (grey, AgentLink is not set up on this system, this is not an
+  error), **disconnected** (red, AgentLink is set up but does not respond) and
+  **error** (red, anything else).
 - **MiniMax usage** — consumption if you use MiniMax as a provider.
 - **Sessions & agents** — your recent conversations and the existing agents, with a
   direct jump in.
