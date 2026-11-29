@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "HydraHive",
+  "version": "0.1.0",
+  "description": "Eigene HydraHive-Server verwalten, koppeln und mit einem Klick öffnen.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA18bj6ZFqYLu0U47aXd0m0dhyJZLTuxnth+vca2ikAApp7kpjMv/IlkjCYMQX7YafCcD44tCkqwUyVS82VzdO+rREG4cVXWZPTKHVJxCAxrdEUNeWqB4FGrKMfS2AkvcNnv7sqWbYPERVii9DOC1D8Y+BDevvbVfzX1NeNMTWiVd3ssYaw/oE+nC7AkAC7KiNFRbOiWjJehxVBJVp+Slkw4snXVgYVfM3coMPqt4AT2Rojgt/4E+NbKzoQpIyXnK/Ov6UPK85+HumgjlS7ulBACThhfLwzxHaSnLLXr4NKucHkmvoFVloJoViT+YIPJ+M5xTfT1JJdDW4eZcvXN8LkQIDAQAB",
+  "permissions": ["storage"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "action": {
+    "default_title": "HydraHive",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}
