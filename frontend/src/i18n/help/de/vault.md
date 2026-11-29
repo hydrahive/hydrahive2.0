@@ -63,6 +63,10 @@ des Moduls „Recht“.
   anderen Kanal, liefert ein Vault-Werkzeug nichts, auch wenn dein Vault gerade offen ist. Das gilt auch für
   Spezialisten, die der Agent für diese Anfrage beauftragt. Der Agent erfährt dann zum Beispiel „Diese Daten gibt
   es nur in HydraHive, nicht über WhatsApp.“
+- Aufträge anderer Nutzer bekommen nie Vault-Daten. Beauftragt ein anderer Nutzer einen Agenten, der dir gehört, mit
+  `ask_agent`, liefern dessen Vault-Werkzeuge nichts, auch wenn dein Vault gerade offen ist. Das gilt auch für
+  Spezialisten weiter unten in der Kette. Der Agent erfährt dann „Diese Daten gibt es nur für den Besitzer, nicht
+  in Aufträgen anderer.“ Aufträge innerhalb deiner eigenen Agenten bleiben wie bisher.
 - Allgemeine Werkzeuge wie Kurse von Kryptowährungen oder E-Mails lesen und senden sind keine Vault-Werkzeuge. Sie
   funktionieren unabhängig vom Vault.
 - Zugangsdaten benutzen Agenten, ohne sie im Klartext zu sehen.

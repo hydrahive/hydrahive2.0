@@ -7,11 +7,14 @@ arbeitet mit der festen user_id. Unbekannter Nutzer oder Fehler → gesperrt (fa
 
 Etappe 1b (§1.4): Läuft der Agent für einen Kommunikationskanal (``ToolContext.channel`` gesetzt, auch geerbt über
 ask_agent), liefert ein Vault-Werkzeug nie Daten – egal ob der Vault offen ist.
+Regel 4a: Dasselbe gilt für Aufträge eines anderen Nutzers. ``ask_agent`` setzt dafür den Kanal-Wert
+``fremder-auftrag`` (agentlink/runtime_profiles.handoff_channel); ein echter Kanal hat Vorrang und bleibt erhalten.
 """
 from __future__ import annotations
 
 import logging
 
+from hydrahive.agentlink.runtime_profiles import FOREIGN_ORDER_CHANNEL
 from hydrahive.db._mirror_levels import CORE_SENSITIVE
 from hydrahive.tools.base import ToolResult
 
@@ -28,7 +31,13 @@ _CHANNEL_LABELS = {
 }
 
 
+#: Aufträge anderer Nutzer (Ziel vault-agenten Regel 4a): Kennung steht als „Kanal“ in der Sitzung.
+FOREIGN_ORDER_HINT = "Diese Daten gibt es nur für den Besitzer, nicht in Aufträgen anderer."
+
+
 def channel_hint(channel: str) -> str:
+    if channel.strip().lower() == FOREIGN_ORDER_CHANNEL:
+        return FOREIGN_ORDER_HINT
     label = _CHANNEL_LABELS.get(channel.strip().lower()) or channel.strip().capitalize()
     return f"Diese Daten gibt es nur in HydraHive, nicht über {label}."
 

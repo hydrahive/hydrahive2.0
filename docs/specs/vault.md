@@ -3,6 +3,11 @@
 Stand: 12.10.2026 · Task `f2b080f6` · Status: **freigegeben (Till, 12.10.2026)**, Fragen §8 beantwortet
 Vorstufe V0 (PR #557): Vault-Cockpit ehrlich gemacht – keine erfundene Sperre mehr, nur echte Bereiche.
 
+> **Hinweis (29.11.2026):** Zu Agenten-Werkzeugen gilt `hydrahive2-modules/ziele/vault-agenten.md` (ersetzt §3 „Grundsatz“ und
+> §4.1 „Agenten-Werkzeuge laufen ohne PIN“). Dort stehen auch Regel 4 (Kanäle nie) und Regel 4a: Aufträge eines anderen
+> Nutzers per `ask_agent` bekommen nie Vault-Daten (Kern: `agentlink/runtime_profiles.handoff_channel`, Kanal-Wert
+> `fremder-auftrag`, Hinweis in `vault/agent_gate.py`).
+
 ## 1. Problem
 
 Gesundheit (Meine Akte), Finanzen (Cryptoboard, Haushaltsbuch) und Zugangsdaten sind heute nur durch den
