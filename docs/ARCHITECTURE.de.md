@@ -83,7 +83,7 @@ Beim Start werden Logging, Datenbank, gebündelte/Runtime-Module, Themes, Backgr
 
 ### 3.2 React-Frontend
 
-Das Frontend ist eine React-19 + TypeScript + Vite Single-Page-Application. Es nutzt Route-Level-Code-Splitting für die meisten Screens. Wichtige Routen-Familien decken ab:
+Das Frontend ist eine React-19 + TypeScript + Vite Single-Page-Application. Die Kern-Seiten in `App.tsx` laden per `React.lazy` erst beim Aufruf (`shared/lazyPage.tsx`, Suspense-Grenze in `AccessOutlet`); im Start-Bundle stecken nur Login, Layout, Guards und die Landing-Weiche. Modul-Routen aus `modules/index.generated.ts` werden weiterhin direkt eingebunden, außer das Modul teilt sie selbst auf. Icons, die per Name aufgelöst werden (`shared/module-icon.ts`), laden einzeln über `lucide-react/dynamic`; die englischen Kern-Übersetzungen laden bei Bedarf nach (Deutsch ist Fallback und im Start-Bundle). Die CI prüft ein Start-Bundle-Budget (`frontend/scripts/check-bundle-budget.mjs`). Wichtige Routen-Familien decken ab:
 
 - Buddy, Chat, Agenten und Runs;
 - Projekte, Tasks, Dateien, Graphen und Spezialisten;
