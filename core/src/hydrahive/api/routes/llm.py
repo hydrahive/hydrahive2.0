@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from fastapi import APIRouter, Depends, status
 
@@ -19,6 +20,8 @@ from hydrahive.llm._oauth_usage import get_oauth_rate_limits
 from hydrahive.llm._openrouter_credits import fetch_credits as fetch_openrouter_credits
 from hydrahive.llm.model_ids import match_listed_id
 from hydrahive.settings import settings
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/llm", tags=["llm"])
 
@@ -75,8 +78,27 @@ def get_config() -> dict:
     return _load()
 
 
-@router.put("", dependencies=[Depends(require_admin)])
-async def update_config(cfg: LlmConfig, allow_clear: bool = False) -> dict:
+def _ensure_master_for(username: str) -> str | None:
+    """Fehlenden Master des handelnden Admins mit dem jetzt gesetzten Standardmodell nachziehen.
+
+    Erststart-Assistent E3 (docs/specs/erststart-assistent.md): Ohne Sprachmodell legt ``ensure_master`` keinen
+    Master an. Sobald das Standardmodell steht, kommt er hier dazu. Ein vorhandener Master bleibt, wie er ist.
+    Fehler hier dürfen das Speichern der Einstellungen nicht scheitern lassen.
+    """
+    from hydrahive.agents import bootstrap as agent_bootstrap
+    try:
+        return agent_bootstrap.ensure_master(username).get("id")
+    except Exception as exc:  # noqa: BLE001 – Speichern ist schon passiert, nur protokollieren
+        logger.warning("Master für '%s' nach LLM-Einrichtung nicht nachgezogen: %s", username, exc)
+        return None
+
+
+@router.put("")
+async def update_config(
+    cfg: LlmConfig,
+    auth: Annotated[tuple[str, str], Depends(require_admin)],
+    allow_clear: bool = False,
+) -> dict:
     old = _load()
     # Schutz (20.10.2026): Die Admin-Seite startet mit einem leeren Platzhalter. Eine Änderung vor dem Laden
     # schickte keine Anbieter mit und löschte damit alle. Alle Anbieter entfernen geht nur noch ausdrücklich.
@@ -104,6 +126,8 @@ async def update_config(cfg: LlmConfig, allow_clear: bool = False) -> dict:
     if new_model != old_model:
         from hydrahive.db import mirror
         await mirror.on_embed_model_change(new_model)
+    if data.get("default_model") and data.get("providers"):
+        _ensure_master_for(auth[0])
     return data
 
 
@@ -115,8 +139,12 @@ class DefaultReq(BaseModel):
     model: str = Field(default="", max_length=200)
 
 
-@router.put("/default/{purpose}", dependencies=[Depends(require_admin)])
-def set_default_model(purpose: str, req: DefaultReq) -> dict:
+@router.put("/default/{purpose}")
+def set_default_model(
+    purpose: str,
+    req: DefaultReq,
+    auth: Annotated[tuple[str, str], Depends(require_admin)],
+) -> dict:
     """Nur das Modell EINES Zwecks setzen (chat, embed, image, …, lessons) – der Rest der Datei bleibt unberührt."""
     if purpose not in _config._PURPOSE_KEYS:
         raise coded(status.HTTP_400_BAD_REQUEST, "unknown_purpose")
@@ -124,6 +152,8 @@ def set_default_model(purpose: str, req: DefaultReq) -> dict:
         raise coded(status.HTTP_400_BAD_REQUEST, "embed_needs_full_save")      # braucht die Dimensions-Prüfung
     _config.set_default(purpose, req.model.strip())
     registry.invalidate()
+    if purpose == "chat" and req.model.strip():
+        _ensure_master_for(auth[0])
     return {"purpose": purpose, "model": req.model.strip()}
 
 

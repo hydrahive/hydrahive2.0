@@ -16,6 +16,8 @@ DEFAULT_PREFERENCES: dict[str, Any] = {
     "landing": "start",
     "active_area": None,
     "area_last": {},
+    # Erststart-Assistent übersprungen (docs/specs/erststart-assistent.md E2). Nur über PUT /api/setup/skip.
+    "setup_skipped": False,
 }
 
 LANDINGS = ("start", "buddy", "dashboard")
@@ -57,6 +59,7 @@ def _normalize(raw: dict[str, Any] | None) -> dict[str, Any]:
         data["landing"] = "start"
     data["active_area"] = _area_id(data.get("active_area"))
     data["area_last"] = _area_last(data.get("area_last"))
+    data["setup_skipped"] = data.get("setup_skipped") is True
     return data
 
 

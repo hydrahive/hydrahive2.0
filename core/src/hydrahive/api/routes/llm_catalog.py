@@ -26,6 +26,22 @@ async def get_catalog() -> dict:
     return {"providers": entries}
 
 
+@router.get("/recommended", dependencies=[Depends(require_admin)])
+async def get_recommended(provider_id: str) -> dict:
+    """Empfohlenes Chat-Modell für einen eingerichteten Anbieter, aus dem Katalog (Erststart-Assistent, E4).
+
+    Antwort: ``{provider_id, model, candidates}``. ``model`` ist ``null``, wenn der Katalog kein passendes Modell
+    kennt (z. B. Live-Liste nicht erreichbar und kein Ersatz); ``candidates`` sind alle passenden, bestes zuerst.
+    """
+    from hydrahive.llm.catalog_recommend import rank_chat_models
+    provider = next((p for p in load_config().get("providers", []) if p.get("id") == provider_id), None)
+    if provider is None:
+        raise coded(status.HTTP_404_NOT_FOUND, "llm_provider_not_configured")
+    entry = (await catalog_mod.catalog_for_providers([provider]))[0]
+    ranked = rank_chat_models(entry)
+    return {"provider_id": provider_id, "model": ranked[0] if ranked else None, "candidates": ranked}
+
+
 class TestRequest(BaseModel):
     model: str
 

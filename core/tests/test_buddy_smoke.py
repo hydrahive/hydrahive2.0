@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+# Buddy wird nur mit eingerichtetem Standardmodell angelegt (docs/specs/erststart-assistent.md E3).
+pytestmark = pytest.mark.usefixtures("chat_default_model")
+
 
 @pytest.fixture(scope="module", autouse=True)
 def _init_db(setup_test_env):

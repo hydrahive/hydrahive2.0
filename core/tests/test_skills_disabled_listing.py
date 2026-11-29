@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import pytest
+
+# Buddy wird nur mit eingerichtetem Standardmodell angelegt (docs/specs/erststart-assistent.md E3).
+pytestmark = pytest.mark.usefixtures("chat_default_model")
+
 
 def test_agent_skill_listing_can_include_disabled_skills(client, auth_headers, monkeypatch):
     from hydrahive.agents import config as agent_config

@@ -67,14 +67,23 @@ def migrate_tools(*, include_module_defaults: bool = False) -> None:
             logger.warning("Tool-Migration für Agent %s fehlgeschlagen: %s", agent["id"], e)
 
 
-def ensure_master(username: str, llm_model: str = "claude-sonnet-4-6") -> dict:
+def ensure_master(username: str, llm_model: str | None = None) -> dict:
     """Create a master agent for `username` if none exists yet.
 
-    Silently skips if no LLM is configured yet (first-run before user adds keys).
+    Modell: ausdrücklich übergeben, sonst das konfigurierte Standardmodell (Zweck ``chat``). Gibt es keins
+    (Erststart, noch kein Sprachmodell eingerichtet), wird still übersprungen und ``{}`` geliefert. Der fehlende
+    Master wird nachgezogen, sobald ein Admin das Standardmodell setzt (api/routes/llm.py,
+    docs/specs/erststart-assistent.md E3). Ein vorhandener Master bleibt unverändert, auch sein Modell.
     """
     existing = [a for a in config.list_by_owner(username) if a.get("type") == "master"]
     if existing:
         return existing[0]
+    if llm_model is None:
+        from hydrahive.llm import _config as llm_config
+        llm_model = llm_config.get_default("chat").strip()
+    if not llm_model:
+        logger.info("Master-Agent für '%s' nicht angelegt: noch kein Standardmodell eingerichtet", username)
+        return {}
     try:
         agent = config.create(
             agent_type="master",

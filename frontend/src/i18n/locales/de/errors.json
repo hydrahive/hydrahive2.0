@@ -39,6 +39,8 @@
   "mcp_connection_failed": "Verbindung fehlgeschlagen: {{message}}",
   "mcp_tool_listing_failed": "Tool-Listing fehlgeschlagen: {{message}}",
   "llm_test_failed": "LLM-Test fehlgeschlagen: {{message}}",
+  "llm_not_configured": "Ein Admin muss zuerst ein Sprachmodell einrichten.",
+  "llm_provider_not_configured": "Dieser Anbieter ist noch nicht eingerichtet.",
   "update_script_missing": "Update-Script nicht gefunden — nur in Production-Setup verfügbar",
   "update_trigger_failed": "Update-Trigger fehlgeschlagen: {{message}}",
   "restart_trigger_failed": "Restart-Trigger fehlgeschlagen: {{message}}",
