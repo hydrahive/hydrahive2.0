@@ -191,7 +191,7 @@ Browser. Auf schmalen Bildschirmen sind beide zunächst zu.
 ## Typische Fehler
 
 - **„max_tokens (…) erreicht — Antwort abgeschnitten.“** Die Antwort war länger als erlaubt. Erhöhe **Max. Tokens je
-  Antwort** im Template des Agenten (siehe [LLM und Modelle](llm.md)).
+  Antwort** im Template des Agenten (siehe Hilfe zu *LLM und Modelle*).
 - **„Loop erkannt — Agent ruft seit 3 Iterationen die exakt gleichen Tools auf.“** Schutz vor Endlosschleifen. Sag dem
   Agenten klar, was er anders machen soll.
 - **„Diese Session ist verwaist — der zugehörige Agent wurde gelöscht.“** Session löschen oder den Agenten neu anlegen.
