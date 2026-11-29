@@ -22,7 +22,6 @@ const migratedFiles = [
   "src/features/cockpit/admin/SystemSettingsOverlay.tsx",
   "src/features/system/SystemPage.tsx",
   "src/features/system/SettingsPage.tsx",
-  "src/features/system/StatCard.tsx",
   "src/features/system/HealthBar.tsx",
   "src/features/system/_systemHelpers.tsx",
   "src/features/system/systemFormat.ts",

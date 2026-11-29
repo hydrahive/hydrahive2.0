@@ -25,10 +25,38 @@ def _pytest_args(job: dict) -> list[str]:
     return args[args.index("pytest"):]
 
 
-def test_xdist_steht_mit_deckel_in_den_abhaengigkeiten() -> None:
-    deps = tomllib.loads((CORE / "pyproject.toml").read_text())["project"]["dependencies"]
-    xdist = [d for d in deps if re.match(r"pytest-xdist\b", d)]
-    assert xdist == ["pytest-xdist>=3.6,<4"], deps
+def _project() -> dict:
+    return tomllib.loads((CORE / "pyproject.toml").read_text())["project"]
+
+
+def _named(deps: list[str], name: str) -> list[str]:
+    return [d for d in deps if re.match(rf"{re.escape(name)}(?![\w-])", d)]
+
+
+def test_xdist_und_asyncio_sind_dev_extras_mit_deckel() -> None:
+    """Review 29.11.2026, Welle 1, G1: Test-Plugins nur als Extra, nicht in der Produktion."""
+    project = _project()
+    dev = project["optional-dependencies"]["dev"]
+    assert _named(dev, "pytest-xdist") == ["pytest-xdist>=3.6,<4"], dev
+    assert _named(dev, "pytest-asyncio") == ["pytest-asyncio>=1.4,<2"], dev
+    deps = project["dependencies"]
+    assert not _named(deps, "pytest-xdist") and not _named(deps, "pytest-asyncio"), deps
+
+
+def test_pytest_selbst_bleibt_laufzeit_abhaengigkeit() -> None:
+    """harness_bench/tasks.py startet `python -m pytest` im laufenden Betrieb."""
+    assert _named(_project()["dependencies"], "pytest") == ["pytest>=9.0,<10"]
+
+
+def test_alle_test_jobs_installieren_die_dev_extras() -> None:
+    """G2: Wer Tests laufen lässt (-n auto, async-Tests), braucht core/[dev]."""
+    workflows = CORE.parent / ".github" / "workflows"
+    jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+    for key in JOB_NAMES:
+        runs = " ".join(str(s.get("run", "")) for s in jobs[key]["steps"])
+        assert 'pip install -e "core/[dev]"' in runs, key
+    modules = (workflows / "module-tests.yml").read_text()
+    assert '-e "core/[dev]"' in modules
 
 
 def test_beide_ci_jobs_laufen_parallel_mit_gleichen_namen() -> None:

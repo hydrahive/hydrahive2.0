@@ -35,7 +35,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e core/
+          # [dev]: pytest-xdist (-n auto) und pytest-asyncio sind nur Test-Extras.
+          pip install -e "core/[dev]"
           pip install ruff
 
       - name: Ruff lint
@@ -88,7 +89,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e core/
+          # [dev]: pytest-xdist (-n auto) und pytest-asyncio sind nur Test-Extras.
+          pip install -e "core/[dev]"
 
       - name: Run pytest
         run: |
@@ -137,6 +139,15 @@ jobs:
       - name: Unit-Tests (vitest)
         working-directory: frontend
         run: npx vitest run
+
+      # Start-Bundle-Budget (Review 29.11.2026, Etappe A4): gzip-Summe aller JS-Dateien,
+      # die index.html beim ersten Aufruf lädt. Ohne diesen Schritt wuchs das Start-
+      # Bundle unbemerkt auf 1,58 MB gzip (three.js, lucide komplett, alle Sprachen).
+      - name: Build + Start-Bundle-Budget
+        working-directory: frontend
+        run: |
+          npx vite build
+          node scripts/check-bundle-budget.mjs dist
 
   # macOS nutzt standardmäßig ein case-insensitives Dateisystem. Linux-CI kann
   # mehrdeutige Importe wie AdminTabs.tsx/adminTabs.ts deshalb nicht erkennen.
