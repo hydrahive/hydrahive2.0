@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from hydrahive.agentlink.runtime_profiles import OVERRUN_PROFILE, reason_with_profile, thread_key
+from hydrahive.agentlink.runtime_profiles import OVERRUN_PROFILE, handoff_channel, reason_with_profile, thread_key
 from hydrahive.agentlink.protocol import error_entry
 from hydrahive.agentlink import (
     ContextBlock,
@@ -145,8 +145,10 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
             # Befund 2026-11-19).
             caller_depth=ctx.origin_depth,
             # Kanal des eigenen Laufs weitergeben: ein Spezialist für eine WhatsApp-Nachricht
-            # bekommt ebenfalls keine Vault-Daten (Ziel vault-agenten §1.4).
-            channel=ctx.channel,
+            # bekommt ebenfalls keine Vault-Daten (Ziel vault-agenten §1.4). Gehört das Ziel einem anderen
+            # Nutzer als dem Besitzer dieses Laufs, reist stattdessen die Markierung „fremder Auftrag“
+            # mit (Regel 4a); ein echter Kanal hat Vorrang.
+            channel=handoff_channel(ctx.channel, ctx.user_id, target_agent.get("owner")),
             pool=assigned_tools, skills=assigned_skills,
         )
     except ValueError as exc:

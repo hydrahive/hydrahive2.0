@@ -18,6 +18,9 @@ _ASSIGN_ITEM = re.compile(r"^[A-Za-z0-9_.-]{1,120}$")
 UNKNOWN_CHANNEL = "extern"
 #: Aufträge von fremden Servern (Federation): Herkunft dort nicht prüfbar → extern.
 FEDERATION_CHANNEL = "federation"
+#: Auftrag eines ANDEREN Nutzers (Auftraggeber ≠ Besitzer des Ziel-Agenten): reist wie ein Kanal im signierten Reason
+#: und in sessions.channel, damit die Kette ihn erbt. Nur der Kern setzt ihn (`handoff_channel`), Freitext kann es nicht.
+FOREIGN_ORDER_CHANNEL = "fremder-auftrag"
 _PROFILE_CAPS: dict[str, tuple[int, int, int]] = {
     "quick": (8, 8_192, 180),
     "standard": (32, 16_384, 540),
@@ -123,6 +126,20 @@ def effective_budget(agent: dict, profile: object = DEFAULT_RUNTIME_PROFILE) -> 
         max_tokens=min(profile_tokens, agent_tokens),
         timeout_seconds=min(profile_timeout, agent_timeout),
     )
+
+
+def handoff_channel(own_channel: str | None, caller_user: str | None, target_owner: str | None) -> str | None:
+    """Kanal-Wert für den Reason eines internen Auftrags (Ziel vault-agenten Regel 4 und 4a).
+
+    Ein echter Kanal des eigenen Laufs hat Vorrang und bleibt erhalten. Sonst gilt der Auftrag als fremd, wenn der
+    Auftraggeber (Besitzer des aufrufenden Laufs) nicht der Besitzer des Ziel-Agenten ist; unbekannt = fremd (fail closed).
+    Die Markierung steckt dann schon im Kanal des aufrufenden Laufs und wird so die ganze Kette entlang vererbt.
+    Der Besitzer-Vergleich ist derselbe wie in `_handoff_setup._new_session` (Besitzer fehlt = \"admin\")."""
+    if own_channel and own_channel.strip():
+        return own_channel
+    caller = (caller_user or "").strip()
+    owner = (target_owner or "admin").strip()
+    return None if caller and caller == owner else FOREIGN_ORDER_CHANNEL
 
 
 def reason_with_profile(
