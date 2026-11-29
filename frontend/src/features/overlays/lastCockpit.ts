@@ -13,7 +13,7 @@ export function rememberCockpit(pathname: string): void {
 
 /** Gemerkte Cockpit-Route oder `/dashboard`. Nur sichere, lokale Pfade (kein `//host`, keine Query). */
 export function lastCockpit(): string {
-  let v: string | null = null
+  let v: string | null
   try { v = sessionStorage.getItem(LAST_COCKPIT_KEY) } catch { v = null }
   if (!v || !v.startsWith("/") || v.startsWith("//") || /[?#\\]/.test(v)) return DEFAULT_COCKPIT
   return v
