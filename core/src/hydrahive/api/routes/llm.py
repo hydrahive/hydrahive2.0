@@ -96,7 +96,7 @@ def _ensure_master_for(username: str) -> str | None:
 @router.put("")
 async def update_config(
     cfg: LlmConfig,
-    auth: Annotated[tuple[str, str], Depends(require_admin)],
+    auth: Annotated[tuple[str, str], Depends(require_admin)] = None,
     allow_clear: bool = False,
 ) -> dict:
     old = _load()
@@ -126,7 +126,7 @@ async def update_config(
     if new_model != old_model:
         from hydrahive.db import mirror
         await mirror.on_embed_model_change(new_model)
-    if data.get("default_model") and data.get("providers"):
+    if auth and data.get("default_model") and data.get("providers"):
         _ensure_master_for(auth[0])
     return data
 
