@@ -22,7 +22,7 @@ export function AdminCockpitPage() {
 
   const open = (link: AdminLink) => {
     const target = overlayForPath(link.path, link.id)
-    if (target) openOverlay(target)
+    if (target) openOverlay(target, { tab: link.tab })
     else openLocalPath(link.path)
   }
   const openAgent = () => openLocalPath(explicitAiActions.find((a) => a.id === "admin-agent")?.path ?? "/buddy")
