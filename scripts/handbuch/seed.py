@@ -31,10 +31,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
+import ssl
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Protocol
@@ -60,6 +63,25 @@ class Api(Protocol):
     def request(self, method: str, path: str, body: Any = None, token: str | None = None) -> tuple[int, Any]: ...
 
 
+def ssl_context(url: str) -> ssl.SSLContext | None:
+    """Der Handbuch-Container hat ein selbstsigniertes Zertifikat. Nur für https zu einer Heimnetz-/Loopback-IP
+    (RFC 1918) wird die Prüfung abgeschaltet – gegen alle anderen Adressen bleibt sie an (wie shots.py)."""
+    p = urllib.parse.urlparse(url)
+    if p.scheme != "https" or not p.hostname:
+        return None
+    try:
+        ip = ipaddress.ip_address(p.hostname)
+    except ValueError:
+        return None
+    lan = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")]
+    if not any(ip in n for n in lan):
+        return None
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
+
 class HttpApi:
     """Minimaler HTTP-Client (Standardbibliothek). Gibt (Status, JSON) zurück, wirft nur bei Netzwerkfehlern."""
 
@@ -76,7 +98,8 @@ class HttpApi:
             headers["Authorization"] = f"Bearer {token}"
         req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:  # noqa: S310 – Schema in main() geprüft
+            with urllib.request.urlopen(req, timeout=self.timeout,  # noqa: S310 – Schema in main() geprüft
+                                        context=ssl_context(self.base)) as r:
                 raw = r.read()
                 status = r.status
         except urllib.error.HTTPError as e:
@@ -195,6 +218,23 @@ class _Run:
                     self.angelegt.append(f"Mitglied {m['username']} in {name}")
         return {n: p["id"] for n, p in have.items()}
 
+    def llm(self) -> None:
+        """LLM-Anbieter mit Platzhalter-Schlüssel – sonst ist die Seite LLM-Konfiguration leer. Nur wenn die Instanz
+        noch keinen Anbieter hat: vorhandene Anbieter werden nie überschrieben."""
+        mine = self.d.get("llm_anbieter") or []
+        if not mine:
+            return
+        tok = self.login(self.admin)
+        cfg = _ok("LLM-Konfiguration", self.api.request("GET", "/api/llm", token=tok))
+        label = "LLM-Anbieter " + ", ".join(a["name"] for a in mine)
+        if cfg.get("providers"):
+            self.mark(False, label)
+            return
+        providers = [{"id": a["id"], "name": a["name"], "api_key": a["schluessel"], "models": list(a["modelle"])}
+                     for a in mine]
+        _ok("LLM-Anbieter anlegen", self.api.request("PUT", "/api/llm", {**cfg, "providers": providers}, tok))
+        self.mark(True, label)
+
     def pro_nutzer(self, agents: dict[tuple[str, str], str], projects: dict[str, str]) -> None:
         owners = [u["username"] for u in self.d["nutzer"]]
         for owner in owners:
@@ -273,6 +313,7 @@ def run(api: Api, daten: dict, *, url: str, admin: str, admin_pw: str, seed_pw: 
     r = _Run(api, daten, admin, admin_pw, seed_pw)
     users = r.bremse()
     r.nutzer(users)
+    r.llm()
     agents = r.agenten()
     projects = r.projekte()
     r.pro_nutzer(agents, projects)
