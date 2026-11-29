@@ -12,12 +12,24 @@ from hydrahive.agentlink._ws_state import (
     _bump_reconnect, _listener_state, _set_connected, _set_last_error,
     is_connected, last_connect_at, last_error, reconnect_attempts,
 )
+from hydrahive.agentlink import install_state
 from hydrahive.agentlink.protocol import WSEvent
 from hydrahive.settings import settings
 
 logger = logging.getLogger(__name__)
 
 OnEvent = Callable[[WSEvent], Awaitable[None]]
+
+#: Review F3: Ist AgentLink nicht installiert (ECONNREFUSED und kein Dienst eingerichtet), warnen wir nur bei den
+#: ersten Versuchen. Danach nur noch debug, sonst läuft das Log auf Systemen ohne AgentLink dauerhaft voll.
+#: Der Backoff (bis 60 s) bleibt unverändert.
+NOT_INSTALLED_WARN_ATTEMPTS = 3
+
+
+def _disconnect_log_level(exc: BaseException, not_installed_streak: int) -> int:
+    if install_state.is_connection_refused(exc) and not install_state.service_installed():
+        return logging.WARNING if not_installed_streak <= NOT_INSTALLED_WARN_ATTEMPTS else logging.DEBUG
+    return logging.WARNING
 
 
 def start_listener(on_event: OnEvent) -> None:
@@ -61,6 +73,7 @@ async def listen_loop(on_event: OnEvent, stop: asyncio.Event) -> None:
     ws_url = settings.agentlink_ws_url
     my_id = settings.agentlink_agent_id
     backoff = 1.0
+    not_installed_streak = 0
 
     while not stop.is_set():
         try:
@@ -68,6 +81,7 @@ async def listen_loop(on_event: OnEvent, stop: asyncio.Event) -> None:
                 logger.info("AgentLink-WS verbunden: %s", ws_url)
                 _set_connected(True)
                 backoff = 1.0
+                not_installed_streak = 0
                 subscribe: dict[str, str] = {"action": "subscribe", "channel": f"agent:{my_id}"}
                 if settings.agentlink_token:
                     subscribe["token"] = settings.agentlink_token
@@ -106,7 +120,12 @@ async def listen_loop(on_event: OnEvent, stop: asyncio.Event) -> None:
             _set_connected(False)
             _bump_reconnect()
             _set_last_error(f"{type(e).__name__}: {e}")
-            logger.warning("AgentLink-WS-Disconnect: %s — Reconnect in %.1fs", e, backoff)
+            refused = install_state.is_connection_refused(e)
+            not_installed_streak = not_installed_streak + 1 if refused else 0
+            level = _disconnect_log_level(e, not_installed_streak)
+            if level == logging.DEBUG and not_installed_streak == NOT_INSTALLED_WARN_ATTEMPTS + 1:
+                logger.info("AgentLink ist nicht installiert; weitere Verbindungsversuche nur noch im Debug-Log")
+            logger.log(level, "AgentLink-WS-Disconnect: %s — Reconnect in %.1fs", e, backoff)
             try:
                 await asyncio.wait_for(stop.wait(), timeout=backoff)
                 return

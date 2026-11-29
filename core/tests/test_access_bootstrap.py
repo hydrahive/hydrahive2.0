@@ -12,6 +12,7 @@ import json
 import pytest
 
 from hydrahive.access import bootstrap, capabilities, grants, store
+from hydrahive.db.connection import db
 from hydrahive.modules.manifest import ModuleManifest
 from tests._access_rows import _own_access_rows  # noqa: F401  (autouse)
 
@@ -21,6 +22,15 @@ def cat(tmp_path, monkeypatch):
     c = capabilities.Catalog.with_core()
     monkeypatch.setattr(capabilities, "CATALOG", c)
     return c
+
+
+def _existing_install():
+    """Simuliert eine bestehende Installation: die Tabelle ist nicht leer, also kein Erststart (F1)."""
+    with db() as c:
+        c.execute(
+            "INSERT OR IGNORE INTO access_seen_capabilities (capability, default_kind, first_seen, acknowledged) "
+            "VALUES ('zz.vorhanden', 'everyone', '2026-01-01T00:00:00Z', 1)"
+        )
 
 
 def _module(cat, tmp_path, mid, caps):
@@ -72,6 +82,7 @@ def test_new_module_later_gets_its_default(client, cat, tmp_path):
 
 
 def test_notice_lists_admin_only_until_acknowledged(client, cat, tmp_path):
+    _existing_install()
     _module(cat, tmp_path, "bsf", [{"id": "bsf.control", "label": "f", "default": "admin_only"}])
     bootstrap.apply_defaults()
     pending = bootstrap.pending_notice()
@@ -88,6 +99,7 @@ def test_notice_ignores_admin_only_with_grant(client, cat, tmp_path):
 
 
 def test_notice_routes(client, admin_headers, auth_headers, cat):
+    _existing_install()
     bootstrap.apply_defaults()
     assert client.get("/api/access/notice", headers=auth_headers).status_code == 403
     data = client.get("/api/access/notice", headers=admin_headers).json()
