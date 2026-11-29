@@ -3,7 +3,7 @@
 // übergeben, damit die Reihenfolge ohne Netz testbar ist.
 import { llmApi, type LlmConfig, type LlmProvider } from "@/features/llm/api"
 import { setupApi } from "./setupApi"
-import { errorMessage, mergeProvider, type Recommendation } from "./setupLogic"
+import { errorMessage, mergeProvider, type Recommendation, type SetupStatus } from "./setupLogic"
 
 export interface SetupDeps {
   getConfig: () => Promise<LlmConfig>
@@ -55,5 +55,16 @@ export async function runTest(deps: SetupDeps, model: string, fallback: string):
 /** Abschluss nach erfolgreichem Test: erst den Status neu laden (Hinweis/Auto-Öffnen verschwinden), dann schließen. */
 export async function finishSetup(reloadStatus: () => Promise<void>, close: () => void): Promise<void> {
   await reloadStatus()
+  close()
+}
+
+/**
+ * Überspringen (E7): „übersprungen“ für diesen Admin speichern (PUT /api/setup/skip), den zurückgegebenen Status
+ * übernehmen (Hinweis auf der Startseite bleibt, Auto-Öffnen ist aus) und das Fenster schließen.
+ */
+export async function skipSetup(
+  skip: () => Promise<SetupStatus>, setStatus: (s: SetupStatus) => void, close: () => void,
+): Promise<void> {
+  setStatus(await skip())
   close()
 }

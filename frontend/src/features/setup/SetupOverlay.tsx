@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next"
 import { AdminOverlay } from "@/features/cockpit/admin/AdminOverlay"
 import type { LlmConfig, LlmProvider } from "@/features/llm/api"
 import { ADMIN_OVERLAY_THEME } from "@/shared/brand/boxThemes"
-import { applyModel, finishSetup, loadRecommendation, runTest, saveProvider, SETUP_DEPS, type SetupDeps } from "./setupFlow"
+import { setupApi } from "./setupApi"
+import { applyModel, finishSetup, loadRecommendation, runTest, saveProvider, SETUP_DEPS, skipSetup, type SetupDeps } from "./setupFlow"
 import { errorMessage } from "./setupLogic"
 import { useSetupStore } from "./setupStore"
 import { SETUP_NS } from "./setupTexts"
@@ -18,6 +19,7 @@ export function SetupOverlay({ onClose, deps = SETUP_DEPS }: { onClose: () => vo
   const [state, dispatch] = useReducer(wizardReducer, INITIAL_WIZARD)
   const [config, setConfig] = useState<LlmConfig | null>(null)
   const reloadStatus = useSetupStore((s) => s.load)
+  const setStatus = useSetupStore((s) => s.setStatus)
 
   useEffect(() => { deps.getConfig().then(setConfig).catch(() => {}) }, [deps])
 
@@ -76,6 +78,14 @@ export function SetupOverlay({ onClose, deps = SETUP_DEPS }: { onClose: () => vo
     onRetryTest: () => { void startTest(state.model.trim()) },
     onBack: () => dispatch({ type: "back" }),
     onFinish: () => { void finishSetup(reloadStatus, onClose) },
+    onSkip: async () => {
+      dispatch({ type: "busy" })
+      try {
+        await skipSetup(() => setupApi.skip(true), setStatus, onClose)
+      } catch (e) {
+        dispatch({ type: "failed", message: errorMessage(e, t("errors.generic")) })
+      }
+    },
   }
 
   return (

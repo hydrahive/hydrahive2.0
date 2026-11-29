@@ -14,14 +14,14 @@ vi.mock("@/shared/api-client", () => ({ api: { get: vi.fn(), put: vi.fn(), post:
 vi.mock("@/i18n", () => ({ default: { hasResourceBundle: () => true, addResourceBundle: vi.fn() } }))
 vi.mock("@/shared/colors", () => ({ rgbFor: () => "0 0 0" }))
 import { OVERLAYS } from "@/features/overlays/registry"
-import { finishSetup } from "./setupFlow"
+import { finishSetup, skipSetup } from "./setupFlow"
 import { autoOpenSearch } from "./useSetupAutoOpen"
 import { SetupWizardBody, SetupWizardFooter, type WizardHandlers } from "./SetupWizardView"
 import { INITIAL_WIZARD, type WizardState } from "./setupWizard"
 import type { SetupStatus } from "./setupLogic"
 
 const noop = () => {}
-const h: WizardHandlers = { onPick: noop, onSaveProvider: noop, onOAuthConnected: noop, onModel: noop, onApplyModel: noop, onRetryTest: noop, onBack: noop, onFinish: noop }
+const h: WizardHandlers = { onPick: noop, onSaveProvider: noop, onOAuthConnected: noop, onModel: noop, onApplyModel: noop, onRetryTest: noop, onBack: noop, onFinish: noop, onSkip: noop }
 const REC = { provider_id: "anthropic", model: "claude-opus-4-8", candidates: ["claude-opus-4-8", "claude-haiku-4-5"] }
 const body = (s: Partial<WizardState>) => renderToStaticMarkup(<SetupWizardBody state={{ ...INITIAL_WIZARD, ...s }} config={null} h={h} />)
 const footer = (s: Partial<WizardState>) => renderToStaticMarkup(<SetupWizardFooter state={{ ...INITIAL_WIZARD, ...s }} h={h} />)
@@ -72,6 +72,33 @@ describe("SetupWizardView – die vier Schritte", () => {
   })
   it("Fehler beim Speichern erscheint als Meldung im Schritt", () => {
     expect(body({ step: "access", providerId: "openai", error: "Ungültiger Schlüssel" })).toMatch(/role="alert" data-setup-error="1"[^>]*>Ungültiger Schlüssel/)
+  })
+})
+
+describe("Überspringen (E7)", () => {
+  it("Knopf „Überspringen“ in jedem Schritt bis zum erfolgreichen Test, Hinweis im ersten Schritt", () => {
+    for (const step of ["provider", "access", "model", "test"] as const) {
+      expect(footer({ step, providerId: "openai" }), step).toMatch(/<button[^>]*data-setup-action="skip"[^>]*>actions.skip<\/button>/)
+    }
+    expect(body({})).toContain('data-setup-skip-hint="1"')
+    expect(footer({ step: "test", model: "m", test: { status: "ok", response: "hi" } })).not.toContain('data-setup-action="skip"')
+  })
+  it("Überspringen: PUT /api/setup/skip, Status übernehmen, dann Fenster zu", async () => {
+    const order: string[] = []
+    const skipped: SetupStatus = { llm_ready: false, reason: "llm_no_config", is_admin: true, skipped: true }
+    await skipSetup(async () => { order.push("PUT skip"); return skipped }, (s) => order.push(`status skipped=${s.skipped}`), () => order.push("close"))
+    expect(order).toEqual(["PUT skip", "status skipped=true", "close"])
+  })
+  it("Überspringen schlägt fehl: Fenster bleibt offen (Fehler geht an den Aufrufer)", async () => {
+    const close = vi.fn()
+    await expect(skipSetup(async () => { throw new Error("nur Admins") }, vi.fn(), close)).rejects.toThrow("nur Admins")
+    expect(close).not.toHaveBeenCalled()
+  })
+  it("setupApi.skip schickt {skipped:true} an /setup/skip", async () => {
+    const { api } = await import("@/shared/api-client")
+    const { setupApi } = await import("./setupApi")
+    await setupApi.skip()
+    expect(api.put).toHaveBeenCalledWith("/setup/skip", { skipped: true })
   })
 })
 

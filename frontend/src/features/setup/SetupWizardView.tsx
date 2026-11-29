@@ -18,6 +18,7 @@ export interface WizardHandlers {
   onRetryTest: () => void
   onBack: () => void
   onFinish: () => void
+  onSkip: () => void
 }
 
 /** Inhalt des aktuellen Schritts. */
@@ -28,6 +29,7 @@ export function SetupWizardBody({ state, config, h }: { state: WizardState; conf
     <div className="mx-auto max-w-2xl space-y-4">
       <StepIndicator step={state.step} />
       {state.step === "provider" && <ProviderStep selected={state.providerId} configured={configured} onPick={h.onPick} />}
+      {state.step === "provider" && <p className="text-[11px] text-[#5f6d84]" data-setup-skip-hint="1">{t("skip_hint")}</p>}
       {state.step === "access" && (
         <div className="space-y-3" data-setup-step="access">
           <p className="text-sm text-[#9aa7bc]">{t("access.intro")}</p>
@@ -52,6 +54,10 @@ export function SetupWizardFooter({ state, h }: { state: WizardState; h: WizardH
   const { t } = useTranslation(SETUP_NS)
   return (
     <>
+      {/* Überspringen (E7) geht in jedem Schritt, außer nach erfolgreichem Test – dann ist „Fertig“ dran. */}
+      {state.test.status !== "ok" && (
+        <CockpitButton type="button" onClick={h.onSkip} disabled={state.busy} title={t("skip_hint")} data-setup-action="skip">{t("actions.skip")}</CockpitButton>
+      )}
       {state.step !== "provider" && (
         <CockpitButton type="button" onClick={h.onBack} disabled={state.busy || state.test.status === "running"} data-setup-action="back">{t("actions.back")}</CockpitButton>
       )}
