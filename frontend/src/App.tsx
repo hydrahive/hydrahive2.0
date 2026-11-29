@@ -11,6 +11,8 @@ const appModuleRoutes = moduleRoutes as ModuleRoute[]
 import { NotFoundPage } from "@/shared/NotFoundPage"
 import { LandingRedirect } from "@/features/profile/LandingRedirect"
 import { lazyPage } from "@/shared/lazyPage"
+// Alte Adressen öffnen ihr Fenster (Welle 2, E1 B); Freigabe prüft der OverlayHost, daher kein AdminGuard.
+import { OverlayEntry } from "@/features/overlays/OverlayEntry"
 // Seiten werden erst beim Aufruf geladen (Review 29.11.2026, Etappe B). Direkt
 // importiert bleiben nur Login, Layout, Guards und die Landing-Weiche. Die
 // Suspense-Grenze sitzt in AccessOutlet, damit das Layout stehen bleibt.
@@ -23,19 +25,14 @@ const CatalogPage = lazyPage(() => import("@/features/llm/CatalogPage"), "Catalo
 const McpPage = lazyPage(() => import("@/features/mcp/McpPage"), "McpPage")
 const SkillsPage = lazyPage(() => import("@/features/skills/SkillsPage"), "SkillsPage")
 const CredentialsPage = lazyPage(() => import("@/features/credentials/CredentialsPage"), "CredentialsPage")
-const SystemPage = lazyPage(() => import("@/features/system/SystemPage"), "SystemPage")
-const SettingsPage = lazyPage(() => import("@/features/system/SettingsPage"), "SettingsPage")
 const SettingsHubPage = lazyPage(() => import("@/features/settings/SettingsHubPage"), "SettingsHubPage")
-const UsersPage = lazyPage(() => import("@/features/users/UsersPage"), "UsersPage")
 const ProfilePage = lazyPage(() => import("@/features/profile/ProfilePage"), "ProfilePage")
 const UiKitPage = lazyPage(() => import("@/features/uikit/UiKitPage"), "UiKitPage")
 const PluginsPage = lazyPage(() => import("@/features/plugins/PluginsPage"), "PluginsPage")
 const ExtensionsPage = lazyPage(() => import("@/features/extensions/ExtensionsPage"), "ExtensionsPage")
-const ModulesPage = lazyPage(() => import("@/features/modules/ModulesPage"), "ModulesPage")
 const CommunicationPage = lazyPage(() => import("@/features/communication/CommunicationPage"), "CommunicationPage")
 const TeamchatPage = lazyPage(() => import("@/features/teamchat/TeamchatPage"), "TeamchatPage")
 const VMsPage = lazyPage(() => import("@/features/vms/VMsPage"), "VMsPage")
-const ContainersPage = lazyPage(() => import("@/features/containers/ContainersPage"), "ContainersPage")
 const ContainerDetailPage = lazyPage(() => import("@/features/containers/ContainerDetailPage"), "ContainerDetailPage")
 const ButlerPage = lazyPage(() => import("@/features/butler/ButlerPage"), "ButlerPage")
 const BuddyPage = lazyPage(() => import("@/features/buddy/BuddyPage"), "BuddyPage")
@@ -44,7 +41,6 @@ const DataminingPage = lazyPage(() => import("@/features/datamining/DataminingPa
 const MemoryPage = lazyPage(() => import("@/features/memory/MemoryPage"), "MemoryPage")
 const HelpPage = lazyPage(() => import("@/features/help/HelpPage"), "HelpPage")
 const ZahnfeePage = lazyPage(() => import("@/features/zahnfee/ZahnfeePage"), "ZahnfeePage")
-const FederationPage = lazyPage(() => import("@/features/federation/FederationPage"), "FederationPage")
 const StreamingPage = lazyPage(() => import("@/features/streaming/StreamingPage"), "StreamingPage")
 const ProjectCockpitPage = lazyPage(() => import("@/features/cockpit/ProjectCockpitPage"), "ProjectCockpitPage")
 const MediaCockpitPage = lazyPage(() => import("@/features/cockpit/MediaCockpitPage"), "MediaCockpitPage")
@@ -97,10 +93,10 @@ export default function App() {
           <Route path="communication" element={<CommunicationPage />} />
           <Route path="teamchat" element={<TeamchatPage />} />
           <Route path="vms" element={<VMsPage />} />
-          <Route path="containers" element={<ContainersPage />} />
+          <Route path="containers" element={<OverlayEntry id="containers" />} />
           <Route path="containers/:id" element={<ContainerDetailPage />} />
           <Route path="butler" element={<ButlerPage />} />
-          <Route path="federation" element={<FederationPage />} />
+          <Route path="federation" element={<OverlayEntry id="federation" />} />
           <Route path="streaming" element={<StreamingPage />} />
           <Route path="datamining" element={<DataminingPage />} />
           <Route path="memory" element={<MemoryPage />} />
@@ -112,12 +108,12 @@ export default function App() {
           <Route path="credentials" element={<CredentialsPage />} />
           <Route path="settings" element={<SettingsHubPage />} />
           <Route path="settings/:groupId" element={<SettingsHubPage />} />
-          <Route path="system" element={<SystemPage />} />
-          <Route path="system/settings" element={<AdminGuard><SettingsPage /></AdminGuard>} />
-          <Route path="users" element={<AdminGuard><UsersPage /></AdminGuard>} />
+          <Route path="system" element={<OverlayEntry id="system" />} />
+          <Route path="system/settings" element={<OverlayEntry id="system-settings" />} />
+          <Route path="users" element={<OverlayEntry id="users" />} />
           <Route path="plugins" element={<AdminGuard><PluginsPage /></AdminGuard>} />
           <Route path="extensions" element={<AdminGuard><ExtensionsPage /></AdminGuard>} />
-          <Route path="modules" element={<AdminGuard><ModulesPage /></AdminGuard>} />
+          <Route path="modules" element={<OverlayEntry id="modules" />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="help" element={<HelpPage />} />
           <Route path="zahnfee" element={<AdminGuard><ZahnfeePage /></AdminGuard>} />
