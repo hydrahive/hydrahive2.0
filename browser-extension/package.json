@@ -1,0 +1,10 @@
+{
+  "name": "hydrahive-browser-extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "HydraHive-Browser-Erweiterung (Chrome, Manifest V3). Keine Abhängigkeiten, kein Build.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
