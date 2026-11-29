@@ -56,7 +56,7 @@ MAX_IMAGE_BYTES = 300 * 1024                                       # Spec §3.2:
 def image_ok(file: Path) -> str:
     """'' wenn ``file`` ein echtes Bild ist, sonst der Grund. Review #811: keine Symlinks (sonst landet das Ziel
     ungeprüft im öffentlichen Wiki) und Inhalt passend zur Endung (Magic Bytes), nicht nur der Dateiname."""
-    if file.is_symlink() or not file.is_file():
+    if file.is_symlink() or file.parent.is_symlink() or not file.is_file():   # auch kein verlinkter bilder/-Ordner
         return "kein normales Bild"
     if file.stat().st_size > MAX_IMAGE_BYTES:
         return f"zu groß ({file.stat().st_size // 1024} KB, höchstens {MAX_IMAGE_BYTES // 1024} KB)"

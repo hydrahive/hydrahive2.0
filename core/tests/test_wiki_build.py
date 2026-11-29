@@ -389,3 +389,17 @@ def test_pdf_mime_typ_fest_nach_endung(tmp_path):
     (tmp_path / "bilder" / "a.webp").write_bytes(WEBP)
     md, tags = pdf_html.hide_images("![A](bilder/a.webp)", tmp_path)
     assert "data:image/webp;base64," in next(iter(tags.values()))
+
+
+def test_verlinkter_bilderordner_wird_nicht_genutzt(repos, tmp_path):
+    """Review #811 (kann): Ist ganz bilder/ ein Symlink, kämen sonst echte Bilder von außerhalb ins Wiki."""
+    core, mods, wiki = repos
+    fremd = tmp_path / "fremd"
+    fremd.mkdir()
+    (fremd / "x.webp").write_bytes(WEBP)
+    (core / "frontend/src/i18n/help/de/bilder").symlink_to(fremd)
+    art = core / "frontend/src/i18n/help/de/buddy.md"
+    art.write_text(art.read_text() + "\n![X](bilder/x.webp)\n")
+    _, gaps, _ = build.build(core, mods, wiki)
+    assert not (wiki / "bilder" / "x.webp").exists()
+    assert any("x.webp" in g for g in gaps)
