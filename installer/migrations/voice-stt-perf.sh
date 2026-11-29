@@ -52,7 +52,7 @@ if [ -z "$current" ]; then
   exit 0
 fi
 
-if printf '%s' "$current" | grep -q -- "--compute-type"; then
+if grep -q -- "--compute-type" <<< "$current"; then
   log "STT-Tuning bereits aktiv — nichts zu tun."
   exit 0
 fi
@@ -114,7 +114,7 @@ ok=0
 for _ in $(seq 1 45); do
   running="$(incus exec "$CT_NAME" -- \
     pgrep -af wyoming-faster-whisper 2>/dev/null || true)"
-  if printf '%s' "$running" | grep -q -- "--compute-type int8" \
+  if grep -q -- "--compute-type int8" <<< "$running" \
      && incus exec "$CT_NAME" -- ss -tln 2>/dev/null | grep -q ":10300"; then
     ok=1
     break
