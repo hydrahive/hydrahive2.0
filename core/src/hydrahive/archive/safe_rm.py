@@ -15,25 +15,6 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 
-def mounts_below(root: Path) -> list[str]:
-    """Alle eingehängten Laufwerke unter `root` (ohne hineinzugehen)."""
-    found: list[str] = []
-    if not os.path.isdir(root) or os.path.islink(root):
-        return found
-    for dirpath, dirs, _files in os.walk(root, followlinks=False):
-        keep = []
-        for d in dirs:
-            p = os.path.join(dirpath, d)
-            if os.path.islink(p):
-                continue
-            if os.path.ismount(p):
-                found.append(p)
-            else:
-                keep.append(d)
-        dirs[:] = keep
-    return sorted(found)
-
-
 def remove_tree(root: Path) -> list[str]:
     """Löscht `root` vollständig, außer eingehängten Laufwerken.
 

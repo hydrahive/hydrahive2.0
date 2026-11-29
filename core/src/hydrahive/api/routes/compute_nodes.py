@@ -160,6 +160,8 @@ def revoke_compute_node(
     return asdict(node)
 
 
+# Noch ohne Oberfläche, gehört zu docs/audit/compute-implementation-completion-2026-07-20.md
+# (Konsolen-Tickets, physischer Ausbau offen). Nicht als verwaist entfernen (Review Welle 3, R4).
 @router.post("/nodes/{node_id}/console-tickets", status_code=status.HTTP_201_CREATED)
 def issue_console_ticket(
     node_id: str,

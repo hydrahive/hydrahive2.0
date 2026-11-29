@@ -164,17 +164,6 @@ async def openrouter_credits(_: Annotated[tuple[str, str], Depends(require_auth)
     return await fetch_openrouter_credits()
 
 
-@router.get("/effort-models")
-def effort_models(_: Annotated[tuple[str, str], Depends(require_auth)]) -> dict:
-    """Modell-Präfixe mit erweitertem Effort (xhigh/max) — SSOT fürs Frontend.
-
-    Leitet aus EFFORT_PARAM_MODELS ab, damit die Effort-Capability nicht im
-    Frontend dupliziert (und bei neuen Modellen vergessen) wird (#214).
-    """
-    from hydrahive.llm._anthropic import EFFORT_PARAM_MODELS
-    return {"prefixes": list(EFFORT_PARAM_MODELS)}
-
-
 @router.get("/effort-levels")
 def effort_levels(
     model: str,
