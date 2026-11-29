@@ -1,6 +1,6 @@
 // Reine Logik der Bereiche (docs/specs/startdesktop.md): verteilen, Bereich zu Pfad, Einstieg, Menü-Reihenfolge.
 import type { NavItem } from "@/shared/nav-config"
-import { AREAS, HIDDEN_PATHS, OTHER_AREA, type Area } from "./areas"
+import { AREAS, HIDDEN_PATHS, OTHER_AREA, USER_FALLBACK_AREA, type Area } from "./areas"
 
 export interface FilledArea {
   area: Area
@@ -26,6 +26,7 @@ export function fillAreas(visible: NavItem[], isAdmin: boolean): FilledArea[] {
     const table = AREAS.find((a) => a.paths.includes(item.path))?.id ?? null
     const id = own ?? table
     if (id && (isAdmin || !known.get(id)!.adminOnly)) target.set(item.path, id)
+    else if (!isAdmin && USER_FALLBACK_AREA[item.path]) target.set(item.path, USER_FALLBACK_AREA[item.path])
   }
 
   const out: FilledArea[] = []

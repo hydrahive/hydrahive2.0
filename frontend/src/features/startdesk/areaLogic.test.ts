@@ -80,6 +80,16 @@ describe("fillAreas", () => {
     const got = fillAreas([item("/studio", { area: "gibtsnicht" })], true)
     expect(ids(got)).toEqual(["medien"])
   })
+  // Review-Welle 2 (W2e-Abnahme): Nutzer sahen Dashboard und MCP unter „Weitere“.
+  it("Nicht-Admin: Dashboard, MCP und freigegebene Infrastruktur landen unter Agenten, nicht in Weitere", () => {
+    const got = fillAreas([item("/dashboard"), item("/mcp"), item("/vms"), item("/projects")], false)
+    expect(ids(got)).toEqual(["agenten"])
+    expect(got[0].items.map((i) => i.path)).toEqual(["/projects", "/dashboard", "/mcp", "/vms"])
+  })
+  it("Admin: dieselben Pfade bleiben in Verwaltung", () => {
+    const got = fillAreas([item("/dashboard"), item("/mcp")], true)
+    expect(ids(got)).toEqual(["verwaltung"])
+  })
   it("Admin-Bereich per area-Angabe bleibt für Nicht-Admins zu", () => {
     const got = fillAreas([item("/neuesmodul", { area: "verwaltung" })], false)
     expect(ids(got)).toEqual(["weitere"])

@@ -47,6 +47,19 @@ export const AREAS: Area[] = [
     paths: ["/admin", "/dashboard", "/vms", "/containers", "/federation", "/mcp", "/plugins", "/ai-security"] },
 ]
 
+/**
+ * Wohin ein Pfad aus einem Admin-Bereich für Nicht-Admins wandert (Review-Welle 2, E8/N5):
+ * „Verwaltung“ ist nur für Admins; Einträge daraus, die Nutzer trotzdem sehen dürfen
+ * (MCP lesen, Dashboard, per Freigabe VMs/Container/Föderation), sollen nicht in „Weitere“ landen.
+ */
+export const USER_FALLBACK_AREA: Record<string, string> = {
+  "/dashboard": "agenten",
+  "/mcp": "agenten",
+  "/vms": "agenten",
+  "/containers": "agenten",
+  "/federation": "agenten",
+}
+
 /** Nirgends zeigen. */
 export const HIDDEN_PATHS = ["/example", "/help", "/settings/projects"]
 
