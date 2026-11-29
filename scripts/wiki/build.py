@@ -50,6 +50,22 @@ def source_path(core: Path, mods: Path, src: tuple[str, str]) -> Path:
 IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
 SAFE_IMAGE = re.compile(r"\Abilder/([A-Za-z0-9][A-Za-z0-9._-]*\.(?:webp|png|jpe?g|gif))\Z")
 IMAGE_EXT = (".webp", ".png", ".jpg", ".jpeg", ".gif")
+MAX_IMAGE_BYTES = 300 * 1024                                       # Spec §3.2: Ziel < 150 KB, ab 300 KB Lücke
+
+
+def image_ok(file: Path) -> str:
+    """'' wenn ``file`` ein echtes Bild ist, sonst der Grund. Review #811: keine Symlinks (sonst landet das Ziel
+    ungeprüft im öffentlichen Wiki) und Inhalt passend zur Endung (Magic Bytes), nicht nur der Dateiname."""
+    if file.is_symlink() or not file.is_file():
+        return "kein normales Bild"
+    if file.stat().st_size > MAX_IMAGE_BYTES:
+        return f"zu groß ({file.stat().st_size // 1024} KB, höchstens {MAX_IMAGE_BYTES // 1024} KB)"
+    head = file.read_bytes()[:12]
+    ext = file.suffix.lower()
+    good = {".webp": head[:4] == b"RIFF" and head[8:12] == b"WEBP", ".png": head[:8] == b"\x89PNG\r\n\x1a\n",
+            ".jpg": head[:3] == b"\xff\xd8\xff", ".jpeg": head[:3] == b"\xff\xd8\xff",
+            ".gif": head[:6] in (b"GIF87a", b"GIF89a")}.get(ext, False)
+    return "" if good else "Inhalt ist kein Bild dieses Typs"
 
 
 def image_dirs(core: Path, mods: Path, src: tuple[str, str]) -> tuple[Path, str] | None:
@@ -81,8 +97,12 @@ def rewrite_images(raw: str, dirs: tuple[Path, str] | None, slug: str) -> tuple[
             return alt
         srcdir, dest = dirs
         file = srcdir / ok.group(1)
-        if not file.is_file():
+        if not file.exists() and not file.is_symlink():
             gaps.append(f"{slug}: Bild fehlt ({ref})")
+            return alt
+        why = image_ok(file)
+        if why:
+            gaps.append(f"{slug}: Bild {why} ({ref})")
             return alt
         rel = f"{dest}/{ok.group(1)}"
         used.append((file, rel))

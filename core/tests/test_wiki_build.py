@@ -338,3 +338,54 @@ def test_b2_fehlende_bilddatei_wird_alt_text(repos):
     (wiki / "Buddy.md").write_text((wiki / "Buddy.md").read_text() + "\n![Weg](bilder/weg.png)\n")
     doc = pdf_html.document(wiki, lambda md: f"<p>{md}</p>", "23.11.2026")
     assert "weg.png" not in doc and "Weg" in doc
+
+
+# --- Review #811: nur echte Bilder ins öffentliche Wiki --------------------------------------------------------------
+
+def _bild_repo(repos, name: str, data: bytes | None = None, link_to: Path | None = None):
+    core, mods, wiki = repos
+    d = core / "frontend/src/i18n/help/de/bilder"
+    d.mkdir(parents=True, exist_ok=True)
+    if link_to is not None:
+        (d / name).symlink_to(link_to)
+    else:
+        (d / name).write_bytes(data or b"")
+    art = core / "frontend/src/i18n/help/de/buddy.md"
+    art.write_text(art.read_text() + f"\n![Bild](bilder/{name})\n")
+    return core, mods, wiki
+
+
+WEBP = b"RIFF\x24\x00\x00\x00WEBPVP8 " + b"\x00" * 24
+
+
+def test_symlink_im_bilderordner_wird_nicht_kopiert(repos, tmp_path):
+    geheim = tmp_path / "geheim.txt"
+    geheim.write_text("Server 192.168.1.5")
+    core, mods, wiki = _bild_repo(repos, "link.png", link_to=geheim)
+    written, gaps, problems = build.build(core, mods, wiki)
+    assert not (wiki / "bilder" / "link.png").exists()
+    assert any("link.png" in g for g in gaps)
+
+
+def test_umbenannte_nicht_bilddatei_wird_nicht_kopiert(repos):
+    core, mods, wiki = _bild_repo(repos, "falsch.webp", data=b"kein Bild, nur Text mit 10.0.0.1")
+    _, gaps, _ = build.build(core, mods, wiki)
+    assert not (wiki / "bilder" / "falsch.webp").exists()
+    assert any("falsch.webp" in g for g in gaps)
+
+
+def test_echtes_webp_wird_kopiert_und_zu_grosses_gemeldet(repos):
+    core, mods, wiki = _bild_repo(repos, "ok.webp", data=WEBP)
+    build.build(core, mods, wiki)
+    assert (wiki / "bilder" / "ok.webp").read_bytes() == WEBP
+    core, mods, wiki = _bild_repo(repos, "riesig.webp", data=WEBP + b"\x00" * (301 * 1024))
+    _, gaps, _ = build.build(core, mods, wiki)
+    assert not (wiki / "bilder" / "riesig.webp").exists()
+    assert any("riesig.webp" in g and "groß" in g for g in gaps)
+
+
+def test_pdf_mime_typ_fest_nach_endung(tmp_path):
+    (tmp_path / "bilder").mkdir()
+    (tmp_path / "bilder" / "a.webp").write_bytes(WEBP)
+    md, tags = pdf_html.hide_images("![A](bilder/a.webp)", tmp_path)
+    assert "data:image/webp;base64," in next(iter(tags.values()))
