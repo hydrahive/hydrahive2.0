@@ -67,6 +67,9 @@ des Moduls „Recht“.
   `ask_agent`, liefern dessen Vault-Werkzeuge nichts, auch wenn dein Vault gerade offen ist. Das gilt auch für
   Spezialisten weiter unten in der Kette. Der Agent erfährt dann „Diese Daten gibt es nur für den Besitzer, nicht
   in Aufträgen anderer.“ Aufträge innerhalb deiner eigenen Agenten bleiben wie bisher.
+- Auch ein Admin, der in deine Sitzung schreibt (Nachricht senden, erneut senden, einfügen), löst einen Lauf ohne
+  Vault-Daten aus, selbst bei offenem Vault. Das gilt nur für diesen Lauf: Deine Sitzung bleibt unverändert, und
+  deine eigenen Nachrichten darin bekommen wie gewohnt Daten.
 - Allgemeine Werkzeuge wie Kurse von Kryptowährungen oder E-Mails lesen und senden sind keine Vault-Werkzeuge. Sie
   funktionieren unabhängig vom Vault.
 - Zugangsdaten benutzen Agenten, ohne sie im Klartext zu sehen.

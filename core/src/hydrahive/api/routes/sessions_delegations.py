@@ -74,4 +74,4 @@ async def deliver_now(
     _session(session_id, auth)
     if concurrency.is_running(session_id):
         raise coded(status.HTTP_409_CONFLICT, "session_already_running")
-    return {"started": delegation_delivery.kick(session_id, auto=False)}
+    return {"started": delegation_delivery.kick(session_id, auto=False, trigger_user=auth[0])}

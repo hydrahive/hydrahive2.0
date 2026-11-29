@@ -261,7 +261,7 @@ async def resend_message(
     user_content = await build_user_content(s, text, files or [])
     messages_db.delete_from(session_id, message_id)
     try:
-        return await run_and_stream(session_id, user_content)
+        return await run_and_stream(session_id, user_content, trigger_user=auth[0])
     except SessionAlreadyRunning:
         raise coded(status.HTTP_409_CONFLICT, "session_already_running")
 
@@ -280,7 +280,7 @@ async def post_message(
 
     user_content = await build_user_content(s, text, files or [])
     try:
-        return await run_and_stream(session_id, user_content)
+        return await run_and_stream(session_id, user_content, trigger_user=auth[0])
     except SessionAlreadyRunning:
         raise coded(status.HTTP_409_CONFLICT, "session_already_running")
 
@@ -320,6 +320,7 @@ async def inject_message(
     session_id: str,
     text: Annotated[str, Form(min_length=1)],
     background_tasks: BackgroundTasks,
+    auth: Annotated[tuple[str, str], Depends(require_admin)],
 ) -> dict:
     """Supervisor-Inject: Admin schickt eine Nachricht in eine fremde Session.
 
@@ -338,7 +339,7 @@ async def inject_message(
         logger.info("inject %s: background task starting", session_id)
         try:
             async with session_run_guard(session_id):
-                async for event in runner_run(session_id, user_content):
+                async for event in runner_run(session_id, user_content, trigger_user=auth[0]):
                     if isinstance(event, RunnerError):
                         logger.error("inject %s: runner yielded error: %s", session_id, event)
         except SessionAlreadyRunning:
