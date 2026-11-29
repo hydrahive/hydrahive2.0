@@ -35,6 +35,8 @@ import { BuddyHero } from "./_BuddyHero"
 import { TileIcon } from "@/shared/brand/TileIcon"
 import { useAuthStore } from "@/features/auth/useAuthStore"
 import { buddyMediaWidgets } from "./moduleMediaWidgets"
+import { BuddyNoLlm, SETUP_LINK } from "@/features/setup/BuddyNoLlm"
+import { buddyLoadError } from "./buddyNoLlm"
 
 const MSG_WINDOW = 60
 const MSG_WINDOW_STEP = 100
@@ -45,6 +47,9 @@ export function BuddyPage() {
   const [state, setState] = useState<BuddyState | null>(null)
   const effortLevels = useEffortLevels(state?.model ?? "")
   const [error, setError] = useState<string | null>(null)
+  // 409 llm_not_configured (Erststart E1/E7): Hinweis statt Seitenfehler.
+  const [noLlm, setNoLlm] = useState(false)
+  const isAdmin = useAuthStore((s) => s.role) === "admin"
   const [reasoningEffort, setReasoningEffort] = useState<EffortLevel | null>(null)
   const [localMsgs, setLocalMsgs] = useState<Message[]>([])
   const [visibleCount, setVisibleCount] = useState(MSG_WINDOW)
@@ -65,7 +70,11 @@ export function BuddyPage() {
     initRef.current = true
     buddyApi.state()
       .then((s) => { setState(s); setReasoningEffort((s.reasoning_effort ?? null) as EffortLevel | null) })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Fehler"))
+      .catch((e: unknown) => {
+        const r = buddyLoadError(e)
+        if (r.noLlm) setNoLlm(true)
+        else setError(r.message)
+      })
   }, [])
 
   useEffect(() => {
@@ -83,6 +92,11 @@ export function BuddyPage() {
       setLocalMsgs([])
       // Neue Session übernimmt die Tiefe (Backend) — Anzeige bleibt deshalb stehen.
       setState((s) => (s ? { ...s, session_id: r.session_id } : s))
+    } catch (e) {
+      // Sprachmodell inzwischen entfernt → Hinweis; andere Fehler wie bisher sichtbar.
+      const r = buddyLoadError(e)
+      if (r.noLlm) setNoLlm(true)
+      else setError(r.message)
     } finally {
       setHandoverBusy(false)
     }
@@ -135,6 +149,7 @@ export function BuddyPage() {
     await chat.send(text, files)
   }
 
+  if (noLlm) return <BuddyNoLlm isAdmin={isAdmin} onSetup={() => navigate(SETUP_LINK)} />
   if (error) return <BuddyLoading state="error" text={error} />
   if (!state) return <BuddyLoading state="sleeping" text={t("waking_up")} loading />
 
