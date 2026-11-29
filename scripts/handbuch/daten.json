@@ -1,0 +1,145 @@
+{
+  "_hinweis": "Beispieldaten für das Handbuch (docs/specs/handbuch-screenshots.md §3.1). Nur Märchen und Fantasy – keine echten Personen, Firmen, Orte, Adressen oder Zugangsdaten. Wird von seed.py (über die API) und seed_local.py (auf der Instanz) gelesen.",
+
+  "nutzer": [
+    {"username": "schneewittchen", "rolle": "admin"},
+    {"username": "rumpelstilzchen", "rolle": "user"}
+  ],
+
+  "projekte": [
+    {
+      "name": "Lebkuchenhaus renovieren",
+      "beschreibung": "Das Knusperhäuschen am Waldrand bekommt ein neues Dach aus Lebkuchen und frischen Zuckerguss.",
+      "mitglieder": [
+        {"username": "schneewittchen", "role": "admin"},
+        {"username": "rumpelstilzchen", "role": "write"}
+      ]
+    },
+    {
+      "name": "Zauberbohnen-Ernte",
+      "beschreibung": "Die Bohnenranke ist bis in die Wolken gewachsen. Wer erntet wann, und womit?",
+      "mitglieder": [
+        {"username": "schneewittchen", "role": "admin"},
+        {"username": "rumpelstilzchen", "role": "write"}
+      ]
+    }
+  ],
+
+  "agenten": [
+    {"besitzer": "schneewittchen", "name": "Spiegelfrage", "typ": "specialist",
+     "beschreibung": "Antwortet wie der Zauberspiegel an der Wand: ehrlich und in Reimen, wenn man nett fragt."},
+    {"besitzer": "schneewittchen", "name": "Zwergen-Planer", "typ": "specialist",
+     "beschreibung": "Verteilt die Arbeit auf die sieben Zwerge und achtet auf die Dämmerung."},
+    {"besitzer": "rumpelstilzchen", "name": "Strohspinner", "typ": "specialist",
+     "beschreibung": "Spinnt aus Stroh Gold, wenn die Nacht lang genug ist."}
+  ],
+
+  "butler": [
+    {
+      "besitzer": "schneewittchen",
+      "flow_id": "turmwache",
+      "name": "Turmwache",
+      "enabled": false,
+      "nodes": [
+        {"id": "t1", "type": "trigger", "subtype": "message_received", "position": {"x": 40, "y": 80},
+         "params": {"channel": "all"}, "label": "Nachricht aus dem Wald"},
+        {"id": "a1", "type": "action", "subtype": "reply_fixed", "position": {"x": 340, "y": 80},
+         "params": {"text": "Die Turmwache ist gerade beim Spinnrad. Der Spiegel meldet sich, sobald er wieder wach ist."},
+         "label": "Feste Antwort"}
+      ],
+      "edges": [
+        {"id": "e1", "source": "t1", "target": "a1", "source_handle": "output"}
+      ]
+    }
+  ],
+
+  "credentials": [
+    {
+      "besitzer": "schneewittchen",
+      "name": "zauberspiegel-zugang",
+      "typ": "bearer",
+      "wert": "PLATZHALTER-kein-echter-schluessel",
+      "url_muster": "https://zauberspiegel.example/*",
+      "beschreibung": "Beispiel-Zugang zum Zauberspiegel (Platzhalter, funktioniert nirgends)."
+    }
+  ],
+
+  "chats": [
+    {"besitzer": "schneewittchen", "agent": "Spiegelfrage", "titel": "Wer ist die Schönste im Land?", "projekt": null,
+     "start": "2026-11-20T09:00:00.000+00:00",
+     "nachrichten": [
+       {"von": "nutzer", "text": "Spieglein, Spieglein an der Wand – wer ist die Schönste im ganzen Land?"},
+       {"von": "assistent", "text": "Frau Königin, Ihr seid die Schönste hier. Doch Schneewittchen hinter den sieben Bergen ist noch tausendmal schöner als Ihr."},
+       {"von": "nutzer", "text": "Und wo finde ich Schneewittchen?"},
+       {"von": "assistent", "text": "Bei den sieben Zwergen im Wald, in einem kleinen Haus mit sieben Betten. Sie ist gerade beim Aufräumen."},
+       {"von": "nutzer", "text": "Danke. Und wo steht eigentlich das Spinnrad?"},
+       {"von": "assistent", "text": "Das Spinnrad steht im Turmzimmer. Nimm dich vor der Spindel in Acht – sie sticht."}
+     ]},
+    {"besitzer": "schneewittchen", "agent": "Zwergen-Planer", "titel": "Dach flicken vor dem Regen", "projekt": "Lebkuchenhaus renovieren",
+     "start": "2026-11-21T14:30:00.000+00:00",
+     "nachrichten": [
+       {"von": "nutzer", "text": "Das Dach vom Lebkuchenhaus ist an drei Stellen angeknabbert. Wie gehen wir vor?"},
+       {"von": "assistent", "text": "Ich schlage drei Schritte vor: 1. Schadstellen mit Zuckerguss abdichten, 2. neue Lebkuchenplatten zuschneiden, 3. alles mit Puderzucker versiegeln. Zwei Zwerge reichen dafür."},
+       {"von": "nutzer", "text": "Wann kommt der Regen?"},
+       {"von": "assistent", "text": "Die Wolken ziehen morgen Abend auf. Wenn die Zwerge beim ersten Licht anfangen, ist das Dach bis zum Mittag dicht."},
+       {"von": "nutzer", "text": "Gut, dann sag ihnen Bescheid."},
+       {"von": "assistent", "text": "Erledigt: Brummbart und Haha übernehmen das Dach, Chef bringt den Zuckerguss."}
+     ]},
+    {"besitzer": "rumpelstilzchen", "agent": "Strohspinner", "titel": "Bohnenernte planen", "projekt": "Zauberbohnen-Ernte",
+     "start": "2026-11-22T08:15:00.000+00:00",
+     "nachrichten": [
+       {"von": "nutzer", "text": "Die Bohnenranke reicht jetzt bis in die Wolken. Wie ernten wir die oberen Schoten?"},
+       {"von": "assistent", "text": "Mit einer langen Leiter und einem Korb am Seil. Die obersten Schoten sind am reifsten, aber auch am glattesten – bitte festbinden."},
+       {"von": "nutzer", "text": "Wann gießen wir wieder?"},
+       {"von": "assistent", "text": "Zauberbohnen werden bei Vollmond gegossen, sonst wachsen sie seitwärts. Der nächste Vollmond ist übermorgen."},
+       {"von": "nutzer", "text": "Dann ernten wir vorher und gießen danach."},
+       {"von": "assistent", "text": "Einverstanden. Ich schreibe es in den Erntekalender: erst ernten, dann gießen."}
+     ]},
+    {"besitzer": "rumpelstilzchen", "agent": "Strohspinner", "titel": "Stroh zu Gold – Lieferung bis Morgengrauen", "projekt": null,
+     "start": "2026-11-23T21:00:00.000+00:00",
+     "nachrichten": [
+       {"von": "nutzer", "text": "Die Königin will bis zum Morgengrauen drei Spulen Gold. Schaffen wir das?"},
+       {"von": "assistent", "text": "Aus einem Bund Stroh werden drei Spulen Gold, wenn das Spinnrad nicht stockt. Wir haben zwei Bund da, das reicht."},
+       {"von": "nutzer", "text": "Und wenn sie meinen Namen errät?"},
+       {"von": "assistent", "text": "Dann ist der Handel vorbei. Mein Rat: Tanze ums Feuer und lass sie dreimal raten."},
+       {"von": "nutzer", "text": "Gut, so machen wir es."},
+       {"von": "assistent", "text": "Die Spulen sind fertig, das Gold glänzt. Sie können morgen früh abgeholt werden."}
+     ]}
+  ],
+
+  "gedaechtnis": [
+    {"besitzer": "schneewittchen", "agent": "Spiegelfrage", "key": "turmzimmer.spinnrad",
+     "inhalt": "Das Spinnrad steht im Turmzimmer.", "projekt": null},
+    {"besitzer": "schneewittchen", "agent": "Spiegelfrage", "key": "spiegel.regeln",
+     "inhalt": "Der Zauberspiegel antwortet nur mit der Wahrheit – und nur auf Fragen, die höflich gestellt werden.", "projekt": null},
+    {"besitzer": "schneewittchen", "agent": "Spiegelfrage", "key": "zwerge.arbeitszeiten",
+     "inhalt": "Die sieben Zwerge arbeiten von der Dämmerung bis zum ersten Stern.", "projekt": null},
+    {"besitzer": "schneewittchen", "agent": "Zwergen-Planer", "key": "lebkuchenhaus.dach",
+     "inhalt": "Das Dach des Lebkuchenhauses braucht neuen Zuckerguss, bevor der Regen kommt.", "projekt": "Lebkuchenhaus renovieren"},
+    {"besitzer": "schneewittchen", "agent": "Zwergen-Planer", "key": "lebkuchenhaus.fenster",
+     "inhalt": "Die Fenster bestehen aus Zuckerglas und dürfen nicht in der Sonne liegen.", "projekt": "Lebkuchenhaus renovieren"},
+    {"besitzer": "rumpelstilzchen", "agent": "Strohspinner", "key": "stroh.gold",
+     "inhalt": "Aus einem Bund Stroh werden drei Spulen Gold – bis zum Morgengrauen.", "projekt": null},
+    {"besitzer": "rumpelstilzchen", "agent": "Strohspinner", "key": "name.geheim",
+     "inhalt": "Mein Name bleibt geheim, bis die Königin dreimal geraten hat.", "projekt": null},
+    {"besitzer": "rumpelstilzchen", "agent": "Strohspinner", "key": "bohnen.giessen",
+     "inhalt": "Zauberbohnen werden bei Vollmond gegossen, sonst wachsen sie seitwärts.", "projekt": "Zauberbohnen-Ernte"},
+    {"besitzer": "rumpelstilzchen", "agent": "Strohspinner", "key": "bohnen.ernte",
+     "inhalt": "Die Bohnenranke reicht bis in die Wolken; geerntet wird mit einer langen Leiter und einem Korb am Seil.", "projekt": "Zauberbohnen-Ernte"}
+  ],
+
+  "kristalle": [
+    {"besitzer": "schneewittchen", "chat": "Wer ist die Schönste im Land?",
+     "narrative": "Die Königin fragte den Zauberspiegel nach der Schönsten im Land und erfuhr, dass Schneewittchen bei den sieben Zwergen lebt. Zum Schluss ging es um das Spinnrad im Turmzimmer.",
+     "ergebnisse": ["Schneewittchen lebt bei den sieben Zwergen im Wald.", "Das Spinnrad steht im Turmzimmer."],
+     "lehren": ["Der Spiegel sagt immer die Wahrheit."]},
+    {"besitzer": "schneewittchen", "chat": "Dach flicken vor dem Regen",
+     "narrative": "Das Dach des Lebkuchenhauses wurde an drei Stellen angeknabbert. Die Zwerge dichten es mit Zuckerguss ab, bevor der Regen am nächsten Abend kommt.",
+     "ergebnisse": ["Brummbart und Haha flicken das Dach beim ersten Licht.", "Chef bringt den Zuckerguss."],
+     "lehren": ["Vor dem Regen zuerst abdichten, dann versiegeln."]},
+    {"besitzer": "rumpelstilzchen", "chat": "Bohnenernte planen",
+     "narrative": "Die Zauberbohnen sind bis in die Wolken gewachsen. Geerntet wird mit Leiter und Korb am Seil, gegossen erst nach dem Vollmond.",
+     "ergebnisse": ["Erst ernten, dann gießen.", "Die obersten Schoten werden festgebunden."],
+     "lehren": ["Zauberbohnen nur bei Vollmond gießen."]}
+  ]
+}
