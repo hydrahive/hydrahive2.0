@@ -21,39 +21,96 @@ from hydrahive.modules.migrations import apply_module_migrations
 
 logger = logging.getLogger(__name__)
 
-# Module, die von Core-UI/Features direkt erwartet werden. Sie bleiben normale
-# Runtime-Module unter settings.modules_dir, werden aber aus dem gebündelten Repo-
-# Verzeichnis repariert, falls eine Installation fehlt oder offensichtlich kaputt
-# ist (z.B. leeres /var/lib/hydrahive2/modules/tasks ohne manifest.json).
+# Pflichtmodule, die Core-UI/Features direkt erwarten (sonst 404 im Cockpit).
+# Sie bleiben normale Runtime-Module unter settings.modules_dir. Fehlt eines oder
+# ist es offensichtlich kaputt (Verzeichnis ohne manifest.json), wird es aus dem
+# Modul-Hub repariert. Quelle ist seit Review-Welle 1 (Etappe D) der Hub-Cache
+# (settings.module_hub_cache, ein Klon von hydrahive2-modules), den Install und
+# Update füllen (`python -m hydrahive.modules.hub_prefetch`). Die frühere Kopie
+# 1.0.0 im Kern-Repo (modules/tasks) gibt es nicht mehr.
 REQUIRED_BUNDLED_MODULES = ("tasks",)
+
+# Kurzer Timeout für den einmaligen Hub-Abruf beim Start: ohne Netz soll der
+# Dienst nicht hängen, sondern mit Warnung weiterstarten.
+_START_FETCH_TIMEOUT = 20
+
+
+def _hub_source(module_id: str) -> Path | None:
+    """Modulquelle im Hub-Cache (nur primärer Hub) oder None, wenn nicht vorhanden."""
+    from hydrahive.settings import settings
+
+    src = settings.module_hub_cache / module_id
+    return src if (src / "manifest.json").is_file() else None
+
+
+def _fetch_hub_once() -> None:
+    """Hub-Cache einmal holen (best effort, kurzer Timeout, Fehler nur loggen)."""
+    import subprocess
+
+    from hydrahive.modules import hub_client
+    from hydrahive.settings import settings
+
+    old_timeout = hub_client._GIT_TIMEOUT
+    hub_client._GIT_TIMEOUT = min(old_timeout, _START_FETCH_TIMEOUT)
+    try:
+        hub_client._refresh_one(settings.module_hub_cache, settings.module_hub_git_url)
+    except (hub_client.HubError, subprocess.TimeoutExpired, OSError) as exc:
+        logger.warning("Modul-Hub nicht erreichbar, Pflichtmodule nicht reparierbar: %s", exc)
+    finally:
+        hub_client._GIT_TIMEOUT = old_timeout
+
+
+def _manifest_version(module_dir: Path) -> str:
+    try:
+        return ModuleManifest.load(module_dir / "manifest.json").version
+    except (ManifestError, OSError):
+        return "?"
 
 
 def ensure_required_bundled_modules() -> None:
-    """Stellt sicher, dass Core-erwartete gebündelte Module installierbar sind.
+    """Stellt sicher, dass die Pflichtmodule installiert sind.
 
     Normale installierte Module werden nicht überschrieben. Repariert wird nur,
     wenn das Ziel fehlt oder kein manifest.json enthält. Damit werden User-Daten
     in Modul-DB-Tabellen nicht angefasst und bewusst installierte Modulstände
     bleiben erhalten, während ein kaputtes/leeres Modulverzeichnis keinen 404 für
     Core-Cockpit-Funktionen verursacht.
+
+    Quelle (in dieser Reihenfolge):
+      1. Hub-Cache (settings.module_hub_cache) – von Install/Update gefüllt,
+         funktioniert ohne Netz.
+      2. Ist der Cache leer: einmal den Hub holen (kurzer Timeout).
+      3. Sonst Warnung; der Dienst startet trotzdem.
     """
     from hydrahive.settings import settings  # lazy: Settings-Pfade erst zur Laufzeit binden
 
-    bundled_base = settings.base_dir / "modules"
     settings.modules_dir.mkdir(parents=True, exist_ok=True)
+    fetched = False
     for module_id in REQUIRED_BUNDLED_MODULES:
-        src = bundled_base / module_id
         dst = settings.modules_dir / module_id
-        if not (src / "manifest.json").is_file():
-            logger.warning("Gebündeltes Pflichtmodul '%s' fehlt unter %s", module_id, src)
-            continue
         if (dst / "manifest.json").is_file():
+            continue
+        src = _hub_source(module_id)
+        if src is None and not fetched:
+            fetched = True
+            logger.info("Pflichtmodul '%s' fehlt, Hub-Cache leer: hole Modul-Hub einmal", module_id)
+            _fetch_hub_once()
+            src = _hub_source(module_id)
+        if src is None:
+            logger.warning(
+                "Pflichtmodul '%s' fehlt und ist im Hub-Cache %s nicht vorhanden: nicht repariert. "
+                "Abhilfe: Update ausführen oder unter Einstellungen → Module installieren.",
+                module_id, settings.module_hub_cache,
+            )
             continue
         if dst.exists():
             shutil.rmtree(dst)
             logger.warning("Kaputtes Pflichtmodul '%s' ohne manifest.json entfernt: %s", module_id, dst)
-        shutil.copytree(src, dst, symlinks=False)
-        logger.info("Pflichtmodul '%s' aus Bundle installiert: %s", module_id, dst)
+        shutil.copytree(src, dst, symlinks=False, ignore=shutil.ignore_patterns(".git"))
+        logger.warning(
+            "Pflichtmodul '%s' Version %s aus dem Modul-Hub repariert: %s → %s",
+            module_id, _manifest_version(dst), src, dst,
+        )
 
 
 def _import_backend(module_dir: Path, mid: str) -> types.ModuleType:

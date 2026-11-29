@@ -37,7 +37,10 @@ BACKEND_PID=$!
 # (der Installer macht das bei install; im Dev-Checkout müssen wir es manuell tun)
 echo "==> Modul-Frontends synchronisieren"
 mkdir -p "$SCRIPT_DIR/frontend/src/modules"
+# Seit Review-Welle 1 (Etappe D) liegen keine Module mehr im Kern-Repo; die Schleife
+# greift nur, wenn lokal ein modules/-Ordner (z. B. Symlinks auf hydrahive2-modules) existiert.
 for mod_dir in "$SCRIPT_DIR/modules"/*/; do
+  [ -d "$mod_dir" ] || continue
   mod_id="$(basename "$mod_dir")"
   fe_src="$mod_dir/frontend"
   fe_dst="$SCRIPT_DIR/frontend/src/modules/$mod_id"

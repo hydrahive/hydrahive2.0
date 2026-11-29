@@ -384,7 +384,7 @@ Git operations execute against repository mappings inside the project workspace.
 
 The code graph runs the local `graphify` binary over selected project directories. Query tools expose natural-language query, explanation, shortest paths and reverse impact traversal. Graph results are only current after a successful build/refresh.
 
-**Sources:** `core/src/hydrahive/projects/`, `api/routes/projects*.py`, `code_graph*.py`, `tools/code_graph_tools.py`, `modules/tasks/`.
+**Sources:** `core/src/hydrahive/projects/`, `api/routes/projects*.py`, `code_graph*.py`, `tools/code_graph_tools.py`, Modul `tasks` (hydrahive2-modules).
 
 ---
 
