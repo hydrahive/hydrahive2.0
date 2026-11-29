@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router-dom"
 import { isAdminOverlayId, type AdminOverlayId } from "./adminOverlayRegistry"
-import { nextOverlayParams } from "./overlayParams"
+import { nextOverlayParams } from "@/features/overlays/overlayParams"
 
 export function useAdminOverlayNavigation() {
   const [searchParams, setSearchParams] = useSearchParams()

@@ -1,13 +1,24 @@
-import type { AdminOverlayId } from "./adminOverlayRegistry"
+import type { OverlayId } from "./registry"
 
 /** URL-Teile, die zu genau einem Fenster gehören und beim Wechsel/Schließen wegmüssen. */
-const OVERLAY_SCOPED = ["container", "tab"]
+export const OVERLAY_SCOPED = ["container", "tab"] as const
 
-/** Neue Such-Parameter für einen Fensterwechsel; fremde Parameter bleiben, die Eingabe bleibt unverändert. */
-export function nextOverlayParams(current: URLSearchParams, overlay: AdminOverlayId | null): URLSearchParams {
+/**
+ * Neue Such-Parameter für einen Fensterwechsel; fremde Parameter bleiben, die Eingabe bleibt unverändert.
+ * `extra` setzt fensterbezogene Werte des neuen Fensters (z. B. `tab`, `container`).
+ */
+export function nextOverlayParams(
+  current: URLSearchParams,
+  overlay: OverlayId | null,
+  extra: Record<string, string | null | undefined> = {},
+): URLSearchParams {
   const next = new URLSearchParams(current)
   OVERLAY_SCOPED.forEach((key) => next.delete(key))
-  if (overlay) next.set("section", overlay)
-  else next.delete("section")
+  if (overlay) {
+    next.set("section", overlay)
+    for (const [k, v] of Object.entries(extra)) if (v) next.set(k, v)
+  } else {
+    next.delete("section")
+  }
   return next
 }
