@@ -13,6 +13,7 @@ vi.mock("./useAreas", async () => {
   const items = () => ["/storyteller", "/notizbuch", "/studio", "/projects", "/office", ...extra].map((p) => ({ path: p, icon: I, labelKey: p.slice(1), group: "working" }))
   return { useAreas: () => ({ areas: fillAreas(items(), true), label: (i: { labelKey: string }) => i.labelKey }) }
 })
+vi.mock("@/features/setup/useSetupAutoOpen", () => ({ useSetupAutoOpen: () => {} }))
 vi.mock("./useAreaPrefs", () => ({ useAreaPrefs: () => ({ last: {}, setActive: () => {} }) }))
 import { StartDeskPage } from "./StartDeskPage"
 

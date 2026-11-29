@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 import { AdminOverlay } from "@/features/cockpit/admin/AdminOverlay"
 import type { LlmConfig, LlmProvider } from "@/features/llm/api"
 import { ADMIN_OVERLAY_THEME } from "@/shared/brand/boxThemes"
-import { applyModel, loadRecommendation, runTest, saveProvider, SETUP_DEPS, type SetupDeps } from "./setupFlow"
+import { applyModel, finishSetup, loadRecommendation, runTest, saveProvider, SETUP_DEPS, type SetupDeps } from "./setupFlow"
 import { errorMessage } from "./setupLogic"
 import { useSetupStore } from "./setupStore"
 import { SETUP_NS } from "./setupTexts"
@@ -75,10 +75,7 @@ export function SetupOverlay({ onClose, deps = SETUP_DEPS }: { onClose: () => vo
     },
     onRetryTest: () => { void startTest(state.model.trim()) },
     onBack: () => dispatch({ type: "back" }),
-    onFinish: async () => {
-      await reloadStatus()
-      onClose()
-    },
+    onFinish: () => { void finishSetup(reloadStatus, onClose) },
   }
 
   return (

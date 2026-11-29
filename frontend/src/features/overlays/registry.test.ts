@@ -9,11 +9,11 @@ const admin: MyAccess = { admin: true, capabilities: {}, declared: [], groups: [
 const allowedFor = (a: MyAccess | null) => OVERLAY_IDS.filter((id) => overlayAllowed(OVERLAYS[id], a)).sort()
 
 describe("Fenster-Register", () => {
-  it("kennt die 19 Admin-Fenster aus Welle 2 plus research-apis (Welle 3, W3c)", () => {
-    expect(OVERLAY_IDS).toHaveLength(20)
+  it("kennt die 19 Admin-Fenster aus Welle 2 plus research-apis (Welle 3, W3c) und setup (Erststart, E6)", () => {
+    expect(OVERLAY_IDS).toHaveLength(21)
     for (const id of ["users", "modules", "plugins", "credentials", "mcp", "llm", "extensions", "system",
       "system-settings", "containers", "vms", "nodes", "jobs", "scheduled-tasks", "access", "archive",
-      "federation", "zahnfee", "agent-rights", "research-apis"]) expect(isOverlayId(id), id).toBe(true)
+      "federation", "zahnfee", "agent-rights", "research-apis", "setup"]) expect(isOverlayId(id), id).toBe(true)
     expect(isOverlayId("archiv")).toBe(false)
     expect(isOverlayId("toString")).toBe(false)
     expect(isOverlayId(null)).toBe(false)
@@ -24,7 +24,7 @@ describe("Fenster-Register", () => {
     expect(access).toEqual({
       users: "admin", modules: "admin", plugins: "admin", extensions: "admin", "system-settings": "admin",
       nodes: "admin", jobs: "admin", "scheduled-tasks": "admin", access: "admin", archive: "admin",
-      "agent-rights": "admin", llm: "admin", zahnfee: "admin", "research-apis": "admin",
+      "agent-rights": "admin", llm: "admin", zahnfee: "admin", "research-apis": "admin", setup: "admin",
       vms: { capability: "core.vms" }, containers: { capability: "core.containers" },
       federation: { capability: "core.federation" },
       system: "everyone", mcp: "everyone", credentials: "everyone",
@@ -33,7 +33,7 @@ describe("Fenster-Register", () => {
 })
 
 describe("overlayAllowed – Matrix", () => {
-  it("Admin darf alle 20", () => {
+  it("Admin darf alle 21", () => {
     expect(allowedFor(admin)).toEqual([...OVERLAY_IDS].sort())
   })
 
@@ -52,7 +52,7 @@ describe("overlayAllowed – Matrix", () => {
 
   it("admin-Fenster bleiben für Nutzer zu, auch mit allen Freigaben", () => {
     const a = user({ "core.vms": "manage", "core.containers": "manage", "core.federation": "manage" })
-    for (const id of ["users", "llm", "zahnfee", "plugins", "research-apis"] as OverlayId[]) expect(overlayAllowed(OVERLAYS[id], a), id).toBe(false)
+    for (const id of ["users", "llm", "zahnfee", "plugins", "research-apis", "setup"] as OverlayId[]) expect(overlayAllowed(OVERLAYS[id], a), id).toBe(false)
   })
 
   it("ohne geladene Freigaben (null) nichts", () => {

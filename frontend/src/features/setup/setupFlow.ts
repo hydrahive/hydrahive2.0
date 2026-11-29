@@ -51,3 +51,9 @@ export async function runTest(deps: SetupDeps, model: string, fallback: string):
     return { ok: false, message: errorMessage(e, fallback) }
   }
 }
+
+/** Abschluss nach erfolgreichem Test: erst den Status neu laden (Hinweis/Auto-Öffnen verschwinden), dann schließen. */
+export async function finishSetup(reloadStatus: () => Promise<void>, close: () => void): Promise<void> {
+  await reloadStatus()
+  close()
+}
