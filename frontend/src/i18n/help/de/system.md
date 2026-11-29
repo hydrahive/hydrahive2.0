@@ -4,6 +4,9 @@
 
 Der System-Tab ist deine **Diagnose-Zentrale**. Hier siehst du auf einen Blick ob alles läuft, wie viele Ressourcen genutzt werden, und wo Daten liegen. Refresht alle 10 Sekunden automatisch.
 
+<!-- shot: /system | warte 1500 | name=system-ueberblick -->
+![Der System-Status mit Health-Checks, Kennzahlen und Pfaden](bilder/system-ueberblick.webp)
+
 ## Was kann ich hier tun?
 
 - **Health-Status** prüfen — DB, LLM, Workspaces, Disk
