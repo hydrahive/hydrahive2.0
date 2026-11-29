@@ -1,9 +1,6 @@
-import { type CSSProperties, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router-dom"
-import { Loader2, Play, Settings as SettingsIcon } from "lucide-react"
-import { rgbFor } from "@/shared/colors"
-import { HelpButton } from "@/i18n/HelpButton"
+import { Loader2, Play } from "lucide-react"
 import { zahnfeeApi, type Briefing } from "./api"
 
 function Section({ title, content, accent }: { title: string; content: string; accent: string }) {
@@ -38,10 +35,10 @@ function BriefingPreview({ briefing }: { briefing: Briefing }) {
 }
 
 /**
- * Zahnfee — AUSWERTUNG (das tägliche Briefing). Die Einstellungen wurden in den
- * zentralen Settings-Hub ausgelagert (Trennung Auswertung/Einstellung).
+ * Zahnfee – Auswertung (das tägliche Briefing, „Jetzt laufen lassen“). Früher die Seite /zahnfee,
+ * seit Welle 2 (E4) der Reiter „Auswertung“ im Zahnfee-Fenster.
  */
-export function ZahnfeePage() {
+export function ZahnfeeBriefing() {
   const { t } = useTranslation("zahnfee")
   const [briefing, setBriefing] = useState<Briefing | null>(null)
   const [running, setRunning] = useState(false)
@@ -65,45 +62,29 @@ export function ZahnfeePage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 flex flex-col gap-8">
-      <div className="flex items-center gap-3">
-        <span className="text-4xl">🦷</span>
-        <div className="flex-1">
-          <h1 className="text-xl font-bold text-zinc-100">Zahnfee</h1>
-          <p className="text-sm text-zinc-500">{t("subtitle")}</p>
-        </div>
-        <HelpButton topic="zahnfee" />
-        <Link
-          to="/admin?section=zahnfee"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs transition-colors"
-          title={t("config.title")}
+    <div className="flex flex-col gap-4" data-zahnfee-briefing="1">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold text-zinc-300">{t("briefing.title")}</h3>
+        <button
+          type="button"
+          onClick={runNow}
+          disabled={running}
+          data-zahnfee-run="1"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white text-xs font-medium transition-colors"
         >
-          <SettingsIcon size={13} /> {t("config.title")}
-        </Link>
+          {running ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
+          {running ? t("briefing.running") : t("briefing.run_now")}
+        </button>
       </div>
-
-      <div className="box overflow-hidden p-6" style={{ "--c": rgbFor("/profile") } as CSSProperties}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-zinc-300">{t("briefing.title")}</h2>
-          <button
-            onClick={runNow}
-            disabled={running}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white text-xs font-medium transition-colors"
-          >
-            {running ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
-            {running ? t("briefing.running") : t("briefing.run_now")}
-          </button>
+      {loading ? (
+        <div className="flex items-center justify-center py-10">
+          <Loader2 size={18} className="animate-spin text-zinc-500" />
         </div>
-        {loading ? (
-          <div className="flex items-center justify-center py-10">
-            <Loader2 size={18} className="animate-spin text-zinc-500" />
-          </div>
-        ) : briefing ? (
-          <BriefingPreview briefing={briefing} />
-        ) : (
-          <p className="text-sm text-zinc-500 italic">{t("briefing.empty")}</p>
-        )}
-      </div>
+      ) : briefing ? (
+        <BriefingPreview briefing={briefing} />
+      ) : (
+        <p className="text-sm text-zinc-500 italic">{t("briefing.empty")}</p>
+      )}
     </div>
   )
 }

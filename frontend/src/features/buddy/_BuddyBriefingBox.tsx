@@ -35,7 +35,7 @@ export function BuddyBriefingBox({ isAdmin }: { isAdmin: boolean }) {
       ) : !briefing ? (
         <p className="text-xs leading-4 text-[#9aa7bc]">
           {t("left_panel.no_briefing")}
-          {isAdmin ? <> <Link to="/zahnfee" className="text-[#69d7ff] hover:underline">{t("left_panel.setup")}</Link></> : null}
+          {isAdmin ? <> <Link to="/zahnfee?tab=einstellungen" className="text-[#69d7ff] hover:underline">{t("left_panel.setup")}</Link></> : null}
         </p>
       ) : briefing.error ? (
         <p className="text-xs text-rose-300">{briefing.error}</p>

@@ -39,7 +39,6 @@ const BuddySettingsPage = lazyPage(() => import("@/features/buddy/BuddySettingsP
 const DataminingPage = lazyPage(() => import("@/features/datamining/DataminingPage"), "DataminingPage")
 const MemoryPage = lazyPage(() => import("@/features/memory/MemoryPage"), "MemoryPage")
 const HelpPage = lazyPage(() => import("@/features/help/HelpPage"), "HelpPage")
-const ZahnfeePage = lazyPage(() => import("@/features/zahnfee/ZahnfeePage"), "ZahnfeePage")
 const StreamingPage = lazyPage(() => import("@/features/streaming/StreamingPage"), "StreamingPage")
 const ProjectCockpitPage = lazyPage(() => import("@/features/cockpit/ProjectCockpitPage"), "ProjectCockpitPage")
 const MediaCockpitPage = lazyPage(() => import("@/features/cockpit/MediaCockpitPage"), "MediaCockpitPage")
@@ -115,7 +114,7 @@ export default function App() {
           <Route path="modules" element={<OverlayEntry id="modules" />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="help" element={<HelpPage />} />
-          <Route path="zahnfee" element={<AdminGuard><ZahnfeePage /></AdminGuard>} />
+          <Route path="zahnfee" element={<OverlayEntry id="zahnfee" tab="auswertung" />} />
           {appModuleRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}

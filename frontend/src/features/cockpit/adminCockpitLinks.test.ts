@@ -40,4 +40,10 @@ describe("Admin-Cockpit-Einstiege", () => {
   it("jeder Einstieg hat einen kurzen Namen", () => {
     for (const l of alle) expect(l.title.length, l.path).toBeGreaterThan(1)
   })
+
+  it("Zahnfee-Kachel öffnet den Reiter Einstellungen (Welle 2, E4)", () => {
+    const z = alle.find((l) => l.path === "/zahnfee-config")
+    expect(z?.tab).toBe("einstellungen")
+    expect(overlayForPath(z!.path, z!.id)).toBe("zahnfee")
+  })
 })

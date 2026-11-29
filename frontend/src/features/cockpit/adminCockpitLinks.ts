@@ -12,6 +12,8 @@ export interface AdminLink {
   icon: LucideIcon
   /** Kurzer Zusatz unter dem Namen (nur Verwaltung). */
   desc?: string
+  /** Reiter, mit dem das Fenster öffnet (`?tab=`). */
+  tab?: string
 }
 
 export const ADMIN_AREAS: AdminLink[] = [
@@ -35,7 +37,7 @@ export const OPS_LINKS: AdminLink[] = [
   { title: "Compute-Jobs", path: "/jobs", icon: ListChecks },
   { title: "Automationen", path: "/scheduled-tasks", icon: RefreshCw },
   { title: "Föderation", path: "/federation", icon: Globe },
-  { title: "Zahnfee", path: "/zahnfee-config", icon: MoonStar },
+  { title: "Zahnfee", path: "/zahnfee-config", icon: MoonStar, tab: "einstellungen" },
   { title: "Agenten-Rechte", path: "/agent-rights", icon: ShieldHalf },
   { title: "Globale Einstellungen", path: "/system/settings", icon: CircuitBoard },
 ]

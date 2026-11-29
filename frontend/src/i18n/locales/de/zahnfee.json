@@ -33,5 +33,10 @@
     "saving": "Speichert…",
     "saved": "Gespeichert ✓",
     "model_from_template": "Kommt aus dem Agenten-Template „Zahnfee“ (LLM-Seite → Agenten-Templates)."
-  }
+  },
+  "tabs": {
+    "auswertung": "Auswertung",
+    "einstellungen": "Einstellungen"
+  },
+  "overlay_title": "Zahnfee"
 }

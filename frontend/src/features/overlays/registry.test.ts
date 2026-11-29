@@ -65,7 +65,7 @@ describe("overlayForPath", () => {
     expect(overlayForPath("/vms")).toBe("vms")
     expect(overlayForPath("/system/settings")).toBe("system-settings")
     expect(overlayForPath("/zahnfee-config")).toBe("zahnfee")
-    expect(overlayForPath("/zahnfee")).toBeNull()          // Auswertung bleibt bis W2b eigene Seite
+    expect(overlayForPath("/zahnfee")).toBe("zahnfee")     // seit W2b: Auswertung ist Reiter im Fenster
     expect(overlayForPath("/irgendwas", "archive")).toBe("archive")
     expect(overlayForPath("/skills")).toBeNull()
   })
