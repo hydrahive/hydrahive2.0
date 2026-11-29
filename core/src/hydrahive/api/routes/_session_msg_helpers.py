@@ -146,6 +146,7 @@ def sse_run_response_raw(frames) -> StreamingResponse:
 def start_run_task(
     session_id: str, user_content, *, extra_system: str | None = None,
     origin: RunOrigin = CHAT, user_metadata: dict | None = None, trigger_user: str | None = None,
+    run_channel: str | None = None,
 ) -> "asyncio.Task":
     """Startet einen Agent-Run als ENTKOPPELTEN Server-Task.
 
@@ -186,6 +187,8 @@ def start_run_task(
                     kwargs["user_metadata"] = user_metadata
                 if trigger_user is not None:
                     kwargs["trigger_user"] = trigger_user     # Regel 4b: fremder Auslöser → Lauf ohne Vault-Daten
+                if run_channel is not None:
+                    kwargs["run_channel"] = run_channel       # Zustell-Lauf erbt die Markierung der Aufträge
                 gen = runner_run(session_id, user_content, **kwargs)
                 async for ev in gen:
                     # Volles Event in den Bus (flüssiges Token-Streaming für ALLE

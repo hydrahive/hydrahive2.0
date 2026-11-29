@@ -18,6 +18,7 @@ TASK_MAX_CHARS = 500
 def create(
     *, session_id: str, agent_id: str, user_id: str, target_agent_id: str,
     target_name: str, task: str, state_id: str, depth: int, timeout_seconds: int,
+    run_channel: str | None = None,
 ) -> dict:
     row_id = uuid7()
     now = datetime.now(timezone.utc)
@@ -26,11 +27,11 @@ def create(
         conn.execute(
             """INSERT INTO agent_delegations
                (id, session_id, agent_id, user_id, target_agent_id, target_name,
-                task, state_id, depth, status, created_at, deadline_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, ?)""",
+                task, state_id, depth, status, created_at, deadline_at, run_channel)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?)""",
             (row_id, session_id, agent_id, user_id, target_agent_id, target_name,
              task[:TASK_MAX_CHARS], state_id, depth,
-             now.isoformat(timespec="milliseconds"), deadline),
+             now.isoformat(timespec="milliseconds"), deadline, (run_channel or None)),
         )
     return get(row_id)  # type: ignore[return-value]
 

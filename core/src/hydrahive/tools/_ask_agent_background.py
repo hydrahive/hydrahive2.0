@@ -114,6 +114,8 @@ def start(
         target_agent_id=target["id"], target_name=target.get("name") or target["id"],
         task=task, state_id=state_id, depth=ctx.origin_depth + 1,
         timeout_seconds=timeout_seconds,
+        # Kanal/Markierung des vergebenden Laufs mitschreiben: der spätere Zustell-Lauf erbt sie (Regeln 4, 4a, 4b).
+        run_channel=ctx.channel,
     )
     delegation_watch.start(row["id"], fut)
     minutes = max(1, round(timeout_seconds / 60))
