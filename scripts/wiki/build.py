@@ -7,6 +7,7 @@ Datenschutz-Treffer → Abbruch (Exit 1), dann wird nichts veröffentlicht.
 from __future__ import annotations
 
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -45,6 +46,51 @@ def source_path(core: Path, mods: Path, src: tuple[str, str]) -> Path:
     return HERE / "texts" / f"{name}.md"
 
 
+#: Bild im Artikel: nur `bilder/<datei>` direkt im Ordner, nur Rasterformate (kein SVG), keine versteckten Dateien.
+IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
+SAFE_IMAGE = re.compile(r"\Abilder/([A-Za-z0-9][A-Za-z0-9._-]*\.(?:webp|png|jpe?g|gif))\Z")
+IMAGE_EXT = (".webp", ".png", ".jpg", ".jpeg", ".gif")
+
+
+def image_dirs(core: Path, mods: Path, src: tuple[str, str]) -> tuple[Path, str] | None:
+    """→ (Quellordner der Bilder, Zielordner im Wiki) für Kern- bzw. Modul-Artikel; Rahmentexte haben keine Bilder."""
+    kind, name = src
+    if kind == "core":
+        return core / "frontend" / "src" / "i18n" / "help" / "de" / "bilder", "bilder"
+    if kind == "mod":
+        return mods / name / "frontend" / "help" / "de" / "bilder", f"bilder/{name}"
+    return None
+
+
+def rewrite_images(raw: str, dirs: tuple[Path, str] | None, slug: str) -> tuple[str, list[tuple[Path, str]], list[str]]:
+    """Bildpfade im Markdown auf den Wiki-Ordner umschreiben (B1).
+
+    → (neuer Text, [(Quelldatei, Ziel relativ zum Wiki)], Lücken). Fehlende oder unzulässige Bilder werden zum
+    Alt-Text und als Lücke gemeldet; externe http(s)-Bilder bleiben unangetastet und werden nie kopiert.
+    """
+    used: list[tuple[Path, str]] = []
+    gaps: list[str] = []
+
+    def rep(m: re.Match) -> str:
+        alt, ref = m.group(1), m.group(2)
+        if re.match(r"https?://", ref):
+            return m.group(0)
+        ok = SAFE_IMAGE.match(ref)
+        if not ok or dirs is None:
+            gaps.append(f"{slug}: Bild nicht zulässig ({ref})")
+            return alt
+        srcdir, dest = dirs
+        file = srcdir / ok.group(1)
+        if not file.is_file():
+            gaps.append(f"{slug}: Bild fehlt ({ref})")
+            return alt
+        rel = f"{dest}/{ok.group(1)}"
+        used.append((file, rel))
+        return f"![{alt}]({rel})"
+
+    return IMAGE.sub(rep, raw), used, gaps
+
+
 def footer_note(src: tuple[str, str]) -> str:
     kind, name = src
     if kind == "core":
@@ -65,13 +111,19 @@ def page_md(title: str, raw: str, src: tuple[str, str], slug: str = "") -> str:
 def build(core: Path, mods: Path, wiki: Path) -> tuple[list[str], list[str], list[str]]:
     """→ (geschriebene Seiten, Lücken, Datenschutz-Treffer)."""
     written, gaps, problems = [], [], []
+    shutil.rmtree(wiki / "bilder", ignore_errors=True)               # nur noch referenzierte Bilder, nichts Altes
     for _, pages in SECTIONS:
         for slug, title, src in pages:
             path = source_path(core, mods, src)
             if not path.is_file() or not path.read_text(encoding="utf-8").strip():
                 gaps.append(f"{slug}: kein Artikel ({src[0]}:{src[1]})")
                 continue
-            md = page_md(title, path.read_text(encoding="utf-8"), src, slug)
+            raw, used, img_gaps = rewrite_images(path.read_text(encoding="utf-8"), image_dirs(core, mods, src), slug)
+            gaps += img_gaps
+            for file, rel in used:
+                (wiki / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(file, wiki / rel)
+            md = page_md(title, raw, src, slug)
             problems += check_public(slug, md)
             (wiki / f"{slug}.md").write_text(md, encoding="utf-8")
             written.append(slug)
