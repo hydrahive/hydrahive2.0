@@ -14,6 +14,7 @@ export const TILE_ART: Record<string, string> = {
   "/zahnfee-config": `${K}/zahnfee.webp`, "/system/settings": `${K}/system-settings.webp`, "/access": `${K}/freigaben.webp`,
   "/projects": `${K}/projekt.webp`, "/media": `${K}/media.webp`, "/vault": `${K}/vault.webp`, "/admin": `${K}/admin.webp`,
   "/scratchpad": `${K}/scratchpad.webp`, "/minigames": `${K}/spiele.webp`, "/boardgames": `${K}/boardgames.webp`,
+  "/familie": `${K}/familie.webp`,
   "buddy:today": `${K}/heute.webp`, "buddy:remember": `${K}/idee.webp`, "buddy:project": `${K}/projekt.webp`,
   gitea: `${K}/gitea.webp`, backup: `${K}/backup.webp`,
   // Medien-Cockpit: Schritte des Arbeitsbereichs (Schritt-ID aus dem Modul) + Videoschnitt
