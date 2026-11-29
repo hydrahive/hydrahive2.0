@@ -1,7 +1,7 @@
 # Werkstatt und Chat – gezielt mit deinen Agenten arbeiten
 
 In der Werkstatt führst du Gespräche mit Agenten: Du schreibst, der Agent antwortet live und kann dabei Werkzeuge
-benutzen, zum Beispiel Dateien lesen oder Befehle ausführen. Jedes Gespräch ist eine eigene Session. Du kannst
+benutzen, zum Beispiel Dateien lesen, Befehle oder Code ausführen oder MCP-Server ansprechen. Jedes Gespräch ist eine eigene Session. Du kannst
 beliebig viele Sessions führen, sie bleiben gespeichert und sind nach einem Neustart noch da.
 
 <!-- shot: /werkstatt | warte 1500 | name=chat-werkstatt -->
@@ -78,7 +78,7 @@ Block **Reasoning**. Bilder, Audio, Videos und PDFs, auf die die Antwort verweis
 An einer Antwort gibt es kleine Knöpfe: **Kopieren**, **Vorlesen**, **Neu generieren** und **Raw JSON**.
 **Neu generieren** verwirft die Antwort und lässt deine Frage erneut beantworten. **Raw JSON** zeigt die rohe Antwort
 statt des schön gesetzten Texts. Mit dem Stopp-Knopf („Stop — Antwort abbrechen“) unten rechts brichst du eine
-laufende Antwort ab.
+laufende Antwort ab. Danach lädt HydraHive den Verlauf neu.
 
 ### Neuer Chat und Compact
 
@@ -157,6 +157,17 @@ Pfeil-Knopf („Neu laden“) auch von Hand.
 Die Spalten links und rechts klappst du mit **Einklappen** und **Aufklappen** zu und auf. HydraHive merkt sich das im
 Browser. Auf schmalen Bildschirmen sind beide zunächst zu.
 
+## Wichtige Begriffe
+
+- **Session**: eine Konversation, erkennbar an ihrer ID.
+- **Turn**: eine Frage von dir plus die Antwort des Agenten. Ein Turn kann mehrere Werkzeug-Runden enthalten.
+- **Iteration**: ein einzelner Aufruf des KI-Modells innerhalb eines Turns.
+- **Compaction**: das Zusammenfassen älterer Nachrichten, um Tokens zu sparen (Knopf **Compact**).
+- **Streaming**: die Antwort kommt Stück für Stück statt am Stück.
+- **Tool-Use**: der Agent nutzt eines seiner Werkzeuge, zum Beispiel `file_read`.
+- **Cache (⚡)**: wiederverwendete Teile des System-Prompts. Bei Anthropic kosten gelesene Cache-Tokens nur einen
+  Bruchteil (rund 10 %) normaler Eingabe-Tokens.
+
 ## Mit Buddy und Agenten
 
 - Mit dem **Buddy** sprichst du auf seiner eigenen Seite. Seine Sessions findest du hier im Reiter **Buddy** wieder.
@@ -176,5 +187,23 @@ Browser. Auf schmalen Bildschirmen sind beide zunächst zu.
 - Läuft in einer Session schon eine Antwort, lehnt HydraHive eine zweite Nachricht ab. Öffnest du die Session auf einem
   anderen Gerät oder lädst die Seite neu, hängt sich die Anzeige an die laufende Antwort an.
 - Die Kosten unter den Antworten sind eine Schätzung nach den öffentlichen Preisen der Anbieter.
+
+## Typische Fehler
+
+- **„max_tokens (…) erreicht — Antwort abgeschnitten.“** Die Antwort war länger als erlaubt. Erhöhe **Max. Tokens je
+  Antwort** im Template des Agenten (siehe [LLM und Modelle](llm.md)).
+- **„Loop erkannt — Agent ruft seit 3 Iterationen die exakt gleichen Tools auf.“** Schutz vor Endlosschleifen. Sag dem
+  Agenten klar, was er anders machen soll.
+- **„Diese Session ist verwaist — der zugehörige Agent wurde gelöscht.“** Session löschen oder den Agenten neu anlegen.
+- **HTTP 500/502 vom Anbieter**: kurzzeitige Probleme beim Anbieter. Einfach noch einmal versuchen.
+
+## Tipps
+
+- **Cache nutzen:** Halte den System-Prompt eines Agenten stabil. Dann wird ein Großteil davon aus dem Zwischenspeicher
+  gelesen und kostet deutlich weniger.
+- **Nur nötige Werkzeuge:** Gib einem Agenten nur die Werkzeuge, die er wirklich braucht. Das verringert falsche
+  Werkzeugwahl.
+- **Projekt-Agent für Code-Arbeit:** Seine Dateiwerkzeuge arbeiten nur innerhalb des Projekt-Workspace; Pfade
+  außerhalb lehnt HydraHive ab.
 
 *Stand: HydraHive 2.0, 29.11.2026*

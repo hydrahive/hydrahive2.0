@@ -18,7 +18,7 @@ und Embedding fest und bestimmst in **Agenten-Templates**, welche Modelle ein Ag
    fürs Chatten.
 6. Schließe das Fenster und öffne es wieder über **LLM**, damit es das neue Standard-Modell kennt. Klicke dann im
    Reiter **Anbieter & Standards** unten auf **Verbindung testen**. HydraHive schickt dem Standard-Modell eine kurze
-   Testfrage. Antwortet es, siehst du ein grünes Häkchen mit seiner Antwort, sonst die Fehlermeldung des Anbieters in
+   Testfrage („Reply with exactly one word: OK“). Antwortet es, siehst du ein grünes Häkchen mit seiner Antwort, sonst die Fehlermeldung des Anbieters in
    Rot. Der Knopf bleibt grau, solange noch kein Standard-Modell gesetzt ist.
 
 ## Was du damit machen kannst
@@ -42,6 +42,19 @@ NVIDIA NIM, DeepSeek und Ollama (lokal). Im Formular gibt es:
 
 Jede Änderung wird sofort gespeichert. Das Löschen eines Anbieters fragt nicht nach.
 
+#### Schlüssel-Formate
+
+Die Schlüssel sehen je nach Anbieter verschieden aus:
+
+- Anthropic: `sk-ant-api03-…` (klassischer API-Key) oder `sk-ant-oat01-…` (Abo-Token).
+- OpenAI: `sk-…`
+- OpenRouter: `sk-or-…`
+- Groq: `gsk_…`
+- Google Gemini: `AIza…`
+- NVIDIA NIM: `nvapi-…`
+
+Kopiere den Schlüssel ohne Leerzeichen; Leerzeichen und Zeilenumbrüche am Anfang und Ende entfernt HydraHive selbst.
+
 ### Anmelden mit Abo statt Schlüssel
 
 Mit einem Abo statt eines Schlüssels meldest du dich per Klick an:
@@ -53,6 +66,21 @@ Mit einem Abo statt eines Schlüssels meldest du dich per Klick an:
    Fehlerseite der Adresse `localhost:1455`. Das ist normal: Kopiere dann die ganze Adresse aus der Browser-Leiste.
 4. Füge Code oder Adresse im zweiten Schritt ein und klicke auf **Verbinden**. Danach steht **Per OAuth verbunden**
    da.
+
+#### Anthropic: drei Wege
+
+Für Anthropic gibt es drei Wege. Alle enden im selben Anbieter „Anthropic“. Hast du Schlüssel und OAuth zugleich, gilt
+OAuth.
+
+1. **Klassischer API-Key (Pay-per-Use):** In der Anthropic-Console einen Schlüssel `sk-ant-api03-…` erstellen und bei
+   **API Key** einfügen. Abgerechnet wird nach API-Preisen, nicht über das Abo.
+2. **Abo-Token per CLI:** In einer Shell mit der Claude-Code-CLI `claude setup-token` ausführen, im Browser anmelden
+   und autorisieren. Der langlebige Token (`sk-ant-oat01-…`, etwa ein Jahr gültig) erscheint in der Shell. Ihn bei
+   **API Key** einfügen; HydraHive erkennt am Anfang `sk-ant-oat`, dass es ein Abo-Token ist.
+3. **OAuth-Login per Klick:** wie oben beschrieben, ganz ohne Terminal.
+
+Das Feld **API Key** bleibt bei allen drei Wegen sichtbar. Der OAuth-Login ist eine zusätzliche Möglichkeit, kein
+Ersatz.
 
 HydraHive erneuert die Anmeldung selbst, kurz bevor sie abläuft. Mit **OAuth trennen** (Symbol mit zwei gelösten
 Gliedern neben dem Stift) hebst du die Verbindung wieder auf. Hast du bei Anthropic zugleich Schlüssel und OAuth, gilt
@@ -164,6 +192,20 @@ mit seinem bisherigen Modell und einem Vorschlag, welches Template passt. Wo der
 Einen einzelnen Agenten bindest du im Agenten-Editor über **Agenten-Template**. Ist ein Agent gebunden, lässt sich sein
 Modell dort nicht mehr ändern. Dauerhaft änderst du es im Template.
 
+### Mehrere Anbieter parallel
+
+Du kannst alle Anbieter gleichzeitig eintragen. In den Templates wählst du dann aus dem Pool aller Modelle, auch über
+Anbieter hinweg, zum Beispiel Primär bei Anthropic und Failover bei OpenRouter.
+
+### Wichtige Begriffe
+
+- **Anbieter (Provider)**: die Firma oder der Dienst, der das Modell betreibt.
+- **Schlüssel (API Key) / Token**: die Zugangsdaten beim Anbieter.
+- **Standard-Modell**: das Modell, das genommen wird, wenn nichts anderes festgelegt ist (beim Chatten das
+  Primärmodell des Templates **Assistant**).
+- **Kontextfenster (Context)**: wie viel Text das Modell auf einmal sehen kann. Davon hängt ab, wann HydraHive einen
+  langen Verlauf zusammenfasst (**Kompaktieren ab (% Kontext)**).
+
 ## Mit Buddy und Agenten
 
 - Die Werkzeuge `generate_image`, `generate_music`, `generate_speech`, `generate_video` und `transcribe_audio` nehmen
@@ -176,7 +218,8 @@ Modell dort nicht mehr ändern. Dauerhaft änderst du es im Template.
 
 - Nur Admins sehen und ändern Anbieter, Schlüssel und Standard-Modelle. Die Modell-Listen in den Auswahlfeldern
   sehen alle angemeldeten Nutzer.
-- Die Schlüssel liegen unverschlüsselt in der Konfigurationsdatei des Servers. Die Oberfläche zeigt sie nur als Punkte
+- Die Schlüssel liegen unverschlüsselt in der Konfigurationsdatei des Servers (`llm.json` im Konfigurationsordner,
+  standardmäßig `/etc/hydrahive2/llm.json`). Die Oberfläche zeigt sie nur als Punkte
   mit den letzten vier Zeichen, schickt Admins aber den vollen Wert an den Browser. Zeig diese Seite deshalb nie
   jemandem, dem du den Schlüssel nicht geben würdest.
 - Ist kein nutzbares Standard-Modell eingerichtet, meldet der Hilfe-Assistent, dass noch keine KI eingerichtet ist.
@@ -186,5 +229,19 @@ Modell dort nicht mehr ändern. Dauerhaft änderst du es im Template.
   ohne Reiter. Die **Agenten-Templates** findest du nur im Admin-Fenster.
 - Der Verbindungstest und der Test im Catalog kosten bei Bezahl-Anbietern einen winzigen Aufruf.
 - Für sensible Daten kannst du ein lokales Modell über Ollama eintragen. Es läuft dann auf deinem Rechner.
+
+## Typische Fehler
+
+- **429 / rate_limit**: Du bist über dem Limit des Anbieters. Warten, oder im Template eine Failover-Stufe bei einem
+  anderen Anbieter eintragen; dann wechselt HydraHive selbst.
+- **401**: falscher oder abgelaufener Schlüssel. Schlüssel neu kopieren, ohne Leerzeichen.
+- **Modellname nicht erkannt**: Wähle das Modell aus der Liste, statt es selbst zu tippen.
+
+## Tipps
+
+- **Vorgeschlagene Modelle nutzen** statt selbst zu tippen. Das verhindert Tippfehler in Modellnamen.
+- **Auf die Kosten achten:** Große Modelle sind teurer als kleine. Wähle pro Aufgabe das passende, zum Beispiel ein
+  kleines, schnelles Modell im Template **Klein & schnell**.
+- **Abo statt Pay-per-Use:** Ein Abo (z. B. Claude Max oder ChatGPT Plus/Pro) spart bei intensiver Nutzung deutlich.
 
 *Stand: HydraHive 2.0, 29.11.2026*
