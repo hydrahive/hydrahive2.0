@@ -1,53 +1,45 @@
 {
-  "title": "Agent-Memory",
-  "no_agent_selected": "Kein Agent ausgewählt",
-  "select_agent": "Wähle rechts einen Agenten aus.",
-  "loading": "Lädt…",
-  "delete": "Löschen",
-
+  "title": "Memory",
+  "no_agent_selected": "No agent selected",
+  "select_agent": "Choose an agent on the right.",
+  "loading": "Loading…",
+  "delete": "Delete",
   "tabs": {
-    "memory": "Memory",
-    "crystals": "Kristalle",
+    "memory": "Notes",
+    "crystals": "Crystals",
     "sessions": "Sessions"
   },
-
   "sidebar": {
-    "agents": "Agenten"
+    "agents": "Agents"
   },
-
   "filter": {
-    "search": "Suche",
-    "search_placeholder": "Schlüssel oder Inhalt…",
-    "project": "Projekt",
-    "project_placeholder": "Projekt-ID…",
-    "include_expired": "Abgelaufene anzeigen",
-    "apply": "Suchen"
+    "search": "Search",
+    "search_placeholder": "Key or content…",
+    "project": "Project",
+    "project_placeholder": "Project ID…",
+    "include_expired": "Show expired",
+    "apply": "Search"
   },
-
-  "entry_count": "{{count}} Einträge",
-  "no_entries": "Keine Memory-Einträge gefunden.",
-
+  "entry_count": "{{count}} entries",
+  "no_entries": "No notes found.",
   "col": {
-    "key": "Schlüssel",
-    "content": "Inhalt",
-    "confidence": "Konfidenz",
-    "project": "Projekt",
-    "updated": "Aktualisiert"
+    "key": "Key",
+    "content": "Content",
+    "confidence": "Confidence",
+    "project": "Project",
+    "updated": "Updated"
   },
-
-  "crystal_count": "{{count}} Kristalle",
-  "no_crystals": "Keine Kristalle vorhanden.",
-  "observations": "{{count}} Obs.",
-
+  "crystal_count": "{{count}} crystals",
+  "no_crystals": "No crystals yet.",
+  "observations": "{{count}} obs.",
   "crystal": {
-    "key_outcomes": "Key Outcomes",
-    "lessons": "Lessons Learned",
-    "files": "Betroffene Dateien"
+    "key_outcomes": "Key outcomes",
+    "lessons": "Lessons learned",
+    "files": "Affected files"
   },
-
-  "session_count": "{{count}} Sessions",
-  "no_sessions": "Keine Sessions vorhanden.",
-  "no_prompt": "(kein Prompt)",
-  "no_observations": "Keine Observations.",
-  "importance": "Wichtigkeit"
+  "session_count": "{{count}} sessions",
+  "no_sessions": "No sessions yet.",
+  "no_prompt": "(no prompt)",
+  "no_observations": "No observations.",
+  "importance": "Importance"
 }
