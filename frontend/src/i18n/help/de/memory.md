@@ -22,9 +22,11 @@ Die Merkzettel des Agenten als Tabelle mit **Schlüssel**, **Inhalt**, **Konfide
 **Aktualisiert**.
 
 - **Schlüssel** ist das Stichwort, unter dem die Notiz liegt, zum Beispiel `turmzimmer.spinnrad`.
+- **Inhalt** ist der eigentliche Merktext.
 - **Konfidenz** zeigt in Prozent, wie sicher sich der Agent ist. Schreibt er dieselbe Notiz noch einmal, steigt der
   Wert.
 - **Projekt** zeigt, zu welchem Projekt die Notiz gehört. Steht dort nichts, gilt sie überall.
+- **Aktualisiert** zeigt, wann die Notiz zuletzt geändert wurde.
 - Abgelaufene Notizen sind ausgeblendet. Mit **Abgelaufene anzeigen** erscheinen sie blasser in der Liste.
 
 Zum Filtern gibt es oben **Suche** (sucht in Schlüssel und Inhalt) und **Projekt** (die Projekt-ID). Mit **Suchen**
@@ -44,6 +46,9 @@ Hintergrund ein Kristall – einer je Sitzung.
 Ein Klick auf einen Kristall klappt ihn auf und zeigt **Key Outcomes** (was herauskam), **Lessons Learned** (was
 gelernt wurde) und **Betroffene Dateien**.
 
+Ein Kristall ist so etwas wie das Destillat einer Sitzung: nicht jedes Detail, aber das Wesentliche. So bleibt der
+rote Faden über viele Sitzungen erhalten, ohne dass der Agent den kompletten alten Chat mitschleppen muss.
+
 ### Sessions
 
 <!-- shot: /memory | klick-enthaelt "Spiegelfrage" | klick "Sessions" | warte 1200 | name=gedaechtnis-sessions -->
@@ -51,6 +56,14 @@ gelernt wurde) und **Betroffene Dateien**.
 
 Die vergangenen Sitzungen des Agenten mit ihrer ersten Frage. Ein Klick klappt eine Sitzung auf und zeigt die
 festgehaltenen Beobachtungen mit ihrer **Wichtigkeit**.
+Das ist nützlich, um nachzuvollziehen, was wann passiert ist.
+
+### Schritt für Schritt: Erinnerungen ansehen
+
+1. Rechts unter **Agenten** den Agenten wählen.
+2. Den Reiter **Notizen** öffnen. Die aktiven Notizen erscheinen.
+3. Über **Suche** nach einem Stichwort filtern und **Suchen** klicken.
+4. Nicht mehr gewünschte Notizen mit dem Papierkorb einzeln löschen (nur Admins).
 
 ## Mit Buddy und Agenten
 
@@ -70,5 +83,18 @@ findet er es wieder.
 - Für die Suche über alle vergangenen Gespräche gibt es **Datamining**.
 - Einträge mit dem Schlüssel `lesson.…` stammen aus älteren Versionen, in denen Kristalle allgemeine Lehren als
   Notizen abgelegt haben. Neue entstehen nur noch, wenn ein Admin das ausdrücklich einschaltet.
+
+## Typische Fragen
+
+- **„Warum weiß der Agent das noch?“** Weil es als Notiz oder Kristall gespeichert ist. Hier kannst du es einsehen und
+  bei Bedarf löschen.
+- **„Eine Notiz ist veraltet oder falsch.“** Löschen. Der Agent kann bei Bedarf eine neue, richtige Notiz anlegen.
+- **„Wo ist mein alter Chat?“** Im Reiter **Sessions**; die verdichtete Fassung unter **Kristalle**.
+
+## Tipps
+
+- **Konfidenz als Hinweis lesen:** Ein niedriger Wert heißt, der Agent ist sich unsicher.
+- **Projekt-Filter nutzen**, wenn ein Agent in mehreren Projekten arbeitet. Sonst vermischen sich die Notizen optisch.
+- **Aufräumen ist erlaubt:** Veraltete Notizen zu löschen hält den Agenten fokussiert.
 
 *Stand: HydraHive 2.0, 29.11.2026*
