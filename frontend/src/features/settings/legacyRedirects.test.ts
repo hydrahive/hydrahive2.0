@@ -1,6 +1,6 @@
 // Plan docs/plans/meine-einstellungen.md, Task 1: alte Hub-Adressen für Admin-Dinge leiten ins Admin-Cockpit.
 import { describe, expect, it } from "vitest"
-import { isAdminOverlayId } from "@/features/cockpit/admin/adminOverlayRegistry"
+import { isOverlayId } from "@/features/overlays/registry"
 import { ADMIN_GROUP_TARGET, legacyTarget } from "./legacyRedirects"
 
 describe("legacyTarget", () => {
@@ -24,7 +24,7 @@ describe("legacyTarget", () => {
     for (const target of Object.values(ADMIN_GROUP_TARGET)) {
       const section = new URL(target, "http://x").searchParams.get("section")
       expect(target.startsWith("/admin?section=")).toBe(true)
-      expect(isAdminOverlayId(section)).toBe(true)
+      expect(isOverlayId(section)).toBe(true)
     }
   })
 })

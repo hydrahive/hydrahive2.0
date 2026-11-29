@@ -12,6 +12,8 @@ import { CockpitTopbar } from "@/features/cockpit/CockpitTopbar"
 import { AccessOutlet } from "@/features/access/AccessOutlet"
 import { useMyAccess } from "@/features/access/useMyAccess"
 import { HelpAssistant } from "@/features/helpdesk/HelpAssistant"
+import { OverlayHost } from "@/features/overlays/OverlayHost"
+import { useRememberCockpit } from "@/features/overlays/lastCockpit"
 
 /** LayoutHost — sammelt gemeinsames Chrome (Nav, Update-State) und hält globale
  *  Overlays (Bento, UpdateModal). Es gibt nur ein Design: Cockpits laufen im
@@ -32,6 +34,8 @@ export function Layout() {
   const cockpitPaths = ["/start", "/projects", "/buddy", "/media", "/vault", "/admin", "/werkstatt", "/help", "/settings",
     ...cockpitModuleItems().map((i) => i.path)]
   const isCockpitRoute = cockpitPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+  // Zuletzt genutztes Cockpit merken: alte Adressen (OverlayEntry) öffnen ihr Fenster darüber (Welle 2, E1 B).
+  useRememberCockpit(isCockpitRoute ? pathname : null)
 
   const access = useMyAccess()
   const visible = visibleItems(role, access)
@@ -79,6 +83,8 @@ export function Layout() {
         </div>
       )}
 
+      {/* Bereichsfenster per ?section= auf jeder Seite und in jedem Cockpit (Welle 2, W2a). */}
+      <OverlayHost />
       <VaultPinDialog />
       <HelpAssistant />
       {updateState !== "idle" && (

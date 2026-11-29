@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { MyAccess } from "@/features/access/types"
+import { adminOfflineActions } from "@/features/cockpit/actionRegistry"
 import { OVERLAY_IDS, OVERLAYS, isOverlayId, overlayAllowed, overlayForPath, type OverlayId } from "./registry"
 
 const user = (caps: Record<string, "use" | "manage"> = {}): MyAccess =>
@@ -76,5 +77,18 @@ describe("overlayForPath", () => {
 
   it("jedes Fenster lädt lazy eine Komponente", () => {
     for (const id of OVERLAY_IDS) expect(typeof OVERLAYS[id].load, id).toBe("function")
+  })
+})
+
+// Übernommen aus cockpit/admin/adminOverlayRegistry.test.ts (Archiv, Föderation, Zahnfee, Agenten-Rechte).
+describe("bisherige Admin-Einstiege bleiben erreichbar", () => {
+  it("Archiv: Kachel „Archiv“ (adminOfflineActions) und /archive öffnen das Fenster", () => {
+    const entry = adminOfflineActions.find((a) => a.id === "archive")
+    expect(entry?.path).toBe("/archive")
+    expect(overlayForPath(entry!.path, entry!.id)).toBe("archive")
+  })
+  it("Föderation über /federation, Agenten-Rechte über /agent-rights", () => {
+    expect(overlayForPath("/federation")).toBe("federation")
+    expect(overlayForPath("/agent-rights")).toBe("agent-rights")
   })
 })

@@ -1,11 +1,11 @@
 import { Navigate, useLocation } from "react-router-dom"
-import type { AdminOverlayId } from "./adminOverlayRegistry"
+import type { OverlayId } from "@/features/overlays/registry"
 
 /**
  * Alte Seite → Admin-Fenster (Plan alte-seiten-umleiten, „jede Einstellung hat nur ein Zuhause“).
  * Der Reiter (`tab=`) und andere Werte der alten Adresse werden mitgenommen.
  */
-export function AdminRedirect({ section }: { section: AdminOverlayId }) {
+export function AdminRedirect({ section }: { section: OverlayId }) {
   const { search } = useLocation()
   const params = new URLSearchParams(search)
   params.delete("section")
