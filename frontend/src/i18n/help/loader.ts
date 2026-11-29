@@ -4,6 +4,10 @@
 // Gibt es ein Thema in beiden, gewinnt das Modul: Seine Hilfe wird mit dem Modul gepflegt und ist aktueller.
 const core = import.meta.glob("./*/*.md", { query: "?raw", import: "default" })
 const fromModules = import.meta.glob("../../modules/*/help/*/*.md", { query: "?raw", import: "default" })
+// Bilder der Artikel (docs/specs/handbuch-screenshots.md, S1): Vite macht daraus Asset-URLs (gehasht oder data:, beides
+// erlaubt die CSP `img-src 'self' data: blob:`). Im Artikel steht der relative Pfad `bilder/<datei>`.
+const coreImages = import.meta.glob("./*/bilder/*.{webp,png,jpg,jpeg,gif}", { query: "?url", import: "default", eager: true }) as Record<string, string>
+const moduleImages = import.meta.glob("../../modules/*/help/*/bilder/*.{webp,png,jpg,jpeg,gif}", { query: "?url", import: "default", eager: true }) as Record<string, string>
 
 /** Kern-Themen (Tippfehler-Schutz für Kern-Seiten). Module bringen eigene Themen mit, daher offen für weitere. */
 export type CoreHelpTopic =
@@ -56,12 +60,28 @@ export function buildIndex(coreFiles: Record<string, unknown>, moduleFiles: Reco
 
 const { index, origin } = buildIndex(core, fromModules)
 
+const IMAGE_REF = /!\[([^\]]*)\]\(bilder\/([A-Za-z0-9][A-Za-z0-9._-]*)\)/g
+
+/**
+ * Relative Bildpfade `bilder/<datei>` im Artikel durch die Asset-URL ersetzen (der Browser löst sie sonst gegen die
+ * App-Adresse auf und findet nichts). Kern-Bilder liegen in `./<lang>/bilder/`, Modul-Bilder in
+ * `../../modules/<id>/help/<lang>/bilder/`. Fehlt die Datei, bleibt nur der Alt-Text (kein kaputtes Bild).
+ */
+export function resolveImages(md: string, origin: { source: "core" | "module"; module?: string }, lang: string,
+  images: Record<string, string> = origin.source === "module" ? moduleImages : coreImages): string {
+  const prefix = origin.source === "module" ? `../../modules/${origin.module}/help/${lang}/bilder/` : `./${lang}/bilder/`
+  return md.replace(IMAGE_REF, (_all, alt: string, file: string) => {
+    const url = images[prefix + file]
+    return url ? `![${alt}](${url})` : alt
+  })
+}
+
 export async function loadHelp(topic: HelpTopic, lang: string): Promise<string> {
   const langs = index.get(topic)
   if (!langs) return MISSING
   for (const code of [lang.split("-")[0], "de", "en"]) {
     const loader = langs.get(code)
-    if (loader) return await loader()
+    if (loader) return resolveImages(await loader(), origin.get(topic)!, code)
   }
   return MISSING
 }
