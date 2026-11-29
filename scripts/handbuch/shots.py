@@ -411,7 +411,8 @@ class _PlaywrightShooter:
     @staticmethod
     def _klick(page, step: tuple, exact: bool = True) -> None:
         for el in page.locator("button, [role='tab'], [role='button']").all():
-            text = el.inner_text().strip() if el.is_visible() else None
+            # Leerraum zusammenfassen: Reiter wie „Projekte (1)“ rendern Name und Zähler mit Zeilenumbruch.
+            text = " ".join(el.inner_text().split()) if el.is_visible() else None
             if text is not None and (text == step[1] if exact else step[1] in text):
                 el.click(timeout=5000)
                 page.wait_for_timeout(600)

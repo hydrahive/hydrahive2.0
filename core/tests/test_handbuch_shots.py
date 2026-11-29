@@ -445,3 +445,43 @@ def test_zertifikat_nur_bei_privater_ip_nicht_geprueft(shots, url, lax):
     import ssl
     ctx = shots._ssl_context(url)
     assert (ctx is not None and ctx.verify_mode == ssl.CERT_NONE) is lax
+
+
+
+class _El:
+    def __init__(self, text: str, sichtbar: bool = True):
+        self.text, self.sichtbar, self.geklickt = text, sichtbar, False
+
+    def inner_text(self):
+        return self.text
+
+    def is_visible(self):
+        return self.sichtbar
+
+    def click(self, timeout=None):
+        self.geklickt = True
+
+
+class _Page:
+    def __init__(self, els):
+        self.els = els
+
+    def locator(self, sel):
+        return self
+
+    def all(self):
+        return self.els
+
+    def wait_for_timeout(self, ms):
+        pass
+
+
+def test_f1_klick_fasst_zeilenumbruch_im_knopftext_zusammen(shots):
+    """Echter Lauf 29.11.: Reiter „Projekte (1)“ kommt als 'Projekte\\n(1)' aus inner_text."""
+    reiter = _El("Projekte\n(1)")
+    page = _Page([_El("Projekte"), reiter])
+    shots._PlaywrightShooter._klick(page, ("klick-enthaelt", "Projekte ("), exact=False)
+    assert reiter.geklickt
+    nur_text = _El("Direkt\n(1)")
+    shots._PlaywrightShooter._klick(_Page([nur_text]), ("klick", "Direkt (1)"), exact=True)
+    assert nur_text.geklickt
