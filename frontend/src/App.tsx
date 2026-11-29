@@ -109,6 +109,7 @@ export default function App() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="help" element={<HelpPage />} />
           <Route path="zahnfee" element={<OverlayEntry id="zahnfee" tab="auswertung" />} />
+          <Route path="research-apis" element={<OverlayEntry id="research-apis" />} />
           {appModuleRoutes.map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}
