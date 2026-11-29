@@ -116,18 +116,126 @@ noch warten musst.
 
 ### Netzwerk
 
-Hier stehen **AgentLink** für alle sowie **Tailscale**, **Netzwerk-Bridge (br0)** und **SMB-Shares (Samba)** für Admins.
-<!-- ETAPPE2 -->
+Der Reiter zeigt, wie dein HydraHive mit anderen Rechnern und Diensten verbunden ist. **AgentLink** sehen alle
+Konten, die anderen Karten nur Admins. Hier stehen Adressen deines Servers und Netzes, zeige den Reiter deshalb nicht
+öffentlich.
+
+**AgentLink**. Die Karte zeigt, ob die Verbindung zu AgentLink steht, über das Agenten einander Aufträge geben können.
+Die Anzeige lädt alle zehn Sekunden neu.
+
+- Ist AgentLink nicht eingerichtet, steht dort **AgentLink nicht konfiguriert**. Der Hinweis nennt die Einstellung
+  `HH_AGENTLINK_URL`. Du kannst sie im Fenster **Einstellungen** in der Gruppe **AgentLink** setzen.
+- Sonst zeigt die Karte **verbunden** oder **getrennt** und die Zeilen **REST**, **WebSocket**, **Agent-ID** und
+  **Handoff-Timeout**. **Letzter Connect** erscheint, sobald es einen gab. **Reconnects** und **Offene Handoffs**
+  erscheinen nur, wenn die Zahl größer als null ist.
+- **Bekannte Agents** (mit der Zahl dahinter) listet die Agenten, die AgentLink kennt, mit einem Punkt für online oder offline.
+- Ist die Verbindung getrennt, zeigt die Karte die letzte Fehlermeldung. Admins sehen dann den Knopf **Verbinden**,
+  der einen neuen Verbindungsversuch anstößt. Admins sehen außerdem **Dashboard öffnen**, wenn eine Adresse für das
+  Dashboard eingerichtet ist.
+
+**Tailscale**. Tailscale verbindet deinen Server sicher mit deinen anderen Geräten, ohne dass du Ports öffnest. Die
+Karte lädt alle 15 Sekunden neu.
+
+- Ist Tailscale nicht da, steht dort **Tailscale ist nicht installiert.** Mit **Tailscale installieren** startest du
+  die Installation. Sie läuft über den Zusatz-Modul-Dienst, der Fortschritt erscheint als Protokoll. Dieselbe
+  Installation findest du im Reiter **Erweiterungen**.
+- Ist es installiert, aber nicht angemeldet, steht dort **Nicht verbunden**. Mit **Im Browser anmelden** holt
+  HydraHive einen Anmeldelink. Du öffnest ihn und meldest dich mit deinem Tailscale-Konto an. Die Karte erkennt die
+  Verbindung danach von selbst. Wer lieber einen Schlüssel nutzt, wählt **Mit Auth-Key verbinden**, fügt den Schlüssel
+  ein und klickt auf **Verbinden**. Den Schlüssel erstellst du in der Tailscale-Verwaltung.
+- Ist es verbunden (**Verbunden**), siehst du **IP**, **Hostname**, **DNS-Name**, **Tailnet**, **Version**, einen
+  etwaigen **Exit-Node** und **Peers im Tailnet** (mit der Zahl dahinter) mit Online-Punkt. **IP kopieren** legt die IP in die
+  Zwischenablage, **Admin-Konsole** öffnet die Tailscale-Verwaltung, **Abmelden** trennt den Server.
+- **Neuen Node einladen**: **Auth-Key generieren** erzeugt einen Schlüssel für einen weiteren Server. Er gilt 24 Stunden
+  und nur für ein einziges Mal. Dafür muss ein Tailscale-API-Key hinterlegt sein. Die Schaltfläche daneben zeigt
+  **API-Key hinterlegt** oder **Kein API-Key hinterlegt** und klappt die Felder **Tailscale-API-Key** und **Tailnet**
+  auf. **Speichern** prüft den Schlüssel bei Tailscale („Wird geprüft…“) und lehnt ihn ab, wenn Tailscale ihn nicht
+  annimmt. Das Feld **Tailnet** lässt du auf `-`, dann gilt dein eigenes Tailnet.
+
+**Netzwerk-Bridge (br0)**. Die Bridge gibt VMs und Containern eine Adresse im selben Netz wie dein Server. Steht dort
+**nicht eingerichtet**, klickst du auf **Bridge einrichten**. Vor dem Start liest du die Rückfrage **Bridge jetzt
+einrichten?**: „Setup ändert die netplan-Konfiguration und ruft `netplan apply` — die Netzwerk-Verbindung kann ~10
+Sekunden unterbrochen sein. SSH-Sitzungen können kurz hängen, kommen aber wieder.“ Mit **Jetzt einrichten** geht es
+los, das Protokoll läuft mit. HydraHive wartet höchstens drei Minuten. Danach steht „Bridge eingerichtet — VMs/Container
+haben jetzt LAN-Zugriff.“ oder „Bridge-Setup fehlgeschlagen“. Eine eingerichtete Bridge zeigt Zustand und Adresse.
+
+**SMB-Shares (Samba)**. Samba macht die Arbeitsbereiche deiner Projekte als Netzlaufwerk für Windows, Mac und Linux
+erreichbar. Steht dort **nicht eingerichtet**, klickst du auf **Samba einrichten**. HydraHive legt dabei ein Passwort an
+und richtet Samba ein (höchstens fünf Minuten). Danach steht dort **läuft** und „Samba läuft. Aktiviere pro Projekt in
+den Settings den Toggle.“ Die Karte zeigt **Login** und **Passwort**, das Passwort zunächst als Punkte. Mit dem Auge
+blendest du es ein, mit dem Kopieren-Knopf kopierst du es. Auch das Archiv lässt sich über Samba freigeben, siehe
+Hilfe-Artikel „Archiv & Sicherung“.
 
 ### Erweiterungen
 
-Hier stehen **Zusatz-Module** zum Nachinstallieren und **Lokale Bild-/Videogenerierung**, beides nur für Admins.
-<!-- ETAPPE2 -->
+Der Reiter ist nur für Admins. Hier holst du Teile nach, die nicht zum Kern gehören.
+
+**Zusatz-Module**. Die Karte listet **Container (incus)**, **Virtuelle Maschinen (QEMU/KVM)**, **Samba-Freigaben /
+Dateifreigabe**, **WhatsApp-Bridge**, **Voice (Sprache rein/raus)** und **Tailscale**, jeweils mit einer
+Kurzbeschreibung und dem Zustand **installiert**, **nicht installiert** oder **wird installiert**. Wie die Installation
+abläuft, steht im Hilfe-Artikel „Admin-Cockpit“, Abschnitt „Zusatz-Module“. Kurz: **Installieren**, dann
+**Jetzt installieren** bestätigen. Es kann immer nur eine Installation gleichzeitig laufen. Unter WSL und auf dem Mac
+zeigt die Karte Hinweise, wenn ein Modul dort nicht geht.
+
+**Lokale Bild-/Videogenerierung**. Damit erzeugt dein Server Bilder und Videos mit ComfyUI auf deiner eigenen
+NVIDIA-Grafikkarte, ohne Cloud-Kosten. Die Karte zeigt **installiert** oder **nicht installiert** und darunter deine
+Grafikkarte mit ihrem Grafikspeicher oder „Keine NVIDIA-Grafikkarte erkannt“.
+
+- **Installieren** (mit der Größe des Downloads dahinter) lädt die Modelle herunter. Vorher fragt HydraHive „Jetzt installieren?“ und nennt
+  Größe und freien Platz. Das kann eine Stunde oder länger dauern, HydraHive bleibt dabei normal nutzbar. Das Protokoll
+  läuft mit. Danach stehen die lokalen Modelle bei Bild und Video zur Auswahl.
+- Reicht deine Hardware nicht, ist der Knopf gesperrt und die Karte sagt warum: keine NVIDIA-Grafikkarte, zu wenig
+  Grafikspeicher oder zu wenig freier Speicherplatz.
+- **Entfernen** fragt „Lokale Bild-/Videogenerierung wirklich entfernen?“: „Container, Modelle (~… GB) und der Eintrag
+  „Lokale GPU“ werden gelöscht. Standard-Modelle, die darauf zeigen, werden zurückgesetzt. Docker selbst bleibt.“ Mit
+  **Endgültig entfernen** bestätigst du. Ein späteres Update installiert es nicht erneut.
 
 ### Sicherung
 
-Hier stehen **System-Backup** und **Server-Migration (Voll-Klon)**, beides nur für Admins.
-<!-- ETAPPE2 -->
+<!-- shot: /system | klick "Sicherung" | warte 1500 | name=system-sicherung -->
+![Der Reiter Sicherung mit den Karten System-Backup und Server-Migration (Voll-Klon)](bilder/system-sicherung.webp)
+
+Der Reiter ist nur für Admins. Beide Karten greifen tief in den Server ein.
+
+**System-Backup**. „Komplettes Backup von Datenbank, Configs und User-Workspaces. Für Catastrophe-Recovery und
+Server-Migration.“
+
+- **Backup herunterladen** erstellt eine Datei `hydrahive2-system-<Datum>-<Uhrzeit>.tar.gz` und lädt sie in deinen
+  Browser. Sie enthält die Datenbank, die Agenten, die Projekte samt Arbeitsbereichen, die Module, die Plugins, den
+  WhatsApp-Stand und die Einstellungen des Servers. Weil die Einstellungen dazugehören, stehen auch die Schlüssel deiner
+  KI-Anbieter in der Datei. Bewahre sie so sicher auf wie ein Passwort.
+- Nicht enthalten sind die Platten von VMs und Containern, die Zertifikate des Servers, kurzlebige Auftragsdateien und
+  das System-Archiv (siehe Hilfe-Artikel „Archiv & Sicherung“). Dateien, die HydraHive nicht lesen kann, überspringt es.
+  Sie stehen dann in der Datei `skipped.json` im Backup.
+- **Backup wiederherstellen** fragt nach einer `.tar.gz`-Datei und öffnet dann **System wiederherstellen?**:
+  „Datei: … Aktueller Stand wird automatisch als Rollback gesichert. Service startet nach dem Restore neu.“ Mit
+  **Wiederherstellen** geht es los, mit **Abbrechen** nicht.
+- Der Ablauf: „Lade Backup hoch und prüfe Integrität…“. HydraHive prüft, ob die Datei ein System-Backup in einer
+  bekannten Version ist und ob die Datenbank darin heil ist. Fällt die Prüfung durch, bleibt dein jetziger Stand
+  unberührt. Sonst sichert HydraHive zuerst den jetzigen Stand in einer Rollback-Datei im Datenordner. Dann ersetzt es
+  Agenten, Projekte, Arbeitsbereiche, Module, Plugins, WhatsApp-Stand, Einstellungen und Datenbank durch den Inhalt
+  des Backups. Was nach dem Backup entstanden ist, fehlt danach, außer du holst es aus der Rollback-Datei.
+  Zum Schluss startet der Dienst neu („Restore eingespielt — warte auf Service-Neustart…“). Am Ende steht „Restore
+  abgeschlossen. Bitte neu einloggen.“ oder „Restore fehlgeschlagen.“
+- Grenzen: Die Datei darf hochgeladen höchstens 2 GiB groß sein, entpackt höchstens 8 GiB und höchstens 100.000
+  Dateien enthalten.
+
+**Server-Migration (Voll-Klon)**. „Überträgt ALLE Daten per rsync auf einen frisch installierten HydraHive2-Server —
+inklusive Projekte, Git-Repos, Workspaces, VMs und Plattenarchive. Inkrementell und wiederaufnehmbar.“
+
+- **Server klonen** öffnet **Server-Migration (Voll-Klon)**. Zuerst liest du die Warnung: „Der Ziel-Server muss ein
+  frisch installiertes HydraHive2 haben. ALLE Daten dort werden mit denen dieses Servers überschrieben. Der Ziel-Dienst
+  wird während der Übertragung gestoppt und danach neu gestartet.“
+- Du füllst **Ziel-Host / IP**, **SSH-Port**, **SSH-User**, **SSH-Passwort** und **Bandbreiten-Limit (KB/s, 0 = unbegrenzt)** aus und klickst auf **Klon starten**. Das Passwort wird nach dem Start sofort aus dem Formular
+  gelöscht.
+- Während der Übertragung steht dort „Übertragung läuft — das kann bei großen Datenmengen Stunden dauern…“ und das
+  Protokoll läuft mit. Das Fenster lässt sich dann nicht schließen. Am Ende steht „Migration erfolgreich
+  abgeschlossen. Der Ziel-Server ist ein 1:1-Klon.“ oder „Migration fehlgeschlagen — siehe Log.“
+- Es läuft immer nur eine Migration („Es läuft bereits eine Migration.“). Ein ungültiger Ziel-Host oder SSH-User wird
+  abgelehnt. Das Passwort legt HydraHive in einer nur für den Dienst lesbaren Datei ab. Es steht weder in der
+  Prozessliste noch im Protokoll.
+- Die Übertragung gleicht den Zielserver an diesen Server an und löscht dort Dateien, die es hier nicht gibt.
+  Prüfe deshalb Host und Zugang genau.
 
 ## Gut zu wissen
 
