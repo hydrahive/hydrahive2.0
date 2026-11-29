@@ -66,8 +66,9 @@ jobs:
       - name: Kern- und Test-Abhängigkeiten
         run: |
           python -m pip install --quiet --upgrade pip
-          pip install --quiet -e core/
-          pip install --quiet pytest pytest-asyncio bcrypt ruff
+          # [dev] bringt pytest-asyncio (und xdist) mit; bcrypt und ruff wie im Modul-Repo.
+          pip install --quiet -e "core/[dev]"
+          pip install --quiet bcrypt ruff
       - name: ffmpeg (falls ein Modul des Teils es braucht)
         run: |
           if [ "$(scripts/ci/module_tests.sh needs-ffmpeg $(( ${{ matrix.shard }} - 1 )) 4)" = "true" ]; then
