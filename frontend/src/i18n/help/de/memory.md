@@ -38,8 +38,9 @@ nur Admins – bei anderen lehnt HydraHive das ab.
 <!-- shot: /memory | klick-enthaelt "Spiegelfrage" | klick "Kristalle" | warte 1200 | name=gedaechtnis-kristalle -->
 ![Der Reiter Kristalle mit den Zusammenfassungen vergangener Sitzungen](bilder/gedaechtnis-kristalle.webp)
 
-Ein **Kristall** ist die Zusammenfassung einer langen Sitzung: Wird ein Gespräch so lang, dass HydraHive es
-verdichten muss, und kamen dabei mindestens fünf Beobachtungen zusammen, entsteht im Hintergrund ein Kristall.
+Ein **Kristall** ist die Zusammenfassung einer Sitzung: Nach jeder fertigen Antwort fasst HydraHive die
+Werkzeug-Aufrufe der Sitzung zusammen. Sind dabei mindestens fünf Beobachtungen zusammengekommen, entsteht im
+Hintergrund ein Kristall – einer je Sitzung.
 Ein Klick auf einen Kristall klappt ihn auf und zeigt **Key Outcomes** (was herauskam), **Lessons Learned** (was
 gelernt wurde) und **Betroffene Dateien**.
 
@@ -55,9 +56,9 @@ festgehaltenen Beobachtungen mit ihrer **Wichtigkeit**.
 
 Agenten pflegen ihr Gedächtnis selbst mit drei Werkzeugen:
 
-- **Notiz schreiben** (`write_memory`): legt eine Notiz an oder ändert sie, auf Wunsch mit Ablaufzeit (z. B. nach
+- Mit `write_memory` legt der Agent eine Notiz an oder ändert sie, auf Wunsch mit Ablaufzeit (z. B. nach
   einem Tag) und Projekt. Ähnliche ältere Notizen werden dabei als veraltet markiert.
-- **Notiz lesen** (`read_memory`) und **im Gedächtnis suchen** (`search_memory`).
+- Mit `read_memory` liest er eine Notiz, mit `search_memory` durchsucht er sein Gedächtnis.
 
 Du kannst deinen Agenten also einfach sagen: „Merk dir, dass das Spinnrad im Turmzimmer steht.“ Beim nächsten Mal
 findet er es wieder.
