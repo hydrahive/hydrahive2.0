@@ -155,3 +155,22 @@ def test_no_linux_tools():
     text = SCRIPT.read_text()
     for bad in ("useradd", "groupadd", "systemctl", "apt-get"):
         assert bad not in text, bad
+
+
+def test_free_id_search_has_no_pipefail_sigpipe_race():
+    """Wackel-Test 29.11.: `printf "$used" | grep -qx "$i"` unter `set -o pipefail` liefert gelegentlich 141
+    (grep -q endet früh, printf bekommt SIGPIPE) → eine belegte ID galt als frei. Ohne Pipe gibt es das nicht."""
+    import re
+    text = SCRIPT.read_text()
+    loop = text[text.index("for ((i = FIRST"):text.index("done", text.index("for ((i = FIRST"))]
+    code = "\n".join(line.split("#", 1)[0] for line in loop.splitlines())
+    assert not re.search(r"\|\s*grep\s+-q", code), code
+
+
+def test_no_free_id_fails_repeatedly(mac):
+    """Wiederholt, weil die frühere Fehlerquelle zufällig auftrat (SIGPIPE, siehe oben)."""
+    users = "".join(f"_u{i} {i} {i}\n" for i in range(450, 500))
+    (mac["db"] / "users.txt").write_text("root 0 0\n" + users)
+    for _ in range(20):
+        r = _run(mac)
+        assert r.returncode != 0, r.stdout
