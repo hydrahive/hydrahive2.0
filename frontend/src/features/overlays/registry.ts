@@ -1,5 +1,7 @@
 import type { ComponentType } from "react"
-import type { MyAccess } from "@/features/access/types"
+import { OVERLAY_ACCESS, overlayAllowed, type OverlayAccess, type OverlayId } from "./overlayAccess"
+
+export { overlayAllowed, type OverlayAccess, type OverlayId }
 
 /**
  * Gemeinsames Fenster-Register (Review-Welle 2, Etappe W2a).
@@ -11,13 +13,8 @@ import type { MyAccess } from "@/features/access/types"
  *
  * Fenster werden per `load()` lazy geladen, damit das Start-Bundle klein bleibt.
  */
-export type OverlayId =
-  | "users" | "modules" | "plugins" | "credentials" | "mcp" | "llm" | "extensions"
-  | "system" | "system-settings" | "containers" | "vms" | "nodes" | "jobs"
-  | "scheduled-tasks" | "access" | "archive" | "federation" | "zahnfee" | "agent-rights"
 
 export type OverlayComponent = ComponentType<{ onClose: () => void }>
-export type OverlayAccess = "admin" | "everyone" | { capability: string }
 
 export interface OverlayDef {
   load: () => Promise<{ default: OverlayComponent }>
@@ -30,47 +27,47 @@ const named = <M, K extends keyof M>(p: Promise<M>, key: K) =>
   p.then((m) => ({ default: m[key] as unknown as OverlayComponent }))
 
 export const OVERLAYS: Record<OverlayId, OverlayDef> = {
-  users: { access: "admin", legacyPaths: ["/users"],
+  users: { ...OVERLAY_ACCESS.users,
     load: () => named(import("@/features/cockpit/admin/UsersOverlay"), "UsersOverlay") },
-  modules: { access: "admin", legacyPaths: ["/modules"],
+  modules: { ...OVERLAY_ACCESS.modules,
     load: () => named(import("@/features/cockpit/admin/ModulesOverlay"), "ModulesOverlay") },
-  plugins: { access: "admin", legacyPaths: ["/plugins"],
+  plugins: { ...OVERLAY_ACCESS.plugins,
     load: () => named(import("@/features/cockpit/admin/PluginsOverlay"), "PluginsOverlay") },
   // Eigene Zugangsdaten für alle; Admin-Teile blendet das Fenster selbst per Rolle ein.
-  credentials: { access: "everyone", legacyPaths: ["/credentials"],
+  credentials: { ...OVERLAY_ACCESS.credentials,
     load: () => named(import("@/features/cockpit/admin/CredentialsOverlay"), "CredentialsOverlay") },
-  // Lesen für alle (Backend require_auth), schreiben nur Admin; Lesemodus folgt in W2b.
-  mcp: { access: "everyone", legacyPaths: ["/mcp"],
+  // Lesen für alle (Backend require_auth), schreiben nur Admin (Lesemodus im Fenster).
+  mcp: { ...OVERLAY_ACCESS.mcp,
     load: () => named(import("@/features/cockpit/admin/McpOverlay"), "McpOverlay") },
-  llm: { access: "admin", legacyPaths: ["/llm"],
+  llm: { ...OVERLAY_ACCESS.llm,
     load: () => named(import("@/features/cockpit/admin/LlmOverlay"), "LlmOverlay") },
-  extensions: { access: "admin", legacyPaths: ["/extensions"],
+  extensions: { ...OVERLAY_ACCESS.extensions,
     load: () => named(import("@/features/cockpit/admin/ExtensionsOverlay"), "ExtensionsOverlay") },
   // Nicht-Admins lesen den System-Zustand (wie bisher auf /system).
-  system: { access: "everyone", legacyPaths: ["/system"],
+  system: { ...OVERLAY_ACCESS.system,
     load: () => named(import("@/features/cockpit/admin/SystemOverlay"), "SystemOverlay") },
-  "system-settings": { access: "admin", legacyPaths: ["/system/settings"],
+  "system-settings": { ...OVERLAY_ACCESS["system-settings"],
     load: () => named(import("@/features/cockpit/admin/SystemSettingsOverlay"), "SystemSettingsOverlay") },
-  containers: { access: { capability: "core.containers" }, legacyPaths: ["/containers"],
+  containers: { ...OVERLAY_ACCESS.containers,
     load: () => named(import("./ContainersSection"), "ContainersSection") },
-  vms: { access: { capability: "core.vms" }, legacyPaths: ["/vms"],
+  vms: { ...OVERLAY_ACCESS.vms,
     load: () => named(import("@/features/cockpit/admin/VMsOverlay"), "VMsOverlay") },
-  nodes: { access: "admin", legacyPaths: ["/nodes"],
+  nodes: { ...OVERLAY_ACCESS.nodes,
     load: () => named(import("@/features/cockpit/admin/NodesOverlay"), "NodesOverlay") },
-  jobs: { access: "admin", legacyPaths: ["/jobs"],
+  jobs: { ...OVERLAY_ACCESS.jobs,
     load: () => named(import("@/features/cockpit/admin/JobsOverlay"), "JobsOverlay") },
-  "scheduled-tasks": { access: "admin", legacyPaths: ["/scheduled-tasks"],
+  "scheduled-tasks": { ...OVERLAY_ACCESS["scheduled-tasks"],
     load: () => named(import("@/features/cockpit/admin/ScheduledTasksOverlay"), "ScheduledTasksOverlay") },
-  access: { access: "admin", legacyPaths: ["/access"],
+  access: { ...OVERLAY_ACCESS.access,
     load: () => named(import("@/features/access/GrantsOverlay"), "GrantsOverlay") },
-  archive: { access: "admin", legacyPaths: ["/archive"],
+  archive: { ...OVERLAY_ACCESS.archive,
     load: () => named(import("@/features/archive/ArchiveOverlay"), "ArchiveOverlay") },
-  federation: { access: { capability: "core.federation" }, legacyPaths: ["/federation"],
+  federation: { ...OVERLAY_ACCESS.federation,
     load: () => named(import("@/features/cockpit/admin/FederationOverlay"), "FederationOverlay") },
   // /zahnfee = Auswertung (frühere Seite), /zahnfee-config = Admin-Kachel (öffnet tab=einstellungen).
-  zahnfee: { access: "admin", legacyPaths: ["/zahnfee", "/zahnfee-config"],
+  zahnfee: { ...OVERLAY_ACCESS.zahnfee,
     load: () => named(import("@/features/cockpit/admin/ZahnfeeOverlay"), "ZahnfeeOverlay") },
-  "agent-rights": { access: "admin", legacyPaths: ["/agent-rights"],
+  "agent-rights": { ...OVERLAY_ACCESS["agent-rights"],
     load: () => named(import("@/features/cockpit/admin/AgentRightsOverlay"), "AgentRightsOverlay") },
 }
 
@@ -78,19 +75,6 @@ export const OVERLAY_IDS = Object.keys(OVERLAYS) as OverlayId[]
 
 export function isOverlayId(value: string | null | undefined): value is OverlayId {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(OVERLAYS, value)
-}
-
-/**
- * Darf `access` dieses Fenster öffnen?
- * Admin → alles. "everyone" → jeder Eingeloggte. {capability} → nur mit dieser Freigabe.
- * Ohne geladene Freigaben (null) → nein; der Host entscheidet dann über die Rolle (siehe OverlayHost).
- */
-export function overlayAllowed(def: OverlayDef, access: MyAccess | null): boolean {
-  if (!access) return false
-  if (access.admin) return true
-  if (def.access === "everyone") return true
-  if (def.access === "admin") return false
-  return Boolean(access.capabilities[def.access.capability])
 }
 
 /** Aktions-Kennungen der Admin-Kacheln, die nicht über ihren Pfad auflösbar sind. */
