@@ -120,8 +120,9 @@ Rechts bearbeitest du das gewählte Template. Nur Admins können speichern, ande
 - **Modellkette**: bis zu drei Stufen, **1 · Primär**, **2 · Failover** und **3 · Notfall**. HydraHive nimmt zuerst
   das Primärmodell. Meldet der Anbieter ein Limit, ein leeres Konto, Überlastung oder eine ungültige Anmeldung, oder
   läuft die Anfrage in eine Zeitüberschreitung oder kommt eine leere Antwort, geht es mit der nächsten Stufe
-  weiter. Liegen zwei Stufen beim selben
-  Anbieter, warnt dich die Seite, denn bei einer Kontosperre hilft das nicht.
+  weiter. Liegen zwei Stufen beim selben Anbieter, warnt dich die Seite, denn bei einer Kontosperre hilft das nicht.
+  Steht unter einer Stufe in Rot „Dieses Modell bietet gerade kein eingetragener Anbieter an.“, fehlt der passende
+  Anbieter oder das Modell ist dort nicht mehr im Angebot. Wähle dann ein anderes Modell oder trage den Anbieter ein.
 - Der Haken **Nur auf Abruf (z. B. Security vor dem Merge)** markiert Spezialisten, die nur bei Bedarf gerufen werden.
 - **Budget & Antworten**:
   - **Iterationen**: wie viele Schritte der Agent in einem Lauf höchstens macht.

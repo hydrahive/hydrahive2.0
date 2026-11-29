@@ -141,5 +141,10 @@
      "narrative": "Die Zauberbohnen sind bis in die Wolken gewachsen. Geerntet wird mit Leiter und Korb am Seil, gegossen erst nach dem Vollmond.",
      "ergebnisse": ["Erst ernten, dann gießen.", "Die obersten Schoten werden festgebunden."],
      "lehren": ["Zauberbohnen nur bei Vollmond gießen."]}
+  ],
+  "llm_anbieter": [
+    {"id": "anthropic", "name": "Anthropic", "schluessel": "PLATZHALTER-kein-echter-schluessel-anth", "modelle": []},
+    {"id": "openrouter", "name": "OpenRouter", "schluessel": "PLATZHALTER-kein-echter-schluessel-orou",
+     "modelle": ["zauberspiegel/spieglein-1"]}
   ]
 }

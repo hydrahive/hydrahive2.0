@@ -58,6 +58,7 @@ class FakeApi:
             self.users[u] = {"pw": "maerchen-test", "role": "user"}
         self.projects, self.agents, self.sessions, self.flows, self.creds, self.keys = [], [], [], [], {}, {}
         self.tokens: dict[str, str] = {}
+        self.llm = {"providers": [], "default_model": ""}
         self.calls: list[tuple[str, str]] = []
         self.n = 0
 
@@ -126,6 +127,13 @@ class FakeApi:
                  "project_id": body.get("project_id"), "title": body.get("title")}
             self.sessions.append(s)
             return 201, s
+        if path == "/api/llm":
+            if self.users.get(who, {}).get("role") != "admin":
+                return 403, {"detail": {"code": "admin_required"}}
+            if method == "GET":
+                return 200, json.loads(json.dumps(self.llm))
+            self.llm = json.loads(json.dumps(body))
+            return 200, self.llm
         if path == "/api/butler/flows":
             if method == "GET":
                 return 200, [f for f in self.flows if f["owner"] == who]
@@ -512,3 +520,32 @@ def test_d2_chats_stehen_in_der_sitzungsliste_des_agenten(seed_local, instanz):
     assert eintrag["project"] == instanz["project_id"]
     seed_local.run(instanz["daten"])                               # zweiter Lauf: bleibt ein Eintrag
     assert len([x for x in _sessions.session_list(s.agent_id, limit=100) if x["id"] == s.id]) == 1
+
+
+
+def test_d1_llm_anbieter_mit_platzhalter_nur_wenn_noch_keiner_da_ist(seed, daten):
+    """Bilder LLM-Seite 29.11.: Ohne Anbieter ist die Seite leer. Vorhandene Anbieter werden nie überschrieben."""
+    api = FakeApi()
+    api.llm["default_model"] = "bleibt"
+    _run(seed, api, daten)
+    assert [p["id"] for p in api.llm["providers"]] == [a["id"] for a in daten["llm_anbieter"]]
+    assert all("PLATZHALTER" in p["api_key"] for p in api.llm["providers"])
+    assert api.llm["default_model"] == "bleibt"                    # Rest der Konfiguration bleibt erhalten
+    echt = FakeApi()
+    echt.llm["providers"] = [{"id": "anthropic", "name": "Anthropic", "api_key": "echt", "models": []}]
+    _run(seed, echt, daten)
+    assert echt.llm["providers"] == [{"id": "anthropic", "name": "Anthropic", "api_key": "echt", "models": []}]
+    assert ("PUT", "/api/llm") not in echt.calls
+
+
+
+@pytest.mark.parametrize("url,lax", [
+    ("https://192.168.1.5", True), ("https://10.0.0.2:8443", True), ("https://127.0.0.1", True),
+    ("http://192.168.1.5", False), ("https://8.8.8.8", False), ("https://hydrahive.example", False),
+    ("https://192.0.2.1", False),
+])
+def test_d5_zertifikat_nur_bei_heimnetz_ip_nicht_geprueft(seed, url, lax):
+    """Echter Lauf 29.11.: seed.py scheiterte am selbstsignierten Zertifikat des Handbuch-Containers."""
+    import ssl
+    ctx = seed.ssl_context(url)
+    assert (ctx is not None and ctx.verify_mode == ssl.CERT_NONE) is lax
