@@ -1,10 +1,9 @@
 import { useCallback } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
-import { nextOverlayParams } from "./overlayParams"
+import { nextOverlayParams, OVERLAY_OPENED_KEY } from "./overlayParams"
 import { isOverlayId, type OverlayId } from "./registry"
 
-/** Merker im History-State: dieses Fenster wurde per open() in dieser Sitzung geöffnet. */
-const OPENED_KEY = "hhOverlayOpened"
+const OPENED_KEY = OVERLAY_OPENED_KEY
 
 /**
  * Fenster öffnen/schließen über `?section=` (Review-Welle 2, W2a).

@@ -10,6 +10,7 @@ export type OverlayId =
   | "users" | "modules" | "plugins" | "credentials" | "mcp" | "llm" | "extensions"
   | "system" | "system-settings" | "containers" | "vms" | "nodes" | "jobs"
   | "scheduled-tasks" | "access" | "archive" | "federation" | "zahnfee" | "agent-rights" | "research-apis"
+  | "setup"
 
 export type OverlayAccess = "admin" | "everyone" | { capability: string }
 
@@ -41,6 +42,8 @@ export const OVERLAY_ACCESS: Record<OverlayId, OverlayAccessDef> = {
   "agent-rights": { access: "admin", legacyPaths: ["/agent-rights"] },
   // Review-Welle 3, W3c (R9): Backend /api/research-apis ist require_admin.
   "research-apis": { access: "admin", legacyPaths: ["/research-apis"] },
+  // Erststart-Assistent (docs/specs/erststart-assistent.md, E6): Einrichtung schreibt /api/llm (require_admin).
+  setup: { access: "admin", legacyPaths: [] },
 }
 
 /**

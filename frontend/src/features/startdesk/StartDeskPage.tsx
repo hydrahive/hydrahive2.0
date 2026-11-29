@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Search } from "lucide-react"
 import { useAuthStore } from "@/features/auth/useAuthStore"
+import { useSetupAutoOpen } from "@/features/setup/useSetupAutoOpen"
 import { CockpitTopbar } from "@/features/cockpit/CockpitTopbar"
 import type { NavItem } from "@/shared/nav-config"
 import { BuddyButton } from "./BuddyButton"
@@ -18,6 +19,8 @@ function greeting(now: Date): string {
 
 export function StartDeskPage() {
   const navigate = useNavigate()
+  // Erststart-Assistent (E6): öffnet „Erste Einrichtung“ für Admins ohne Sprachmodell von selbst.
+  useSetupAutoOpen()
   const username = useAuthStore((s) => s.username)
   const { areas, label } = useAreas()
   const prefs = useAreaPrefs()

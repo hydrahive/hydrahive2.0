@@ -1,5 +1,6 @@
 // Erststart-Assistent, Etappe E2 (docs/specs/erststart-assistent.md): reine Logik ohne DOM und ohne Netz.
 import type { LlmConfig, LlmProvider } from "@/features/llm/api"
+import { KNOWN_PROVIDERS } from "@/features/llm/_llm_providers"
 
 /** Antwort von GET /api/setup/status (Etappe E1). */
 export interface SetupStatus {
@@ -74,4 +75,9 @@ export function isLlmNotConfigured(error: unknown): boolean {
 /** Lesbare Fehlermeldung (api-client übersetzt `coded`-Fehler bereits über errors.json). */
 export function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
+}
+
+/** Anzeigename eines Anbieters aus der vorhandenen Anbieterliste, sonst die ID. */
+export function providerLabel(id: string): string {
+  return KNOWN_PROVIDERS.find((p) => p.id === id)?.name ?? id
 }

@@ -1,5 +1,8 @@
 import type { OverlayId } from "./registry"
 
+/** Merker im History-State: dieses Fenster wurde per open() in dieser Sitzung geöffnet (close() geht dann zurück). */
+export const OVERLAY_OPENED_KEY = "hhOverlayOpened"
+
 /** URL-Teile, die zu genau einem Fenster gehören und beim Wechsel/Schließen wegmüssen. */
 export const OVERLAY_SCOPED = ["container", "tab"] as const
 
