@@ -18,6 +18,9 @@ describe("TILE_ART", () => {
       expect(TILE_ART[k], k).toMatch(/^\/kacheln\/[a-z-]+\.webp$/)
     }
   })
+  it("Modul Familie hat sein Kachelbild (Zieldokument familie-kalender.md, K2)", () => {
+    expect(tileArt("/familie")).toBe("/kacheln/familie.webp")
+  })
   it("unbekanntes Ziel: kein Bild (Kachel bleibt beim Symbol)", () => {
     expect(tileArt("/gibtsnicht")).toBeNull()
     expect(tileArt("toString")).toBeNull()
