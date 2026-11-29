@@ -25,14 +25,6 @@ class EnrollmentResult:
     certificate_expires_at: str
 
 
-def _token_row(conn: sqlite3.Connection, digest: str):
-    return conn.execute(
-        """SELECT token_id, requested_name, expires_at, consumed_at
-           FROM compute_enrollment_tokens WHERE token_hmac = ?""",
-        (digest,),
-    ).fetchone()
-
-
 def _recovered_result(
     conn: sqlite3.Connection,
     *,
@@ -62,6 +54,13 @@ def _recovered_result(
     )
 
 
+def _recover_or_fail(conn: sqlite3.Connection, *, token_id: str, csr_sha256: str) -> EnrollmentResult:
+    recovered = _recovered_result(conn, token_id=token_id, csr_sha256=csr_sha256)
+    if recovered is None:
+        raise enrollment.EnrollmentError()
+    return recovered
+
+
 def enroll_node(
     *,
     token: str,
@@ -74,19 +73,11 @@ def enroll_node(
     digest = enrollment.token_digest(token)
     csr_bytes = csr_pem.encode("utf-8")
     csr_sha256 = hashlib.sha256(csr_bytes).hexdigest()
-    timestamp = now_iso()
     with db() as conn:
-        token_row = _token_row(conn, digest)
-        if token_row is None:
-            raise enrollment.EnrollmentError()
-        if token_row["consumed_at"] is not None:
-            recovered = _recovered_result(conn, token_id=token_row["token_id"], csr_sha256=csr_sha256)
-            if recovered is None:
-                raise enrollment.EnrollmentError()
-            return recovered
-        if token_row["expires_at"] <= timestamp:
-            raise enrollment.EnrollmentError()
-        requested_name = token_row["requested_name"]
+        state = enrollment.lookup_token(conn, digest, now=now_iso())
+        if state.consumed:
+            return _recover_or_fail(conn, token_id=state.token_id, csr_sha256=csr_sha256)
+        requested_name = state.requested_name
 
     if protocol_version != 1:
         raise enrollment.EnrollmentError()
@@ -102,17 +93,11 @@ def enroll_node(
     )
 
     with db(immediate=True) as conn:
-        token_row = _token_row(conn, digest)
-        if token_row is None:
-            raise enrollment.EnrollmentError()
-        if token_row["consumed_at"] is not None:
-            recovered = _recovered_result(conn, token_id=token_row["token_id"], csr_sha256=csr_sha256)
-            if recovered is None:
-                raise enrollment.EnrollmentError()
-            return recovered
-        if token_row["expires_at"] <= now_iso():
-            raise enrollment.EnrollmentError()
         timestamp = now_iso()
+        state = enrollment.lookup_token(conn, digest, now=timestamp)
+        if state.consumed:
+            return _recover_or_fail(conn, token_id=state.token_id, csr_sha256=csr_sha256)
+        enrollment.mark_consumed(conn, state.token_id, now=timestamp)
         recovery_until = (
             (datetime.now(UTC) + timedelta(minutes=RECOVERY_WINDOW_MINUTES)).isoformat().replace("+00:00", "Z")
         )
@@ -135,16 +120,12 @@ def enroll_node(
             ),
         )
         conn.execute(
-            "UPDATE compute_enrollment_tokens SET consumed_at = ? WHERE token_id = ? AND consumed_at IS NULL",
-            (timestamp, token_row["token_id"]),
-        )
-        conn.execute(
             """INSERT INTO compute_enrollment_results
                    (token_id, csr_sha256, node_id, certificate_pem,
                     certificate_expires_at, recovery_until, created_at)
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (
-                token_row["token_id"],
+                state.token_id,
                 csr_sha256,
                 node_id,
                 issued.certificate_pem.decode("ascii"),
@@ -155,7 +136,7 @@ def enroll_node(
         )
         audit.record_in_connection(
             conn,
-            actor=f"enrollment:{token_row['token_id']}",
+            actor=f"enrollment:{state.token_id}",
             action="node.enrolled",
             node_id=node_id,
             details={"agent_version": agent_version, "protocol_version": protocol_version},

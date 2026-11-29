@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from hydrahive.api.routes import containers_crud
-from hydrahive.compute import db as node_db
+from tests import _compute_nodes as node_db
 from hydrahive.compute import jobs
 from hydrahive.containers import db as cdb
 from hydrahive.containers import remote
