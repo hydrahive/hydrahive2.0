@@ -19,6 +19,13 @@ export function lastCockpit(): string {
   return v
 }
 
+/** Welche Route das Layout merken soll (null = keine). `/admin` nur für Admins. */
+export function cockpitToRemember(pathname: string, isCockpitRoute: boolean, role: string | null): string | null {
+  if (!isCockpitRoute) return null
+  if ((pathname === "/admin" || pathname.startsWith("/admin/")) && role !== "admin") return null
+  return pathname
+}
+
 /** Im Layout: beim Betreten einer Cockpit-Route merken (null = keine Cockpit-Route). */
 export function useRememberCockpit(cockpitPath: string | null): void {
   useEffect(() => { if (cockpitPath) rememberCockpit(cockpitPath) }, [cockpitPath])

@@ -13,7 +13,7 @@ import { AccessOutlet } from "@/features/access/AccessOutlet"
 import { useMyAccess } from "@/features/access/useMyAccess"
 import { HelpAssistant } from "@/features/helpdesk/HelpAssistant"
 import { OverlaySlot } from "@/features/overlays/OverlaySlot"
-import { useRememberCockpit } from "@/features/overlays/lastCockpit"
+import { cockpitToRemember, useRememberCockpit } from "@/features/overlays/lastCockpit"
 
 /** LayoutHost — sammelt gemeinsames Chrome (Nav, Update-State) und hält globale
  *  Overlays (Bento, UpdateModal). Es gibt nur ein Design: Cockpits laufen im
@@ -35,7 +35,9 @@ export function Layout() {
     ...cockpitModuleItems().map((i) => i.path)]
   const isCockpitRoute = cockpitPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))
   // Zuletzt genutztes Cockpit merken: alte Adressen (OverlayEntry) öffnen ihr Fenster darüber (Welle 2, E1 B).
-  useRememberCockpit(isCockpitRoute ? pathname : null)
+  // /admin nur für Admins merken: Nicht-Admins leitet AdminGuard weg, ein Merker würde
+  // spätere Fenster-Einstiege (OverlayEntry) dorthin und damit ins Leere schicken.
+  useRememberCockpit(cockpitToRemember(pathname, isCockpitRoute, role))
 
   const access = useMyAccess()
   const visible = visibleItems(role, access)

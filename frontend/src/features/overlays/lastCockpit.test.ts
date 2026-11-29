@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { DEFAULT_COCKPIT, LAST_COCKPIT_KEY, lastCockpit, rememberCockpit } from "./lastCockpit"
+import { DEFAULT_COCKPIT, LAST_COCKPIT_KEY, cockpitToRemember, lastCockpit, rememberCockpit } from "./lastCockpit"
 
 const store = new Map<string, string>()
 vi.stubGlobal("sessionStorage", {
@@ -21,5 +21,11 @@ describe("lastCockpit (Welle 2, E1 B)", () => {
       store.set(LAST_COCKPIT_KEY, v)
       expect(lastCockpit(), v).toBe(DEFAULT_COCKPIT)
     }
+  })
+  it("merkt nur Cockpit-Routen, /admin nur für Admins", () => {
+    expect(cockpitToRemember("/projects", true, "user")).toBe("/projects")
+    expect(cockpitToRemember("/dashboard", false, "admin")).toBeNull()
+    expect(cockpitToRemember("/admin", true, "user")).toBeNull()
+    expect(cockpitToRemember("/admin", true, "admin")).toBe("/admin")
   })
 })
