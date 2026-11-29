@@ -1,17 +1,20 @@
 from __future__ import annotations
+import logging
 import mimetypes
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from hydrahive.api.middleware.auth import require_auth
+from hydrahive.api.middleware.errors import coded
 from hydrahive.agents import config as agents_config
 from hydrahive.agents._paths import ensure_workspace
 from hydrahive.workspace._paths import resolve_in_workspace, WorkspacePathError
 from hydrahive.workspace._tree import list_dir, read_file, write_file
 from hydrahive.workspace import _git_status as gs
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/workspace", tags=["workspace"])
 
 
@@ -20,7 +23,7 @@ def _root_for(agent_id: str, auth: tuple[str, str]):
     agent = agents_config.get(agent_id)
     # 404 (nicht 403) wenn fremd — Existenz fremder Agents nicht leaken
     if not agent or (role != "admin" and agent.get("owner") != username):
-        raise HTTPException(status_code=404, detail="agent_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "agent_not_found")
     return ensure_workspace(agent)
 
 
@@ -34,13 +37,13 @@ def get_tree(
     try:
         abs_path = resolve_in_workspace(root, path)
     except WorkspacePathError:
-        raise HTTPException(status_code=403, detail="path_outside_workspace")
+        raise coded(status.HTTP_403_FORBIDDEN, "path_outside_workspace")
     try:
         return list_dir(abs_path)
     except NotADirectoryError:
-        raise HTTPException(status_code=400, detail="not_a_directory")
+        raise coded(status.HTTP_400_BAD_REQUEST, "not_a_directory")
     except FileNotFoundError:
-        raise HTTPException(status_code=404, detail="not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "path_not_found")
 
 
 @router.get("/file")
@@ -53,13 +56,13 @@ def get_file(
     try:
         abs_path = resolve_in_workspace(root, path)
     except WorkspacePathError:
-        raise HTTPException(status_code=403, detail="path_outside_workspace")
+        raise coded(status.HTTP_403_FORBIDDEN, "path_outside_workspace")
     try:
         return {"path": path, "content": read_file(abs_path)}
     except FileNotFoundError:
-        raise HTTPException(status_code=404, detail="file_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "file_not_found")
     except ValueError:
-        raise HTTPException(status_code=413, detail="file_too_large")
+        raise coded(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "file_too_large")
 
 
 class WriteBody(BaseModel):
@@ -77,11 +80,11 @@ def put_file(
     try:
         abs_path = resolve_in_workspace(root, body.path)
     except WorkspacePathError:
-        raise HTTPException(status_code=403, detail="path_outside_workspace")
+        raise coded(status.HTTP_403_FORBIDDEN, "path_outside_workspace")
     try:
         write_file(abs_path, body.content)
     except ValueError:
-        raise HTTPException(status_code=413, detail="file_too_large")
+        raise coded(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "file_too_large")
     return {"ok": True}
 
 
@@ -96,9 +99,9 @@ def get_raw(
     try:
         abs_path = resolve_in_workspace(root, path)
     except WorkspacePathError:
-        raise HTTPException(status_code=403, detail="path_outside_workspace")
+        raise coded(status.HTTP_403_FORBIDDEN, "path_outside_workspace")
     if not abs_path.is_file():
-        raise HTTPException(status_code=404, detail="file_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "file_not_found")
     media_type = mimetypes.guess_type(abs_path.name)[0] or "application/octet-stream"
     # Workspace-Inhalt ist untrusted (Agenten schreiben autonom). Stored-XSS-Schutz
     # für aktiv renderbare Typen (SVG/HTML): FileResponse(filename=) setzt bereits
@@ -117,7 +120,7 @@ def _repo_path(agent_id: str, auth: tuple[str, str], repo: str):
     root = _root_for(agent_id, auth)
     repo_path = gs.resolve_repo(root, repo)
     if repo_path is None:
-        raise HTTPException(status_code=404, detail="repo_not_found")
+        raise coded(status.HTTP_404_NOT_FOUND, "repo_not_found")
     return repo_path
 
 
@@ -150,7 +153,7 @@ def git_diff(
     try:
         resolve_in_workspace(repo_path, file)
     except WorkspacePathError:
-        raise HTTPException(status_code=403, detail="path_outside_workspace")
+        raise coded(status.HTTP_403_FORBIDDEN, "path_outside_workspace")
     return {"diff": gs.diff(repo_path, file)}
 
 
@@ -170,11 +173,12 @@ def git_stage(
     try:
         resolve_in_workspace(repo_path, body.file)
     except WorkspacePathError:
-        raise HTTPException(status_code=403, detail="path_outside_workspace")
+        raise coded(status.HTTP_403_FORBIDDEN, "path_outside_workspace")
     try:
         gs.stage(repo_path, body.file, body.staged)
     except RuntimeError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.warning("git stage fehlgeschlagen (%s): %s", body.file, e)
+        raise coded(status.HTTP_400_BAD_REQUEST, "git_stage_failed")
     return {"ok": True}
 
 
@@ -190,9 +194,10 @@ def git_commit(
     auth: Annotated[tuple[str, str], Depends(require_auth)],
 ) -> dict:
     if not body.message.strip():
-        raise HTTPException(status_code=400, detail="empty_message")
+        raise coded(status.HTTP_400_BAD_REQUEST, "empty_message")
     repo_path = _repo_path(body.agent_id, auth, body.repo)
     try:
         return {"sha": gs.commit(repo_path, body.message)}
     except RuntimeError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.warning("git commit fehlgeschlagen: %s", e)
+        raise coded(status.HTTP_400_BAD_REQUEST, "git_commit_failed")
