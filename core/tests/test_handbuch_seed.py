@@ -54,8 +54,8 @@ def daten():
 class FakeApi:
     def __init__(self, extra_users=()):
         self.users = {"admin": {"pw": ENV["HH_HANDBUCH_PW"], "role": "admin"}}
-        for u in extra_users:
-            self.users[u] = {"pw": "x", "role": "user"}
+        for u in extra_users:   # vorhandene Märchen-Nutzer haben das Passwort, das seed.py beim Anlegen vergibt
+            self.users[u] = {"pw": "maerchen-test", "role": "user"}
         self.projects, self.agents, self.sessions, self.flows, self.creds, self.keys = [], [], [], [], {}, {}
         self.tokens: dict[str, str] = {}
         self.calls: list[tuple[str, str]] = []
