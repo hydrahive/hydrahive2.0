@@ -16,7 +16,10 @@ was dich am meisten interessiert.
 - **Token-Verbrauch** — heutiger Verbrauch und Kosten, inkl. Cache-Nutzung.
   Nützlich, um Ausgaben im Blick zu behalten.
 - **Verbindungen** — Status von **Tailscale** (sicheres Netzwerk) und
-  **AgentLink** (Agent-zu-Agent-Kommunikation).
+  **AgentLink** (Agent-zu-Agent-Kommunikation). AgentLink zeigt einen von drei
+  Zuständen: **nicht installiert** (grau, auf diesem System ist kein AgentLink
+  eingerichtet, das ist kein Fehler), **getrennt** (rot, AgentLink ist
+  eingerichtet, antwortet aber nicht) und **Fehler** (rot, alles andere).
 - **MiniMax-Nutzung** — Verbrauch, falls du MiniMax als Anbieter nutzt.
 - **Sessions & Agenten** — deine letzten Konversationen und die vorhandenen
   Agenten, mit direktem Sprung hinein.
