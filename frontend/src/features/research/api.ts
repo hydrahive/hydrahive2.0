@@ -6,6 +6,9 @@ import { api } from "@/shared/api-client"
 
 export type ResearchCategory = "literatur" | "medikamente" | "krankheiten_gene" | "studien"
 
+/** Anzeige-Reihenfolge der Kategorien im Fenster. */
+export const CATEGORY_ORDER: ResearchCategory[] = ["literatur", "medikamente", "krankheiten_gene", "studien"]
+
 export interface ResearchApiPublic {
   id: string
   name: string

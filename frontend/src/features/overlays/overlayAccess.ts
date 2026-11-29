@@ -3,13 +3,13 @@ import type { MyAccess } from "@/features/access/types"
 /**
  * Zugriff und alte Adressen je Bereichsfenster – ohne Lader (Review-Welle 2).
  * Eigene Datei, damit Menüs (nav-config, Startseite) die Freigaben prüfen können,
- * ohne das Register mit seinen 19 dynamischen Importen in den Start zu ziehen.
+ * ohne das Register mit seinen dynamischen Importen in den Start zu ziehen.
  * Das Register (registry.ts) ergänzt hier nur die Lader.
  */
 export type OverlayId =
   | "users" | "modules" | "plugins" | "credentials" | "mcp" | "llm" | "extensions"
   | "system" | "system-settings" | "containers" | "vms" | "nodes" | "jobs"
-  | "scheduled-tasks" | "access" | "archive" | "federation" | "zahnfee" | "agent-rights"
+  | "scheduled-tasks" | "access" | "archive" | "federation" | "zahnfee" | "agent-rights" | "research-apis"
 
 export type OverlayAccess = "admin" | "everyone" | { capability: string }
 
@@ -39,6 +39,8 @@ export const OVERLAY_ACCESS: Record<OverlayId, OverlayAccessDef> = {
   federation: { access: { capability: "core.federation" }, legacyPaths: ["/federation"] },
   zahnfee: { access: "admin", legacyPaths: ["/zahnfee", "/zahnfee-config"] },
   "agent-rights": { access: "admin", legacyPaths: ["/agent-rights"] },
+  // Review-Welle 3, W3c (R9): Backend /api/research-apis ist require_admin.
+  "research-apis": { access: "admin", legacyPaths: ["/research-apis"] },
 }
 
 /**

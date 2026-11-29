@@ -69,6 +69,9 @@ export const OVERLAYS: Record<OverlayId, OverlayDef> = {
     load: () => named(import("@/features/cockpit/admin/ZahnfeeOverlay"), "ZahnfeeOverlay") },
   "agent-rights": { ...OVERLAY_ACCESS["agent-rights"],
     load: () => named(import("@/features/cockpit/admin/AgentRightsOverlay"), "AgentRightsOverlay") },
+  // Recherche-Quellen für fetch_url (Review-Welle 3, W3c): nur Admin wie die Backend-Route.
+  "research-apis": { ...OVERLAY_ACCESS["research-apis"],
+    load: () => named(import("@/features/research/ResearchApisOverlay"), "ResearchApisOverlay") },
 }
 
 export const OVERLAY_IDS = Object.keys(OVERLAYS) as OverlayId[]

@@ -27,6 +27,7 @@
     "containers": "Container",
     "butler": "Butler",
     "llm": "LLM",
+    "research_apis": "Recherche-Quellen",
     "mcp": "MCP",
     "skills": "Skills",
     "credentials": "Zugangsdaten",

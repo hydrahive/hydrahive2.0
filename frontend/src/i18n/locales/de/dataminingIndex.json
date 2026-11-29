@@ -1,0 +1,19 @@
+{
+  "title": "Suchindex",
+  "coverage_loading": "Abdeckung wird geladen…",
+  "coverage": "{{docs}} Dokumente im Index · {{missing}} fehlen · {{stale}} veraltet",
+  "coverage_complete": "{{docs}} Dokumente im Index · vollständig",
+  "coverage_inactive": "Datamining-Spiegel ist nicht aktiv – kein Suchindex vorhanden.",
+  "coverage_error": "Abdeckung nicht abrufbar: {{error}}",
+  "sync": "Index nachholen",
+  "sync_hint": "Fehlende und veraltete Dokumente des Suchindex neu aufbauen. Kann bei großem Rückstand einige Minuten dauern.",
+  "backfill": "Volltext nachtragen",
+  "backfill_hint": "Gekürzte Werkzeug-Ausgaben vollständig in den Index übernehmen.",
+  "running": "läuft…",
+  "sync_done": "Index nachgeholt: {{refreshed}} Dokumente neu gebaut in {{rounds}} Runden.",
+  "sync_done_full": "Index komplett neu aufgebaut, danach {{refreshed}} Dokumente nachgeholt.",
+  "backfill_done": "Volltext nachgetragen: {{written}} neue Stücke aus {{calls}} Werkzeug-Aufrufen ({{no_base}} ohne Ursprungseintrag).",
+  "reason_mirror_inactive": "Nicht ausgeführt: Der Datamining-Spiegel ist nicht aktiv.",
+  "reason_other": "Nicht ausgeführt: {{reason}}",
+  "failed": "Fehlgeschlagen: {{error}}"
+}

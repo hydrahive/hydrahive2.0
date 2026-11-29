@@ -189,3 +189,25 @@ describe("Einstieg /extensions (W2b)", () => {
     expectNoAccess(entryTarget("/extensions", "extensions"))
   })
 })
+
+describe("Fenster research-apis (Welle 3, W3c, R9)", () => {
+  it("Route research-apis ist ein OverlayEntry id=research-apis", () => {
+    expect(routeElement("research-apis")).toBe('<OverlayEntry id="research-apis" />')
+  })
+
+  it("/research-apis → ?section=research-apis öffnet als Admin das Fenster, Lader liefert ResearchApisOverlay (lazy)", () => {
+    h.access = ADMIN; h.role = "admin"
+    const ziel = entryTarget("/research-apis", "research-apis")
+    expect(ziel).toBe("/dashboard?section=research-apis")
+    expectWindow(ziel, "research-apis")
+    expect(REGISTRY).toContain('import("@/features/research/ResearchApisOverlay"), "ResearchApisOverlay")')
+  })
+
+  it("Nicht-Admin (auch mit Freigaben) per Adresse → „Kein Zugriff“, Fenster wird nicht geladen", () => {
+    h.access = user({ "core.vms": "manage", "core.containers": "manage", "core.federation": "manage" })
+    h.loaded.delete("research-apis")
+    expectNoAccess(entryTarget("/research-apis", "research-apis"))
+    expectNoAccess("/admin?section=research-apis")
+    expect(h.loaded.has("research-apis")).toBe(false)
+  })
+})

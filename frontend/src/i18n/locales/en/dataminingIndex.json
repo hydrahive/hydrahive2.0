@@ -1,0 +1,19 @@
+{
+  "title": "Search index",
+  "coverage_loading": "Loading coverage…",
+  "coverage": "{{docs}} documents indexed · {{missing}} missing · {{stale}} outdated",
+  "coverage_complete": "{{docs}} documents indexed · complete",
+  "coverage_inactive": "Datamining mirror is not active – no search index available.",
+  "coverage_error": "Could not load coverage: {{error}}",
+  "sync": "Catch up index",
+  "sync_hint": "Rebuild missing and outdated search index documents. May take a few minutes with a large backlog.",
+  "backfill": "Backfill full text",
+  "backfill_hint": "Add truncated tool outputs to the index in full.",
+  "running": "running…",
+  "sync_done": "Index caught up: {{refreshed}} documents rebuilt in {{rounds}} rounds.",
+  "sync_done_full": "Index fully rebuilt, then {{refreshed}} documents caught up.",
+  "backfill_done": "Full text backfilled: {{written}} new chunks from {{calls}} tool calls ({{no_base}} without original entry).",
+  "reason_mirror_inactive": "Not run: the datamining mirror is not active.",
+  "reason_other": "Not run: {{reason}}",
+  "failed": "Failed: {{error}}"
+}

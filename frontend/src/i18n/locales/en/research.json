@@ -1,0 +1,26 @@
+{
+  "title": "Research sources",
+  "tile": "Research sources",
+  "description": "Scientific and medical sources that agents query via fetch_url. Sources without a key work right away; keys only where needed.",
+  "load_error": "Could not load research sources: {{error}}",
+  "save_error": "Saving failed: {{error}}",
+  "empty": "No research sources available.",
+  "categories": {
+    "literatur": "Literature and studies",
+    "medikamente": "Drugs and substances",
+    "krankheiten_gene": "Diseases, genes, diagnoses",
+    "studien": "Clinical trials"
+  },
+  "key_needed": "Key required",
+  "key_set": "Key set",
+  "enabled": "on",
+  "disabled": "off",
+  "key_placeholder_set": "•••• set – enter a new one to replace",
+  "key_placeholder_token": "Enter token",
+  "key_placeholder_key": "Enter API key",
+  "save": "Save",
+  "docs": "Docs ↗",
+  "test": "Test",
+  "test_ok": "OK ({{status}})",
+  "test_failed": "Error: {{error}}"
+}
