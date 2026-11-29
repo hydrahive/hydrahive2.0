@@ -37,6 +37,8 @@ async def check_update() -> dict:
     return {"commit": commit, "update_behind": behind}
 
 
+# Noch ohne Oberfläche, gehört zu docs/plans/agent-integrity-metrics.md (Anzeige offen).
+# Nicht als verwaist entfernen (Review Welle 3, R4).
 @router.get("/integrity/summary", dependencies=[Depends(require_admin)])
 def integrity_summary(hours: int = Query(24, ge=1, le=720)) -> dict:
     """Aggregierte Integrity-Signale ohne Inhalte oder Identitäten."""
