@@ -42,6 +42,22 @@ or script can use the HydraHive API without interactive login.
    safely. Afterwards it can't be viewed again.
 3. **Revoke** (delete) keys you no longer need — the token stops working instantly.
 
+## Pair the browser extension
+
+With the HydraHive extension for Chrome you manage several servers in one place.
+Pairing happens in your **Profile** under **Browser extension**:
+
+1. Press **Create pairing code**. The code works **once** and only for a few
+   minutes. It is shown only once.
+2. In the extension, enter the server and paste the code.
+3. The browser then appears under **Paired browsers**, with the name you gave it
+   and the time of its last access.
+
+The extension gets its **own key**, never your password. It is enough only for
+the extension itself, not for settings, users or the vault. The key lives in the
+browser. **Remove** blocks it immediately. If you lose a computer, remove the
+browser here.
+
 ## Common mistakes
 
 - **"Username already exists"** — Name is taken, choose another.
