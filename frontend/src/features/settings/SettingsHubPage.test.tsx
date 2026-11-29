@@ -31,13 +31,16 @@ describe("Meine Einstellungen: Umleitung", () => {
     expect(render("/settings/modules")).toContain('data-at="/admin?section=modules"')
     expect(render("/settings/connections")).toContain('data-at="/admin?section=system"')
     expect(render("/settings/zahnfee")).toContain('data-at="/admin?section=zahnfee"')
+    // Review-Welle 2, E5: Skills und Butler nur noch unter „Arbeiten mit Agenten“
+    expect(render("/settings/skills")).toContain('data-at="/skills"')
+    expect(render("/settings/butler")).toContain('data-at="/butler"')
   })
 })
 
 describe("Meine Einstellungen: Reiter statt Spalten", () => {
-  it("sechs Reiter in fester Reihenfolge, Kopf heißt „Meine Einstellungen“", () => {
+  it("vier Reiter in fester Reihenfolge, Kopf heißt „Meine Einstellungen“ (ohne Skills/Butler, Welle 2 E5)", () => {
     const h = render("/settings")
-    expect(tabs(h)).toEqual(["Agenten", "Projekte", "Kommunikation", "Zugangsdaten", "Skills", "Butler"])
+    expect(tabs(h)).toEqual(["Agenten", "Projekte", "Kommunikation", "Zugangsdaten"])
     expect(h).toContain("Meine Einstellungen")
   })
   it("Reiter folgt der URL", () => {

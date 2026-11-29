@@ -17,7 +17,19 @@ export const ADMIN_GROUP_TARGET: Record<string, string> = {
   zahnfee: "/admin?section=zahnfee",
 }
 
-/** Ziel im Admin-Cockpit oder null, wenn die Gruppe in „Meine Einstellungen“ bleibt. */
+/**
+ * Arbeitswerkzeuge, die früher auch im Hub standen (Review-Welle 2, E5): Skills und Butler
+ * gibt es nur noch unter „Arbeiten mit Agenten“ auf ihrer eigenen Seite.
+ */
+export const WORK_TOOL_TARGET: Record<string, string> = {
+  skills: "/skills",
+  butler: "/butler",
+}
+
+/** Neues Zuhause (Admin-Cockpit bzw. Werkzeug-Seite) oder null, wenn die Gruppe in „Meine Einstellungen“ bleibt. */
 export function legacyTarget(groupId: string | undefined): string | null {
-  return groupId && Object.hasOwn(ADMIN_GROUP_TARGET, groupId) ? ADMIN_GROUP_TARGET[groupId] : null
+  if (!groupId) return null
+  if (Object.hasOwn(ADMIN_GROUP_TARGET, groupId)) return ADMIN_GROUP_TARGET[groupId]
+  if (Object.hasOwn(WORK_TOOL_TARGET, groupId)) return WORK_TOOL_TARGET[groupId]
+  return null
 }
