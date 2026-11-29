@@ -19,6 +19,7 @@ from hydrahive.agentlink import (
     reconnect_attempts,
     restart_listener,
 )
+from hydrahive.agentlink import install_state
 from hydrahive.api.middleware.auth import require_admin, require_auth
 from hydrahive.api.middleware.errors import coded
 from hydrahive.settings import settings
@@ -32,19 +33,27 @@ async def status(_: Annotated[tuple[str, str], Depends(require_auth)]) -> dict:
         return {"configured": False, "connected": False}
 
     backend_reachable = False
+    answered = False
+    probe_error: BaseException | None = None
     specs: list[dict] = []
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
             r = await client.get(settings.agentlink_url.rstrip("/") + "/docs")
+            answered = True
             backend_reachable = r.status_code == 200
         if backend_reachable:
             specs = await list_specialists_with_meta()
     except Exception as e:
+        if not answered:
+            probe_error = e
         logger.debug("AgentLink-Status-Check fehlgeschlagen: %s", e)
 
+    connected = is_connected() or backend_reachable
     return {
         "configured": True,
-        "connected": is_connected() or backend_reachable,
+        "connected": connected,
+        # Review F2: connected | not_installed | disconnected | error (Definition in agentlink/install_state.py)
+        "state": install_state.classify(connected=connected, probe_error=probe_error, answered=answered),
         "ws_connected": is_connected(),
         "backend_reachable": backend_reachable,
         "last_error": last_error(),

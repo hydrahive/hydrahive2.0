@@ -7,6 +7,13 @@
 
 ``pending_notice()`` nennt die admin_only-Funktionen, die noch niemand
 freigegeben und deren Hinweis der Admin noch nicht bestätigt hat.
+
+Erststart (Review 29.11.2026, F1): Ist ``access_seen_capabilities`` noch leer,
+ist das eine frische Installation. Dann gibt es kein „nach dem Update“, und die
+admin_only-Funktionen werden gleich als bestätigt eingetragen. Sonst sähe der
+Admin auf einer frischen Installation das Banner „Neue Freigaben nach dem
+Update“ mit allen heiklen Funktionen. Spätere Läufe (Update bringt eine neue
+Funktion) melden diese weiter.
 """
 from __future__ import annotations
 
@@ -26,12 +33,14 @@ def apply_defaults() -> list[str]:
     new: list[str] = []
     with db(immediate=True) as c:
         seen = {r[0] for r in c.execute("SELECT capability FROM access_seen_capabilities")}
+        first_run = not seen
         for cap in catalog().all():
             if cap.id in seen:
                 continue
             c.execute(
-                "INSERT INTO access_seen_capabilities (capability, default_kind, first_seen) VALUES (?, ?, ?)",
-                (cap.id, cap.default, now_iso()),
+                "INSERT INTO access_seen_capabilities (capability, default_kind, first_seen, acknowledged) "
+                "VALUES (?, ?, ?, ?)",
+                (cap.id, cap.default, now_iso(), 1 if first_run else 0),
             )
             if cap.default == "everyone":
                 c.execute(
@@ -42,7 +51,9 @@ def apply_defaults() -> list[str]:
                 )
             audit(c, _SYSTEM, "bootstrap_default", f"cap:{cap.id}", cap.default)
             new.append(cap.id)
-    if new:
+    if new and first_run:
+        logger.info("access: Erststart, %d Funktionen eingerichtet, kein Update-Hinweis", len(new))
+    elif new:
         logger.info("access: %d neue Funktionen nach Default eingerichtet: %s", len(new), ", ".join(new))
     return new
 

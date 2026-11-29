@@ -9,7 +9,7 @@ import {
   AdminPanel,
   AdminStatus,
 } from "@/features/cockpit/admin/ui"
-import { relTime, type AgentLinkStatus } from "./_agentLinkHelpers"
+import { agentLinkStateView, relTime, type AgentLinkStatus } from "./_agentLinkHelpers"
 import { AgentLinkKnownAgents } from "./_AgentLinkKnownAgents"
 
 const REFRESH_MS = 10_000
@@ -75,23 +75,26 @@ export function AgentLinkCard() {
   }
 
   const Icon = status.connected ? Link2 : Link2Off
+  const { tone: stateTone, labelKey, notInstalled } = agentLinkStateView(status)
 
   return (
     <AdminPanel
       title={t("agentlink.title")}
       icon={Icon}
       actions={(
-        <AdminStatus tone={status.connected ? "success" : "danger"} dot>
-          {status.connected ? t("agentlink.connected") : t("agentlink.disconnected")}
-        </AdminStatus>
+        <AdminStatus tone={stateTone} dot>{t(labelKey)}</AdminStatus>
       )}
       bodyClassName="space-y-3"
     >
+      {notInstalled && (
+        <p className="text-xs leading-relaxed text-[#9aa7bc]">{t("agentlink.not_installed_hint")}</p>
+      )}
+
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
         <span className="text-[#9aa7bc]">{t("agentlink.url")}</span>
         <span className="truncate font-mono text-[#e8eef8]">{status.url ?? "—"}</span>
         <span className="text-[#9aa7bc]">{t("agentlink.ws")}</span>
-        <span className={`truncate font-mono ${status.ws_connected ? "text-emerald-300" : "text-rose-300"}`}>
+        <span className={`truncate font-mono ${status.ws_connected ? "text-emerald-300" : notInstalled ? "text-[#9aa7bc]" : "text-rose-300"}`}>
           {status.ws_url ?? "—"}
         </span>
         <span className="text-[#9aa7bc]">{t("agentlink.agent_id")}</span>
@@ -120,7 +123,7 @@ export function AgentLinkCard() {
         <AgentLinkKnownAgents agents={status.known_agents} locale={i18n.language} />
       )}
 
-      {!status.connected && status.last_error && (
+      {!status.connected && !notInstalled && status.last_error && (
         <AdminFeedback tone="danger" className="font-mono break-all">{status.last_error}</AdminFeedback>
       )}
 
