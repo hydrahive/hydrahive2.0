@@ -47,12 +47,16 @@ erzwingt das.
 ## Tests
 
 ```bash
+pip install -e "core/[dev]"         # einmalig: Test-Extras pytest-xdist + pytest-asyncio
 cd core
-python -m pytest                    # ganze Suite
+python -m pytest -n auto            # ganze Suite, parallel
 python -m ruff check src tests
 ```
 
-Pytest, Ruff, mypy-Linting sind in `core/pyproject.toml` als Dev-Dependencies.
+`pytest` selbst ist Laufzeit-Abhängigkeit (harness_bench startet es im Betrieb).
+`pytest-xdist` und `pytest-asyncio` stehen in `core/pyproject.toml` unter
+`[project.optional-dependencies] dev` – eine Produktions-Installation ohne `[dev]`
+hat sie nicht. Ruff ist nicht Teil der Extras (`pip install ruff`).
 
 **Immer aus `core/` heraus starten.** Die pytest-Option `pythonpath = ["src"]`
 ist relativ zur rootdir und sorgt dafür, dass die Tests gegen den Code **dieses
@@ -80,7 +84,7 @@ CI läuft beides auf jeden Push (`.github/workflows/pytest.yml`).
   `test_bulk_leere_mappings_returns_0`
 - Race-Conditions über `multiprocessing.Process` testen (siehe
   `test_llm_config_rmw.py::test_concurrent_writes_kein_datenverlust`)
-- Async via `pytest-asyncio` (im Test-Setup als `asyncio: mode=Mode.STRICT`)
+- Async via `pytest-asyncio` (`asyncio_mode = "auto"` in `core/pyproject.toml`)
 
 
 ---

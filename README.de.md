@@ -243,7 +243,7 @@ cd hydrahive2.0
 
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -e core
+pip install -e "core/[dev]"   # [dev]: Test-Extras (pytest-xdist, pytest-asyncio)
 
 cd frontend
 npm ci
