@@ -10,11 +10,43 @@ export interface SetupStatus {
   skipped: boolean
 }
 
-/** Antwort von GET /api/llm/catalog/recommended (Etappe E1, E4). */
+/** Stufen eines Anbieters (Modellstufen S1/S2): fehlende Stufe = null, dann keine Karte. */
+export const MODEL_TIERS = ["recommended", "budget", "strong"] as const
+export type ModelTier = (typeof MODEL_TIERS)[number]
+export type ModelTiers = Record<ModelTier, string | null>
+
+/** Antwort von GET /api/llm/catalog/recommended (Etappe E1, E4; Stufen seit #849). `model` = `tiers.recommended`. */
 export interface Recommendation {
   provider_id: string
   model: string | null
+  /** Fehlt bei älteren Servern; dann gibt es keine Karten, nur „Alle Modelle…“. */
+  tiers?: ModelTiers
   candidates: string[]
+}
+
+export interface TierCard { tier: ModelTier; model: string }
+
+/** Karten für Schritt 3 in fester Reihenfolge Empfohlen → Günstig → Stark; Stufen ohne Modell fehlen. */
+export function tierCards(rec: Recommendation | null): TierCard[] {
+  const tiers = rec?.tiers
+  if (!tiers) return []
+  const seen = new Set<string>()
+  return MODEL_TIERS.flatMap((tier) => {
+    const model = tiers[tier]
+    if (!model || seen.has(model)) return []
+    seen.add(model)
+    return [{ tier, model }]
+  })
+}
+
+/** Vorauswahl in Schritt 3: die Stufe „Empfohlen“, sonst `model`, sonst leer (freie Eingabe). Nie die starke Stufe. */
+export function preselectedModel(rec: Recommendation): string {
+  return rec.tiers?.recommended || rec.model || ""
+}
+
+/** Welche Karte gerade gewählt ist (null = ein Modell aus „Alle Modelle…“ bzw. frei eingetippt). */
+export function selectedTier(cards: TierCard[], model: string): ModelTier | null {
+  return cards.find((c) => c.model === model)?.tier ?? null
 }
 
 /**
