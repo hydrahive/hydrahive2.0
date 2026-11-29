@@ -23,7 +23,6 @@ const ChatPage = lazyPage(() => import("@/features/chat/ChatPage"), "ChatPage")
 const LlmPage = lazyPage(() => import("@/features/llm/LlmPage"), "LlmPage")
 const CatalogPage = lazyPage(() => import("@/features/llm/CatalogPage"), "CatalogPage")
 const SkillsPage = lazyPage(() => import("@/features/skills/SkillsPage"), "SkillsPage")
-const CredentialsPage = lazyPage(() => import("@/features/credentials/CredentialsPage"), "CredentialsPage")
 const SettingsHubPage = lazyPage(() => import("@/features/settings/SettingsHubPage"), "SettingsHubPage")
 const ProfilePage = lazyPage(() => import("@/features/profile/ProfilePage"), "ProfilePage")
 const UiKitPage = lazyPage(() => import("@/features/uikit/UiKitPage"), "UiKitPage")
@@ -103,7 +102,7 @@ export default function App() {
           <Route path="mcp" element={<OverlayEntry id="mcp" />} />
           <Route path="skills" element={<SkillsPage />} />
           <Route path="ui-kit" element={<UiKitPage />} />
-          <Route path="credentials" element={<CredentialsPage />} />
+          <Route path="credentials" element={<OverlayEntry id="credentials" />} />
           <Route path="settings" element={<SettingsHubPage />} />
           <Route path="settings/:groupId" element={<SettingsHubPage />} />
           <Route path="system" element={<OverlayEntry id="system" />} />

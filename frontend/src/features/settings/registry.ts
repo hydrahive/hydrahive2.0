@@ -2,7 +2,8 @@ import { lazy, type LazyExoticComponent, type ComponentType } from "react"
 import { Bot, FolderKanban, Key, MessageCircle, Sparkles, Workflow, type LucideIcon } from "lucide-react"
 
 // Lazy-geladene Feature-Pages, die direkt eingebettet werden (nur geladen, wenn die Gruppe offen ist).
-const CredentialsPage = lazy(() => import("@/features/credentials/CredentialsPage").then((m) => ({ default: m.CredentialsPage })))
+// Zugangsdaten: dasselbe Panel wie im Fenster ?section=credentials (Welle 2, E2).
+const CredentialsPanel = lazy(() => import("@/features/credentials/CredentialsPanel").then((m) => ({ default: m.CredentialsPanel })))
 const SkillsPage = lazy(() => import("@/features/skills/SkillsPage").then((m) => ({ default: m.SkillsPage })))
 const ButlerPage = lazy(() => import("@/features/butler/ButlerPage").then((m) => ({ default: m.ButlerPage })))
 
@@ -44,7 +45,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   { id: "projects", label: "Projekte", icon: FolderKanban, tabs: [], component: ProjectSection, fullHeight: true },
   { id: "communication", label: "Kommunikation", icon: MessageCircle, tabs: ["Discord", "WhatsApp", "Mail"],
     tabComponents: { Discord: CommDiscord, WhatsApp: CommWhatsApp, Mail: CommMail } },
-  { id: "credentials", label: "Zugangsdaten", icon: Key, tabs: [], component: CredentialsPage },
+  { id: "credentials", label: "Zugangsdaten", icon: Key, tabs: [], component: CredentialsPanel },
   { id: "skills", label: "Skills", icon: Sparkles, tabs: [], component: SkillsPage },
   { id: "butler", label: "Butler", icon: Workflow, tabs: [], component: ButlerPage, fullHeight: true, wide: true },
 ]
