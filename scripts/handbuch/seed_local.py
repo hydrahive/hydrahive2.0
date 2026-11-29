@@ -5,6 +5,7 @@ Voraussetzung: seed.py ist gelaufen (Nutzer, Agenten, Projekte, leere Chat-Sessi
 - Gedächtnis-Einträge  (tools/_memory_store),
 - Chat-Verläufe mit vorgefertigten Antworten in die vorhandenen Sessions (db/messages) – ohne KI, ohne Kosten,
 - Kristalle (tools/_crystallize_storage, agents/<id>/crystals.jsonl).
+- Sitzungsliste der Agenten (tools/_sessions), damit der Reiter „Sessions“ die Gespräche zeigt.
 Es benutzt ausschließlich die Speicher-Funktionen des Kerns: kein rohes SQL, kein Löschen, kein KI-Aufruf.
 
 Aufruf vom Entwicklungsrechner, nach seed.py (Dateien nach /tmp, nicht ins Git-Checkout der Instanz):
@@ -114,7 +115,7 @@ def _lookup(daten: dict) -> dict:
 def run(daten: dict) -> dict:
     """Spielt Gedächtnis, Chat-Verläufe und Kristalle ein. → {"angelegt": [...], "vorhanden": [...]}."""
     from hydrahive.db import messages as messages_db
-    from hydrahive.tools import _crystallize_storage, _memory_store
+    from hydrahive.tools import _crystallize_storage, _memory_store, _sessions
 
     ziele = _lookup(daten)
     angelegt: list[str] = []
@@ -140,6 +141,12 @@ def run(daten: dict) -> dict:
             inhalt = m["text"] if rolle == "user" else [{"type": "text", "text": m["text"]}]
             messages_db.append(s.id, rolle, inhalt, message_id=mid, created_at=_zeit(c["start"], n),
                                metadata={"handbuch_seed": True})
+            neu = True
+        # Eintrag in der Sitzungsliste des Agenten (sonst legt ihn erst der Runner beim ersten echten Lauf an) –
+        # ohne ihn bleibt der Reiter „Sessions“ auf der Seite Gedächtnis leer (Probelauf Screenshots 29.11.).
+        if _sessions.session_get(s.agent_id, s.id) is None:
+            erste = next((m["text"] for m in c["nachrichten"] if m["von"] == "nutzer"), None)
+            _sessions.session_start(s.agent_id, s.id, project=s.project_id, first_prompt=erste)
             neu = True
         (angelegt if neu else vorhanden).append(label)
 
