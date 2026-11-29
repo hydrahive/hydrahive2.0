@@ -43,7 +43,8 @@ export function loadModuleIcon(name: string): Promise<LucideIcon | null> {
   let p = pending.get(name)
   if (!p) {
     p = iconTable()
-      .then((table) => table.get(name))
+      // Wie früher bei `Icons[name]` gelten auch die Exportformen "XxxIcon" und "LucideXxx".
+      .then((table) => table.get(name) ?? table.get(name.replace(/Icon$/, "")) ?? table.get(name.replace(/^Lucide/, "")))
       .then((load) => (load ? load().then((m) => m.default) : null))
       .catch(() => null)
       .then((icon) => {
