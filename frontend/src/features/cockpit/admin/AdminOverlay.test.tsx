@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("@/shared/dialog/useDialogFokus", () => ({ useDialogFokus: () => ({ current: null }) }))
-import { AdminOverlay } from "./AdminOverlay"
+import { AdminOverlay, eyebrowFor } from "./AdminOverlay"
 
 const noop = () => {}
 
@@ -30,5 +30,21 @@ describe("AdminOverlay", () => {
   it("Zustand im Fenster: Schild im Kopf", () => {
     const html = renderToStaticMarkup(<AdminOverlay title="Module" theme="werkzeug" status="warnung" onClose={noop}><p>x</p></AdminOverlay>)
     expect(html).toMatch(/<header[\s\S]*data-box-status="warnung"[\s\S]*<\/header>/)
+  })
+})
+
+// Review-Welle 2 (W2b-Abnahme): Fenster per Freigabe zeigen Nutzern kein „ADMIN“.
+describe("eyebrowFor", () => {
+  it("Admin sieht die Kopfzeile unverändert", () => {
+    expect(eyebrowFor("Admin", "admin")).toBe("Admin")
+    expect(eyebrowFor("Admin · Container", "admin")).toBe("Admin · Container")
+  })
+  it("Nutzer: „Admin“ entfällt, „Admin · X“ wird „X“, andere bleiben", () => {
+    expect(eyebrowFor("Admin", "user")).toBeUndefined()
+    expect(eyebrowFor("admin", null)).toBeUndefined()
+    expect(eyebrowFor("Admin · Container", "user")).toBe("Container")
+    expect(eyebrowFor("Nur lesen", "user")).toBe("Nur lesen")
+    expect(eyebrowFor("System · Backup", "user")).toBe("System · Backup")
+    expect(eyebrowFor(undefined, "user")).toBeUndefined()
   })
 })

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
-import { HelpButton } from "@/i18n/HelpButton"
 import { agentsApi } from "@/features/agents/api"
 import { AgentFormTabs } from "./AgentFormTabs"
 import { llmModelsApi, type RegistryModel } from "@/features/llm/api"
@@ -43,10 +42,6 @@ export function AgentSettings({ itemId }: { itemId: string | null }) {
         <p className="text-center text-sm text-zinc-500">
           Oben einen Agenten wählen, um seine Einstellungen zu bearbeiten.
         </p>
-        <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-          <span>Neu hier? Erst die Hilfe lesen:</span>
-          <HelpButton topic="agents" />
-        </div>
       </div>
     )
   }

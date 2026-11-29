@@ -10,7 +10,6 @@ import { dataminingApi } from "./api"
 import { EmbedStatusBar, type EmbedStatus } from "./_EmbedStatusBar"
 import { DataminingAdminBar } from "./_DataminingAdminBar"
 import { useAuthStore } from "@/features/auth/useAuthStore"
-import { HelpButton } from "@/i18n/HelpButton"
 
 const TABS = ["feed", "search", "sessions", "stats", "graph"] as const
 type Tab = typeof TABS[number]
@@ -38,7 +37,6 @@ export function DataminingPage() {
           <h1 className="text-xl font-semibold text-zinc-100">{t("title")}</h1>
           <p className="text-xs text-zinc-500 mt-0.5">{t("subtitle")}</p>
         </div>
-        <HelpButton topic="datamining" />
       </div>
 
       <div className="flex gap-1 border-b border-white/[6%]">

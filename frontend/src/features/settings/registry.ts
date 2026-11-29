@@ -1,11 +1,9 @@
 import { lazy, type LazyExoticComponent, type ComponentType } from "react"
-import { Bot, FolderKanban, Key, MessageCircle, Sparkles, Workflow, type LucideIcon } from "lucide-react"
+import { Bot, FolderKanban, Key, MessageCircle, type LucideIcon } from "lucide-react"
 
 // Lazy-geladene Feature-Pages, die direkt eingebettet werden (nur geladen, wenn die Gruppe offen ist).
 // Zugangsdaten: dasselbe Panel wie im Fenster ?section=credentials (Welle 2, E2).
 const CredentialsPanel = lazy(() => import("@/features/credentials/CredentialsPanel").then((m) => ({ default: m.CredentialsPanel })))
-const SkillsPage = lazy(() => import("@/features/skills/SkillsPage").then((m) => ({ default: m.SkillsPage })))
-const ButlerPage = lazy(() => import("@/features/butler/ButlerPage").then((m) => ({ default: m.ButlerPage })))
 
 // Per-Tab-Inhalte der Gruppe Kommunikation.
 const CommDiscord = lazy(() => import("./tabs/CommunicationTabs").then((m) => ({ default: m.CommDiscord })))
@@ -22,6 +20,8 @@ const ProjectSection = lazy(() => import("./detail/ProjectSection").then((m) => 
  * Jede Gruppe ist ein Reiter (URL /settings/:groupId). Nur persönliche Einstellungen;
  * Admin-Einstellungen leben im Admin-Cockpit (legacyRedirects.ts leitet alte Adressen um).
  * Tills Vorgabe: hier NUR Einstellungen; Auswertungen bleiben auf den Feature-Seiten.
+ * Skills und Butler sind Arbeitswerkzeuge und stehen nur unter „Arbeiten mit Agenten“
+ * (Review-Welle 2, E5); alte Adressen /settings/skills und /settings/butler leiten dorthin.
  * Kompakt (docs/plans/meine-einstellungen-kompakt.md): keine Spalten links/rechts,
  * innere Reiter nur, wo eine Gruppe mehrere Teile hat (`tabs` mit > 1 Eintrag).
  */
@@ -46,6 +46,4 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   { id: "communication", label: "Kommunikation", icon: MessageCircle, tabs: ["Discord", "WhatsApp", "Mail"],
     tabComponents: { Discord: CommDiscord, WhatsApp: CommWhatsApp, Mail: CommMail } },
   { id: "credentials", label: "Zugangsdaten", icon: Key, tabs: [], component: CredentialsPanel },
-  { id: "skills", label: "Skills", icon: Sparkles, tabs: [], component: SkillsPage },
-  { id: "butler", label: "Butler", icon: Workflow, tabs: [], component: ButlerPage, fullHeight: true, wide: true },
 ]

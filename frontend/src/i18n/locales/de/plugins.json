@@ -21,5 +21,6 @@
   "update_count_one": "{{count}} Update",
   "update_count_other": "{{count}} Updates",
   "update_all": "Alle updaten",
-  "update_all_running": "Aktualisiere {{done}}/{{total}}…"
+  "update_all_running": "Aktualisiere {{done}}/{{total}}…",
+  "term_explainer": "Plugins sind zusätzliche Werkzeuge für Agenten, die sie bei ihrer Arbeit aufrufen können."
 }

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { CircleSlash, Plus, RefreshCw, Server, Wifi } from "lucide-react"
-import { HelpButton } from "@/i18n/HelpButton"
 import { nodesApi } from "@/features/nodes/api"
 import { NodeCard } from "@/features/nodes/NodeCard"
 import { EnrollNodeDialog } from "@/features/nodes/EnrollNodeDialog"
@@ -82,7 +81,6 @@ export function NodesOverlay({ onClose }: { onClose: () => void }) {
       maxWidthClass="max-w-6xl"
       headerActions={
         <div className="flex items-center gap-2">
-          <HelpButton topic="nodes" />
           <CockpitButton onClick={refresh} title={t("refresh")} aria-label={t("refresh")}>
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </CockpitButton>

@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react"
 import { moduleNav, moduleNavOwners } from "@/modules/index.generated"
 import { moduleIcon } from "@/shared/module-icon"
 import { pathAllowed } from "@/features/access/navAccess"
+import { overlayPathVisible } from "@/features/overlays/overlayAccess"
 import type { MyAccess } from "@/features/access/types"
 
 export interface NavGroup {
@@ -68,10 +69,10 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/teamchat",    icon: MessagesSquare,  labelKey: "teamchat",    group: "working" },
   // Automatisierung
   { path: "/butler",      icon: Workflow,        labelKey: "butler",      group: "automation" },
-  { path: "/zahnfee",     icon: MoonStar,        labelKey: "zahnfee",     group: "automation", roles: ["admin"] },
+  { path: "/zahnfee",     icon: MoonStar,        labelKey: "zahnfee",     group: "automation" },
   { path: "/skills",      icon: Sparkles,        labelKey: "skills",      group: "automation" },
   { path: "/mcp",         icon: Server,          labelKey: "mcp",         group: "automation" },
-  { path: "/plugins",     icon: Puzzle,          labelKey: "plugins",     group: "automation", roles: ["admin"] },
+  { path: "/plugins",     icon: Puzzle,          labelKey: "plugins",     group: "automation" },
   // Infrastruktur
   { path: "/vms",         icon: HardDrive,       labelKey: "vms",         group: "infrastructure" },
   { path: "/containers",  icon: Box,             labelKey: "containers",  group: "infrastructure" },
@@ -120,10 +121,25 @@ export function moduleTopnavItems(): NavItem[] {
   return moduleNavItems().filter((i) => i.topnav)
 }
 
+/**
+ * Für diesen Nutzer sichtbare Einträge – jeder Pfad genau einmal (Kern vor Modul).
+ * Pfade, die ein Bereichsfenster öffnen (OVERLAY_ACCESS[*].legacyPaths, z. B. /vms, /llm,
+ * /plugins), folgen dessen Freigabe (overlayAllowed) statt der Rolle (Review-Welle 2, N5);
+ * alle anderen wie bisher Rolle + pathAllowed (Modul-/Kern-Freigaben).
+ */
 export function visibleItems(role: string | null, access: MyAccess | null = null): NavItem[] {
-  const all = [...NAV_ITEMS, ...moduleNavItems()]
-  return all.filter((i) =>
-    (!i.roles || i.roles.length === 0 || (role !== null && i.roles.includes(role as "admin" | "user")))
-    && pathAllowed(i.path, access, moduleNavOwners)
-  )
+  const seen = new Set<string>()
+  const out: NavItem[] = []
+  for (const i of [...NAV_ITEMS, ...moduleNavItems()]) {
+    if (seen.has(i.path)) continue
+    const overlay = overlayPathVisible(i.path, role, access)
+    const ok = overlay ?? (
+      (!i.roles || i.roles.length === 0 || (role !== null && i.roles.includes(role as "admin" | "user")))
+      && pathAllowed(i.path, access, moduleNavOwners)
+    )
+    if (!ok) continue
+    seen.add(i.path)
+    out.push(i)
+  }
+  return out
 }

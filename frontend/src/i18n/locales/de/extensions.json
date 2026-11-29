@@ -39,5 +39,6 @@
     "success": "Erfolgreich abgeschlossen",
     "failed": "Fehlgeschlagen",
     "close": "Schließen"
-  }
+  },
+  "term_explainer": "Extensions sind Dienste und Systempakete, die HydraHive auf dem Server mitinstalliert, zum Beispiel ein Bildgenerator oder eine Sprachausgabe."
 }

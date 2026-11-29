@@ -85,4 +85,15 @@ describe("Hilfe-Assistent – Handy", () => {
       { id: "report-Rep-0000001", role: "report", text: "", reportId: "Rep-0000001" }] })} />)
     expect(html).toContain('data-card="Rep-0000001"')
   })
+
+  // Review-Welle 2, E6: Knopf ist klar als Hilfe-Assistent beschriftet, mit eigenem Icon (nicht das „?“ der Topbar-Hilfe).
+  it("schwebender Knopf heißt „Hilfe-Assistent öffnen“ und hat das Chat-Fragezeichen-Icon", () => {
+    const html = renderToStaticMarkup(<HelpAssistantView {...props({ open: false })} />)
+    const btn = html.match(/<button[^>]*data-help-toggle="1"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? ""
+    expect(btn).toContain('aria-label="helpdesk.open"')
+    expect(btn).toContain('title="helpdesk.open"')
+    expect(btn).toContain('data-help-assistant="1"')
+    expect(btn).toContain("lucide-message-circle-question")
+    expect(btn).not.toContain("lucide-circle-question-mark")
+  })
 })

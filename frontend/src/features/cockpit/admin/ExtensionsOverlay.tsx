@@ -38,6 +38,7 @@ export function ExtensionsOverlay({ onClose }: { onClose: () => void }) {
     <AdminOverlay theme={ADMIN_OVERLAY_THEME["extensions"]}
       eyebrow="Admin"
       title={t("title")}
+      description={t("term_explainer")}
       onClose={onClose}
       maxWidthClass="max-w-5xl"
       headerActions={

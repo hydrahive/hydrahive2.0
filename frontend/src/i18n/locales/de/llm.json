@@ -2,7 +2,7 @@
   "title": "LLM-Konfiguration",
   "subtitle": "Provider, API-Keys und Standard-Modell",
   "catalog": {
-    "title": "Modell-Catalog",
+    "title": "Modellkatalog",
     "model_col": "Modell",
     "context_col": "Context",
     "tools_col": "Tools",
@@ -89,7 +89,7 @@
   },
   "media_models": {
     "title": "Media-Modelle",
-    "hint": "Live aus dem Modell-Catalog, nach Modalität gefiltert",
+    "hint": "Live aus dem Modellkatalog, nach Modalität gefiltert",
     "none": "Keine passenden Modelle — OpenRouter-Key konfigurieren",
     "image": "Bild",
     "music": "Musik",

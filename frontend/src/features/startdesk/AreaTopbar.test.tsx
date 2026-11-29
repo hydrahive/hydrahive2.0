@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 import type { LucideIcon } from "lucide-react"
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
-vi.mock("@/i18n/HelpButton", () => ({ HelpButton: () => <span data-help="1" /> }))
+vi.mock("@/i18n/HelpButton", () => ({ HelpButton: ({ topic }: { topic: string }) => <span data-help="1" data-help-topic={topic} /> }))
 vi.mock("@/features/vault/VaultBadge", () => ({ VaultBadge: () => null }))
 vi.mock("@/features/cockpit/CockpitUserMenu", () => ({ CockpitUserMenu: () => <span data-user="1" /> }))
 const { I } = vi.hoisted(() => ({ I: (() => null) as unknown as LucideIcon }))
@@ -68,5 +68,20 @@ describe("AreaTopbar", () => {
     const h = render("/buddy", { action: { label: "Buddy-Settings", path: "/buddy/settings" }, extraActions: <button type="button">Extra</button> })
     expect(h).toMatch(/<button[^>]*>Buddy-Settings<\/button>/)
     expect(h).toContain(">Extra</button>")
+  })
+
+  // Review-Welle 2, E6: einzige Hilfe der Seite – Thema folgt Fenster bzw. Seite, auf allen Breiten sichtbar.
+  it("Topbar-Hilfe: Thema folgt offenem Fenster (?section=vms)", () => {
+    expect(render("/projects?section=vms")).toContain('data-help-topic="vms"')
+    expect(render("/storyteller?section=mcp")).toContain('data-help-topic="mcp"')
+  })
+  it("Topbar-Hilfe: ohne Fenster Thema der Seite, sonst Vorgabe des Cockpits", () => {
+    expect(render("/projects")).toContain('data-help-topic="projects"')
+    expect(render("/storyteller", { help: "atelier" })).toContain('data-help-topic="atelier"')
+  })
+  it("Topbar-Hilfe ist nicht auf große Bildschirme beschränkt", () => {
+    const h = render("/projects")
+    expect(h).toMatch(/<div data-topbar-help="projects"><span data-help="1"/)
+    expect(h).not.toMatch(/<div class="hidden lg:block"><span data-help/)
   })
 })

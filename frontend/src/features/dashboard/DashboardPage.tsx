@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Check, RotateCcw, SlidersHorizontal } from "lucide-react"
-import { HelpButton } from "@/i18n/HelpButton"
 import { dashboardApi, type DashboardSummary } from "./api"
 import { UpdateBanner } from "./_UpdateBanner"
 import { EmptyState } from "@/shared/EmptyState"
@@ -63,7 +62,6 @@ export function DashboardPage() {
             {editing ? <Check size={13} /> : <SlidersHorizontal size={13} />}
             {editing ? "Fertig" : "Anpassen"}
           </button>
-          <HelpButton topic="dashboard" />
         </div>
       </div>
 

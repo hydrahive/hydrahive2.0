@@ -8,7 +8,6 @@ import { parseUsersTab, USERS_TABS } from "./usersTabs"
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock("@/shared/api-client", () => ({ api: { get: vi.fn(), put: vi.fn(), post: vi.fn(), del: vi.fn() } }))
 vi.mock("@/features/auth/useAuthStore", () => ({ useAuthStore: (sel: (s: { username: string }) => unknown) => sel({ username: "admin" }) }))
-vi.mock("@/i18n/HelpButton", () => ({ HelpButton: () => null }))
 vi.mock("./AdminOverlay", () => ({
   AdminOverlay: ({ children, headerActions }: { children: ReactNode; headerActions?: ReactNode }) =>
     <div><header>{headerActions}</header>{children}</div>,
