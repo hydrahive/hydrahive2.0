@@ -55,6 +55,10 @@ dependencies = [
     "pyyaml>=6.0,<7",
     "websockets>=13,<17",
     "croniter>=2.0,<7",
+    # iCalendar (.ics) lesen und schreiben: Modul „familie“ (Kalender-Import/-Export, Abholen von Google/Apple über
+    # deren iCal-Adressen). Module können keine eigenen Pakete mitbringen, deshalb hier. BSD-2-Clause, reines Python,
+    # zieht nur python-dateutil, tzdata und typing-extensions (alle schon vorhanden). Till 29.11.2026.
+    "icalendar>=7.3,<8",
     "discord.py>=2.3,<3",
     "matrix-nio>=0.25,<0.26",
     "asyncpg>=0.29,<1",
