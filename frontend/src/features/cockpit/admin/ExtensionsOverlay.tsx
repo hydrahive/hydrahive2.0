@@ -41,7 +41,7 @@ export function ExtensionsOverlay({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       maxWidthClass="max-w-5xl"
       headerActions={
-        <CockpitButton onClick={load}>
+        <CockpitButton onClick={load} aria-label={t("common:actions.refresh")} title={t("common:actions.refresh")}>
           <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
         </CockpitButton>
       }

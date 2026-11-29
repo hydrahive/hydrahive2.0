@@ -20,17 +20,12 @@ const DashboardPage = lazyPage(() => import("@/features/dashboard/DashboardPage"
 const OfficePage = lazyPage(() => import("@/features/office/OfficePage"), "OfficePage")
 const SessionDetailPage = lazyPage(() => import("@/features/analytics/SessionDetailPage"), "SessionDetailPage")
 const ChatPage = lazyPage(() => import("@/features/chat/ChatPage"), "ChatPage")
-const LlmPage = lazyPage(() => import("@/features/llm/LlmPage"), "LlmPage")
-const CatalogPage = lazyPage(() => import("@/features/llm/CatalogPage"), "CatalogPage")
 const SkillsPage = lazyPage(() => import("@/features/skills/SkillsPage"), "SkillsPage")
 const SettingsHubPage = lazyPage(() => import("@/features/settings/SettingsHubPage"), "SettingsHubPage")
 const ProfilePage = lazyPage(() => import("@/features/profile/ProfilePage"), "ProfilePage")
 const UiKitPage = lazyPage(() => import("@/features/uikit/UiKitPage"), "UiKitPage")
-const PluginsPage = lazyPage(() => import("@/features/plugins/PluginsPage"), "PluginsPage")
-const ExtensionsPage = lazyPage(() => import("@/features/extensions/ExtensionsPage"), "ExtensionsPage")
 const CommunicationPage = lazyPage(() => import("@/features/communication/CommunicationPage"), "CommunicationPage")
 const TeamchatPage = lazyPage(() => import("@/features/teamchat/TeamchatPage"), "TeamchatPage")
-const VMsPage = lazyPage(() => import("@/features/vms/VMsPage"), "VMsPage")
 const ContainerDetailPage = lazyPage(() => import("@/features/containers/ContainerDetailPage"), "ContainerDetailPage")
 const ButlerPage = lazyPage(() => import("@/features/butler/ButlerPage"), "ButlerPage")
 const BuddyPage = lazyPage(() => import("@/features/buddy/BuddyPage"), "BuddyPage")
@@ -89,7 +84,7 @@ export default function App() {
           <Route path="admin" element={<AdminGuard><AdminCockpitPage /></AdminGuard>} />
           <Route path="communication" element={<CommunicationPage />} />
           <Route path="teamchat" element={<TeamchatPage />} />
-          <Route path="vms" element={<VMsPage />} />
+          <Route path="vms" element={<OverlayEntry id="vms" />} />
           <Route path="containers" element={<OverlayEntry id="containers" />} />
           <Route path="containers/:id" element={<ContainerDetailPage />} />
           <Route path="butler" element={<ButlerPage />} />
@@ -97,8 +92,8 @@ export default function App() {
           <Route path="streaming" element={<StreamingPage />} />
           <Route path="datamining" element={<DataminingPage />} />
           <Route path="memory" element={<MemoryPage />} />
-          <Route path="llm" element={<LlmPage />} />
-          <Route path="llm/catalog" element={<CatalogPage />} />
+          <Route path="llm" element={<OverlayEntry id="llm" />} />
+          <Route path="llm/catalog" element={<OverlayEntry id="llm" tab="catalog" />} />
           <Route path="mcp" element={<OverlayEntry id="mcp" />} />
           <Route path="skills" element={<SkillsPage />} />
           <Route path="ui-kit" element={<UiKitPage />} />
@@ -108,8 +103,8 @@ export default function App() {
           <Route path="system" element={<OverlayEntry id="system" />} />
           <Route path="system/settings" element={<OverlayEntry id="system-settings" />} />
           <Route path="users" element={<OverlayEntry id="users" />} />
-          <Route path="plugins" element={<AdminGuard><PluginsPage /></AdminGuard>} />
-          <Route path="extensions" element={<AdminGuard><ExtensionsPage /></AdminGuard>} />
+          <Route path="plugins" element={<OverlayEntry id="plugins" />} />
+          <Route path="extensions" element={<OverlayEntry id="extensions" />} />
           <Route path="modules" element={<OverlayEntry id="modules" />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="help" element={<HelpPage />} />

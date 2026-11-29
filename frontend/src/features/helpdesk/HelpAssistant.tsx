@@ -1,7 +1,7 @@
 // Hilfe-Assistent (docs/plans/help-assistant.md): Knopf unten rechts auf jeder Seite.
 // Im LayoutHost eingehängt (shared/Layout.tsx) → bleibt beim Seitenwechsel offen, Verlauf bleibt im State.
 import { useCallback, useEffect, useRef, useState } from "react"
-import { useLocation, useNavigate } from "react-router-dom"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { applyHelpEvent, messagesToBubbles, type HelpBubble } from "./_helpThread"
 import { HelpAssistantView, type HelpStatus } from "./HelpAssistantView"
 import { HELP_TOGGLE_EVENT, helpApi, readOpen, sendHelpMessage, writeOpen } from "./helpApi"
@@ -9,6 +9,9 @@ import { HELP_TOGGLE_EVENT, helpApi, readOpen, sendHelpMessage, writeOpen } from
 export function HelpAssistant() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  // /llm ist ein Einstieg und öffnet das Fenster KI-Modelle (?section=llm) über dem aktuellen Cockpit.
+  const [searchParams] = useSearchParams()
+  const onLlm = pathname === "/llm" || searchParams.get("section") === "llm"
   const [open, setOpen] = useState(readOpen)
   const [status, setStatus] = useState<HelpStatus>("loading")
   const [sessionId, setSessionId] = useState<string | null>(null)
@@ -66,10 +69,11 @@ export function HelpAssistant() {
 
   const openLlm = () => { loaded.current = false; navigate("/llm") }
 
-  // Nach dem Einrichten der KI erneut versuchen, sobald das Fenster offen ist und die Seite wechselt.
+  // Nach dem Einrichten der KI erneut versuchen, sobald das Fenster offen ist und die Seite wechselt
+  // bzw. das Fenster KI-Modelle geschlossen wird.
   useEffect(() => {
-    if (open && status === "model_missing" && !loaded.current && pathname !== "/llm") void load()
-  }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (open && status === "model_missing" && !loaded.current && !onLlm) void load()
+  }, [pathname, onLlm]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <HelpAssistantView open={open} status={status} bubbles={bubbles} sending={sending} draft={draft}

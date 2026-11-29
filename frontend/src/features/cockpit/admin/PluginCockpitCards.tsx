@@ -7,7 +7,7 @@ import type { HubPlugin, InstalledPlugin } from "@/features/plugins/types"
 
 const UPDATE_BTN = "border-amber-500/30 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
 
-/** Hub-Plugin-Karte im Cockpit-Design (Pendant zu features/plugins/PluginCard HubCard). ``action`` aus hubCardAction. */
+/** Hub-Plugin-Karte im Cockpit-Design. ``action`` aus hubCardAction. */
 export function HubCockpitCard({ plugin, action, busy, onInstall, onUpdate }: {
   plugin: HubPlugin; action: HubAction; busy: boolean; onInstall: () => void; onUpdate: () => void
 }) {
@@ -46,7 +46,7 @@ export function HubCockpitCard({ plugin, action, busy, onInstall, onUpdate }: {
   )
 }
 
-/** Installierte-Plugin-Karte im Cockpit-Design (Pendant zu InstalledCard). */
+/** Installierte-Plugin-Karte im Cockpit-Design. */
 export function InstalledCockpitCard({ plugin, busy, onUpdate, onUninstall }: {
   plugin: InstalledPlugin; busy: boolean; onUpdate: () => void; onUninstall: () => void
 }) {

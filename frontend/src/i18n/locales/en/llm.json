@@ -113,7 +113,8 @@
   },
   "tabs": {
     "providers": "Providers & defaults",
-    "templates": "Agent templates"
+    "templates": "Agent templates",
+    "catalog": "Model catalog"
   },
   "templates": {
     "title": "Agent templates",

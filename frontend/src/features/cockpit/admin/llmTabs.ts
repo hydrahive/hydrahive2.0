@@ -1,7 +1,7 @@
 import { parseTab } from "./ui"
 
 /** Reiter des Fensters KI-Modelle. Steht in der Adresse (`tab=`), damit Hinweise direkt dorthin verlinken können. */
-export const LLM_TABS = ["providers", "templates"] as const
+export const LLM_TABS = ["providers", "templates", "catalog"] as const
 export type LlmTab = (typeof LLM_TABS)[number]
 
 export function parseLlmTab(wert: string | null): LlmTab {

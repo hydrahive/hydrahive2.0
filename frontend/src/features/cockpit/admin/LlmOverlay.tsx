@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { BookOpen, CheckCircle, Loader2, Plus, XCircle, Zap } from "lucide-react"
+import { CheckCircle, Loader2, Plus, XCircle, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { llmApi, type LlmConfig, type LlmProvider } from "@/features/llm/api"
 import { ProviderCard } from "@/features/llm/ProviderCard"
@@ -9,15 +9,21 @@ import { AnthropicUsageCard } from "@/features/llm/AnthropicUsageCard"
 import { DefaultModelsSection } from "@/features/llm/DefaultModelsSection"
 import { MediaBackendsSection } from "@/features/llm/MediaBackendsSection"
 import { TemplatesTab } from "@/features/llm/templates/TemplatesTab"
+import { CatalogTab } from "@/features/llm/CatalogTab"
+import { configLoaded } from "@/features/llm/defaultModelSave"
 import { CockpitButton } from "../CockpitButton"
 import { AdminOverlay } from "./AdminOverlay"
-import { parseLlmTab, templateFromParams, type LlmTab } from "./llmTabs"
+import { LLM_TABS, parseLlmTab, templateFromParams, type LlmTab } from "./llmTabs"
 import { ADMIN_OVERLAY_THEME } from "@/shared/brand/boxThemes"
 
 export function LlmOverlay({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("llm")
   const { t: tCommon } = useTranslation("common")
-  const [config, setConfig] = useState<LlmConfig>({ providers: [], default_model: "", embed_model: "", media_models: {} })
+  // null = noch nicht geladen: dann wird nichts angezeigt, was speichern könnte (sonst überschrieb ein leerer
+  // Platzhalter alle Anbieter – gefunden 20.10.2026; Schutz aus der früheren Seite /llm übernommen).
+  const [loaded, setConfig] = useState<LlmConfig | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const config: LlmConfig = loaded ?? { providers: [], default_model: "", embed_model: "", media_models: {} }
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null)
@@ -32,7 +38,7 @@ export function LlmOverlay({ onClose }: { onClose: () => void }) {
     setSearchParams(params, { replace: true })
   }
 
-  useEffect(() => { llmApi.getConfig().then(setConfig).catch(() => {}) }, [])
+  useEffect(() => { llmApi.getConfig().then(setConfig).catch(() => setLoadError(true)) }, [])
 
   async function reloadConfig() {
     try { setConfig(await llmApi.getConfig()) } catch (e) { console.error("LLM-Config-Reload fehlgeschlagen:", e) }
@@ -63,16 +69,11 @@ export function LlmOverlay({ onClose }: { onClose: () => void }) {
       eyebrow="Admin"
       title={t("title")}
       onClose={onClose}
-      maxWidthClass={tab === "templates" ? "max-w-6xl" : "max-w-3xl"}
-      headerActions={
-        <CockpitButton onClick={() => window.open("/llm/catalog", "_self")}>
-          <BookOpen size={13} className="mr-1 inline" />Modell-Catalog
-        </CockpitButton>
-      }
+      maxWidthClass={tab === "providers" ? "max-w-3xl" : "max-w-6xl"}
     >
       <div className="space-y-6">
         <div role="tablist" className="flex gap-1 border-b border-white/[8%]">
-          {(["providers", "templates"] as const).map((k) => (
+          {LLM_TABS.map((k) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`-mb-px border-b-2 px-3 py-2 text-sm transition-colors ${
                 tab === k ? "border-[#e8eef8] text-[#e8eef8]" : "border-transparent text-[#9aa7bc] hover:text-[#e8eef8]"}`}>
@@ -80,7 +81,13 @@ export function LlmOverlay({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        {tab === "templates" ? <TemplatesTab initial={templateFromParams(searchParams)} /> : <>
+        {tab === "templates" ? <TemplatesTab initial={templateFromParams(searchParams)} />
+          : tab === "catalog" ? <CatalogTab />
+          : !configLoaded(loaded) ? (
+            <div className="py-10 text-center text-sm text-[#9aa7bc]" data-llm-loading>
+              {loadError ? tCommon("status.error") : <><Loader2 size={14} className="inline animate-spin" /> {tCommon("status.loading")}</>}
+            </div>
+          ) : <>
         <p className="text-sm text-[#9aa7bc]">{t("subtitle")}</p>
 
         <DefaultModelsSection config={config} onSaved={reloadConfig} />
