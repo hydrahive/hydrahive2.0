@@ -66,3 +66,13 @@ export function fmtDateTime(ts: string | null): string {
     return ts.slice(0, 16)
   }
 }
+
+/** GET /datamining/index/coverage (ohne Spiegel nur {active:false}). */
+export type IndexCoverage =
+  | { active: false }
+  | { active: true; docs: number; missing: number; stale: number }
+
+/** Antwort der Admin-Läufe: ohne Spiegel {ok:false, reason}, sonst ok + Zähler. */
+export type NotRun = { ok: false; reason?: string }
+export type IndexSyncResult = NotRun | { ok: true; full_build: boolean; refreshed: number; rounds: number }
+export type FulltextBackfillResult = NotRun | { ok: true; calls: number; no_base: number; written: number }

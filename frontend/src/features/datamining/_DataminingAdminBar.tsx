@@ -4,12 +4,13 @@ import { Download, Upload } from "lucide-react"
 import { dataminingApi } from "./api"
 import { IssueImportButtons, IssueImportForm } from "./_IssueImportForm"
 import { SourceImportButtons } from "./_SourceImportButtons"
+import { IndexMaintenance } from "./_IndexMaintenance"
 
 type RunState = "idle" | "running" | "done" | "error"
 
 const actionBtn = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-white/[4%] hover:bg-white/[8%] text-zinc-400 hover:text-zinc-200 disabled:opacity-40 transition-colors"
 
-/** Export/Import/Merge/Quellen — nur für Admins (Backend verlangt require_admin). */
+/** Export/Import/Merge/Quellen + Suchindex — nur für Admins (Backend verlangt require_admin). */
 export function DataminingAdminBar() {
   const { t } = useTranslation("datamining")
   const [exportState, setExportState] = useState<RunState>("idle")
@@ -146,6 +147,7 @@ export function DataminingAdminBar() {
         <SourceImportButtons />
       </div>
       {issueForm && <IssueImportForm variant={issueForm} />}
+      <IndexMaintenance />
     </>
   )
 }
