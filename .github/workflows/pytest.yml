@@ -173,3 +173,21 @@ jobs:
           uname -m
           npm ci --no-fund --no-audit
           npm run build
+
+  # Chrome-Erweiterung (browser-extension/): reines JavaScript ohne Build und ohne
+  # npm-Abhängigkeiten, nur node:test. Die Dateien werden ausdrücklich per Glob
+  # übergeben: ein Ordner als Argument wird ab Node 21 nicht mehr durchsucht.
+  browser-extension:
+    name: Browser-Erweiterung (node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Tests (node --test)
+        working-directory: browser-extension
+        run: node --test tests/*.test.mjs
