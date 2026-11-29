@@ -7,10 +7,11 @@ Voraussetzung: seed.py ist gelaufen (Nutzer, Agenten, Projekte, leere Chat-Sessi
 - Kristalle (tools/_crystallize_storage, agents/<id>/crystals.jsonl).
 Es benutzt ausschließlich die Speicher-Funktionen des Kerns: kein rohes SQL, kein Löschen, kein KI-Aufruf.
 
-Aufruf vom Entwicklungsrechner (Skript vorher in den Container legen, falls er noch nicht auf dem Stand ist):
+Aufruf vom Entwicklungsrechner, nach seed.py (Dateien nach /tmp, nicht ins Git-Checkout der Instanz):
 
-    incus file push scripts/handbuch/seed_local.py scripts/handbuch/daten.json handbuch/opt/hydrahive2/scripts/handbuch/
-    incus exec handbuch -- sudo -u hydrahive /opt/hydrahive2/.venv/bin/python /opt/hydrahive2/scripts/handbuch/seed_local.py
+    incus file push scripts/handbuch/seed_local.py scripts/handbuch/daten.json handbuch/tmp/handbuch-seed/
+    incus exec handbuch -- sh -c 'chown -R hydrahive /tmp/handbuch-seed && cd /tmp && \\
+        sudo -u hydrahive /opt/hydrahive2/.venv/bin/python /tmp/handbuch-seed/seed_local.py'
 
 Es muss das Dienst-Konto sein (sonst gehören die neuen Dateien root). Wiederholbar: Vorhandenes wird erkannt und nicht
 angefasst. Nachrichten haben feste IDs und Zeiten aus daten.json – nach `incus snapshot restore handbuch leer` und

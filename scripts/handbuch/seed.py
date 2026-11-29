@@ -5,10 +5,18 @@ Füllt eine FRISCH zurückgesetzte Handbuch-Instanz mit Märchen- und Fantasy-Da
 Projekte, Butler-Flow, Credential (Platzhalter) und leere Chat-Sessions. Alles geht über die normale API.
 Gedächtnis, Chat-Verläufe und Kristalle haben keine Schreib-API – die füllt seed_local.py auf der Instanz selbst.
 
-Aufruf (auf dem Entwicklungsrechner, nur Standardbibliothek nötig):
+Aufruf: Das Backend lauscht nur lokal in der Instanz, deshalb läuft das Skript IM Container (nur
+Standardbibliothek nötig). Die Dateien nach /tmp legen, nicht ins Git-Checkout der Instanz (sonst scheitert dort
+später `git pull`):
 
-    HH_HANDBUCH_URL=http://<handbuch-container>:8001 HH_HANDBUCH_ADMIN=<admin> HH_HANDBUCH_PW=<passwort> \\
-        python3 scripts/handbuch/seed.py [--url <dieselbe URL>]
+    incus file push scripts/handbuch/seed.py scripts/handbuch/seed_local.py scripts/handbuch/daten.json \\
+        handbuch/tmp/handbuch-seed/
+    incus exec handbuch --env HH_HANDBUCH_URL=http://localhost:8001 --env HH_HANDBUCH_ADMIN=<admin> \\
+        --env HH_HANDBUCH_PW=<passwort> [--env HH_HANDBUCH_SEED_PW=<passwort der Märchen-Nutzer>] \\
+        -- python3 /tmp/handbuch-seed/seed.py --url http://localhost:8001
+
+`--url` immer mitgeben (zweite Bremse). HH_HANDBUCH_SEED_PW ist optional: ohne wird das Passwort der Märchen-Nutzer
+aus HH_HANDBUCH_PW abgeleitet.
 
 URL und Zugang stehen NIE im Code oder Repo, nur in der Umgebung. Sicherheits-Bremsen (D5):
 - `--url` muss mit HH_HANDBUCH_URL übereinstimmen (sonst Abbruch, es wird nicht einmal verbunden).
