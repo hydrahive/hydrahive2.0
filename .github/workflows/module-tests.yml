@@ -1,0 +1,106 @@
+name: Modul-Tests
+
+# Review 29.11.2026, Welle 1, Etappe A: Ein Kern-PR prüft alle Module aus
+# hydrahive2-modules@main gegen DIESEN Kern-Stand. Bisher lief es nur andersherum
+# (Modul-Repo gegen Kern-main) – ein Kern-Umbau, der Module bricht, fiel erst nach
+# dem Merge auf. Module importieren 88 Kern-Pfade (auch private wie
+# projects._paths) und 32 Frontend-Interna (@/features/cockpit/…).
+#
+# Logik wie hydrahive2-modules/.github/workflows/module-tests.yml (dort die Referenz),
+# Ablauf in scripts/ci/module_tests.sh. Das Modul-Repo ist öffentlich: kein Token nötig.
+#
+# Trigger nur, wenn sich etwas ändert, das Module treffen kann. Laufzeit lokal
+# gemessen (29.11.): Backend aller 35 Module ≈ 690 s seriell → 4 Teile parallel
+# ≈ 3 min + Installation; Frontend (tsc mit 38 Modulen + vitest je Modul) ≈ 40 s
+# + npm ci.
+
+on:
+  pull_request:
+    paths:
+      - "core/src/**"
+      - "core/pyproject.toml"
+      - "frontend/src/**"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "frontend/tsconfig*.json"
+      - "frontend/vite.config.ts"
+      - "frontend/scripts/gen-modules.mjs"
+      - "scripts/ci/module_tests.sh"
+      - ".github/workflows/module-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "core/src/**"
+      - "core/pyproject.toml"
+      - "frontend/src/**"
+      - "frontend/package*.json"
+  workflow_dispatch:
+
+concurrency:
+  group: module-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Module Backend (Teil ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      KERN: ${{ github.workspace }}
+      MODS: ${{ github.workspace }}/mods
+    steps:
+      - uses: actions/checkout@v4
+      - name: Module holen (hydrahive2-modules@main)
+        uses: actions/checkout@v4
+        with:
+          repository: hydrahive/hydrahive2-modules
+          ref: main
+          path: mods
+      # 3.12 wie im Modul-Repo (kleinste unterstützte Version).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kern- und Test-Abhängigkeiten
+        run: |
+          python -m pip install --quiet --upgrade pip
+          pip install --quiet -e core/
+          pip install --quiet pytest pytest-asyncio bcrypt ruff
+      - name: ffmpeg (falls ein Modul des Teils es braucht)
+        run: |
+          if [ "$(scripts/ci/module_tests.sh needs-ffmpeg $(( ${{ matrix.shard }} - 1 )) 4)" = "true" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          fi
+      - name: Zusatzpakete der Module
+        run: scripts/ci/module_tests.sh requirements $(( ${{ matrix.shard }} - 1 )) 4
+      - name: ruff + pytest je Modul
+        run: scripts/ci/module_tests.sh backend $(( ${{ matrix.shard }} - 1 )) 4
+
+  frontend:
+    name: Module Frontend (tsc + vitest)
+    runs-on: ubuntu-latest
+    env:
+      KERN: ${{ github.workspace }}
+      MODS: ${{ github.workspace }}/mods
+    steps:
+      - uses: actions/checkout@v4
+      - name: Module holen (hydrahive2-modules@main)
+        uses: actions/checkout@v4
+        with:
+          repository: hydrahive/hydrahive2-modules
+          ref: main
+          path: mods
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Abhängigkeiten
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/gen-emotes.mjs
+      - name: tsc (Kern + alle Module) und vitest je Modul
+        run: scripts/ci/module_tests.sh frontend
