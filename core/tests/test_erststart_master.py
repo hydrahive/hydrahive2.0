@@ -148,6 +148,9 @@ def test_fehler_beim_nachziehen_bricht_speichern_nicht_ab(client, admin_headers,
 # --- Buddy-Fallback (buddy/__init__.py) ----------------------------------------------------------------------
 
 def test_buddy_ohne_llm_raet_kein_modell(client, auth_headers):
+    # Andere Buddy-Tests legen für „testuser“ (den Nutzer von auth_headers) schon einen Buddy an; je nach
+    # Verteilung der Tests auf die xdist-Worker lief dieser Test dahinter und bekam 200 statt 409. Eigener Zustand:
+    _drop_masters("testuser")
     _write(None)
     from hydrahive.buddy import BuddyNoModel, get_or_create_buddy
     with pytest.raises(BuddyNoModel):
@@ -155,6 +158,7 @@ def test_buddy_ohne_llm_raet_kein_modell(client, auth_headers):
     assert _masters(USER) == []
     r = client.get("/api/buddy/state", headers=auth_headers)
     assert r.status_code == 409 and r.json()["detail"]["code"] == "llm_not_configured"
+    assert _masters("testuser") == []
 
 
 def test_buddy_mit_standardmodell_nimmt_es():
