@@ -11,7 +11,6 @@ export DEBIAN_FRONTEND=noninteractive
 if ! command -v docker >/dev/null 2>&1; then
     apt-get update -qq
     apt-get install -y -qq docker.io
-    systemctl enable --now docker
 fi
 if ! command -v nvidia-ctk >/dev/null 2>&1; then
     apt-get update -qq
@@ -24,13 +23,30 @@ if ! command -v nvidia-ctk >/dev/null 2>&1; then
         > /etc/apt/sources.list.d/nvidia-container-toolkit.list
     apt-get update -qq
     apt-get install -y -qq nvidia-container-toolkit
-    nvidia-ctk runtime configure --runtime=docker
-    systemctl restart docker
 fi
 
-docker run --rm --gpus all nvidia/cuda:12.8.1-base-ubuntu24.04 nvidia-smi >/dev/null 2>&1 || {
-    echo 'NVIDIA-Docker-Runtime funktioniert nicht.' >&2; exit 1;
-}
+# Daemon und GPU-Runtime immer prüfen und reparieren (auch bei vorhandenen
+# Paketen): Daemon gestoppt/deaktiviert, Runtime nie in daemon.json eingetragen.
+docker_up() { docker info >/dev/null 2>&1; }
+nvidia-ctk runtime configure --runtime=docker >/dev/null 2>&1 ||
+    log 'nvidia-ctk runtime configure meldete einen Fehler — der GPU-Test entscheidet.'
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable docker >/dev/null 2>&1 || true
+    if docker_up && ! docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia; then
+        systemctl restart docker || true
+    elif ! docker_up; then
+        systemctl start docker || true
+    fi
+fi
+i=0
+while [ "$i" -lt "${HH_DOCKER_WAIT_SECS:-30}" ] && ! docker_up; do i=$((i + 1)); sleep 1; done
+docker_up || { echo 'Docker-Daemon läuft nicht und ließ sich nicht starten (journalctl -u docker prüfen).' >&2; exit 1; }
+
+if ! gpu_out="$(docker run --rm --gpus all nvidia/cuda:12.8.1-base-ubuntu24.04 nvidia-smi 2>&1)"; then
+    printf '%s\n' "$gpu_out" | tail -n 8 >&2
+    echo 'GPU-Test im Docker-Container fehlgeschlagen (Details oben). Treiber/Kernel bzw. Internetzugang prüfen.' >&2
+    exit 1
+fi
 ROOT=${HH_MEDIA_ROOT:-/var/lib/hydrahive2/local-media}
 IMAGE=${HH_MEDIA_IMAGE:-yanwk/comfyui-boot:cu128-slim}
 install -d -m 0755 "$ROOT/data" "$ROOT/models"

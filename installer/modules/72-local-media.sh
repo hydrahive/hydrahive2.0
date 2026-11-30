@@ -38,12 +38,10 @@ if ! command -v docker >/dev/null 2>&1; then
   log "Docker installieren"
   apt-get update -qq
   apt-get install -y -qq docker.io
-  systemctl enable --now docker
 fi
 
 # NVIDIA Container Toolkit aus dem offiziellen, signierten NVIDIA-Repository.
-# Die Konfiguration ist idempotent und wird nur bei fehlendem GPU-Runtime-Test
-# ausgeführt. Keine User-Eingaben werden in Shell-Code interpoliert.
+# Keine User-Eingaben werden in Shell-Code interpoliert.
 if ! command -v nvidia-ctk >/dev/null 2>&1; then
   log "NVIDIA Container Toolkit installieren"
   apt-get update -qq
@@ -56,15 +54,34 @@ if ! command -v nvidia-ctk >/dev/null 2>&1; then
     > /etc/apt/sources.list.d/nvidia-container-toolkit.list
   apt-get update -qq
   apt-get install -y -qq nvidia-container-toolkit
-  nvidia-ctk runtime configure --runtime=docker
-  systemctl restart docker
 fi
 
+# Docker-Daemon und GPU-Runtime werden IMMER geprüft und bei Bedarf repariert —
+# auch wenn Docker und Toolkit schon installiert sind (Daemon gestoppt/deaktiviert,
+# Runtime nie in daemon.json eingetragen). Alles idempotent.
+docker_up() { docker info >/dev/null 2>&1; }
+log "Docker-Runtime für die GPU einrichten"
+nvidia-ctk runtime configure --runtime=docker >/dev/null 2>&1 \
+  || warn "nvidia-ctk runtime configure meldete einen Fehler — der GPU-Test unten entscheidet."
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl enable docker >/dev/null 2>&1 || true
+  if docker_up && ! docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia; then
+    log "Docker neu starten (NVIDIA-Runtime wird geladen)"
+    systemctl restart docker || true
+  elif ! docker_up; then
+    log "Docker-Daemon starten"
+    systemctl start docker || true
+  fi
+fi
+for _ in $(seq 1 "${HH_DOCKER_WAIT_SECS:-30}"); do docker_up && break; sleep 1; done
+docker_up || err "Docker-Daemon läuft nicht und ließ sich nicht starten (systemctl status docker / journalctl -u docker prüfen)."
+
 # Ein kleiner CUDA-Test verhindert, dass ein kaputtes Toolkit erst beim
-# ComfyUI-Start auffällt.
-if ! docker run --rm --gpus all nvidia/cuda:12.8.1-base-ubuntu24.04 \
-    nvidia-smi >/dev/null 2>&1; then
-  err "NVIDIA-Docker-Runtime ist nicht funktionsfähig. Treiber/Kernel prüfen."
+# ComfyUI-Start auffällt. Die Ausgabe bleibt sichtbar, damit die echte Ursache
+# (Image-Download, Treiber, Runtime) erkennbar ist.
+if ! gpu_out="$(docker run --rm --gpus all nvidia/cuda:12.8.1-base-ubuntu24.04 nvidia-smi 2>&1)"; then
+  printf '%s\n' "$gpu_out" | tail -n 8 >&2
+  err "GPU-Test im Docker-Container fehlgeschlagen (Details oben). Treiber/Kernel bzw. Internetzugang für das CUDA-Image prüfen."
 fi
 
 MEDIA_IMAGE="${HH_MEDIA_IMAGE:-yanwk/comfyui-boot:cu128-slim}"
