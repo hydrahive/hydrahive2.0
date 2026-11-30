@@ -130,3 +130,98 @@ def test_log_strips_terminal_colour_codes(client, admin_headers, trigger: Path, 
 def test_log_missing(client, admin_headers, trigger: Path) -> None:
     body = client.get("/api/system/local-media/log", headers=admin_headers).json()
     assert body == {"exists": False, "lines": []}
+
+
+# ------------------------------------------------------------ Zusatzmodelle
+
+MODEL = "hunyuan3d-2.1"
+MODEL_SIZE = 7365943290
+MODEL_URL = f"/api/system/local-media/models/{MODEL}/install"
+CONFIRM = {"confirm_size_bytes": MODEL_SIZE, "accept_license": True}
+
+
+def test_models_list_requires_admin(client, auth_headers) -> None:
+    assert client.get("/api/system/local-media/models", headers=auth_headers).status_code == 403
+
+
+def test_model_install_requires_admin(client, auth_headers, set_status, trigger: Path) -> None:
+    set_status(installed=True)
+    r = client.post(MODEL_URL, json=CONFIRM, headers=auth_headers)
+    assert r.status_code == 403
+    assert not trigger.exists()
+
+
+def test_models_list_shows_catalog_without_url(client, admin_headers, trigger: Path) -> None:
+    body = client.get("/api/system/local-media/models", headers=admin_headers).json()
+    m = body["models"][0]
+    assert m["id"] == MODEL and m["size_bytes"] == MODEL_SIZE and m["state"] == "missing"
+    assert "NICHT in EU" in m["license"]
+    assert "url" not in m and "sha256" not in m
+
+
+def test_models_list_marks_loading_model(client, admin_headers, trigger: Path) -> None:
+    trigger.write_text(f"model:{MODEL}")
+    body = client.get("/api/system/local-media/models", headers=admin_headers).json()
+    assert body["models"][0]["state"] == "loading"
+
+
+def test_model_install_writes_catalog_id_only(client, admin_headers, set_status, trigger: Path) -> None:
+    set_status(installed=True)
+    r = client.post(MODEL_URL, json=CONFIRM, headers=admin_headers)
+    assert r.status_code == 200, r.text
+    assert trigger.read_text() == f"model:{MODEL}"
+
+
+@pytest.mark.parametrize("body", [
+    None, {}, {"confirm_size_bytes": MODEL_SIZE}, {"accept_license": True},
+    {"confirm_size_bytes": MODEL_SIZE, "accept_license": False},
+    {"confirm_size_bytes": MODEL_SIZE, "accept_license": "true"},
+])
+def test_model_install_without_confirmation_is_400(client, admin_headers, set_status, trigger: Path, body) -> None:
+    set_status(installed=True)
+    r = client.post(MODEL_URL, json=body, headers=admin_headers)
+    assert r.status_code == 400
+    assert not trigger.exists()
+
+
+@pytest.mark.parametrize("size", [0, MODEL_SIZE - 1, MODEL_SIZE + 1, "7365943290", True, None, 7.3e9])
+def test_model_install_wrong_size_is_400(client, admin_headers, set_status, trigger: Path, size) -> None:
+    set_status(installed=True)
+    r = client.post(MODEL_URL, json={"confirm_size_bytes": size, "accept_license": True}, headers=admin_headers)
+    assert r.status_code == 400
+    assert r.json()["detail"]["code"] in {"local_media_size_not_confirmed"}
+    assert not trigger.exists()
+
+
+def test_model_install_needs_installed_local_media(client, admin_headers, set_status, trigger: Path) -> None:
+    set_status(installed=False)
+    r = client.post(MODEL_URL, json=CONFIRM, headers=admin_headers)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "local_media_not_installed"
+    assert not trigger.exists()
+
+
+@pytest.mark.parametrize("model_id", ["gibt-es-nicht", "..%2Fetc", "a;rm", "UPPER"])
+def test_model_install_unknown_id_is_404_and_writes_nothing(client, admin_headers, set_status, trigger: Path, model_id: str) -> None:
+    set_status(installed=True)
+    r = client.post(f"/api/system/local-media/models/{model_id}/install", json=CONFIRM, headers=admin_headers)
+    assert r.status_code in {404, 405}
+    assert not trigger.exists()
+
+
+def test_model_install_while_busy_is_409(client, admin_headers, set_status, trigger: Path) -> None:
+    set_status(installed=True)
+    trigger.write_text("install")
+    r = client.post(MODEL_URL, json=CONFIRM, headers=admin_headers)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "local_media_busy"
+    assert trigger.read_text() == "install"
+
+
+def test_model_install_when_present_is_409(client, admin_headers, set_status, trigger: Path, route, monkeypatch) -> None:
+    set_status(installed=True)
+    monkeypatch.setattr(route, "is_present", lambda _m: True)
+    r = client.post(MODEL_URL, json=CONFIRM, headers=admin_headers)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "local_media_model_present"
+    assert not trigger.exists()

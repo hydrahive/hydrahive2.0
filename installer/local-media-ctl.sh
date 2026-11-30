@@ -51,7 +51,7 @@ install_catalog_model() {
   rm -f "$marker"
   # shellcheck source=lib/local-media-download.sh
   source "$HH_REPO_DIR/installer/lib/local-media-download.sh"
-  if ! ( set -e; download_model "$url" "$target" "$size" "$sha" ); then
+  if ! ( download_model "$url" "$target" "$size" "$sha" ); then
     # Eine vollständig geladene, aber falsche Datei darf nicht liegen bleiben.
     # Ein unvollständiger Rest bleibt für das Fortsetzen erhalten.
     if [ -f "$target" ] && [ "$(stat -c %s "$target" 2>/dev/null || echo 0)" -ge "$size" ]; then

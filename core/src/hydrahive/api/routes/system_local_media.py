@@ -1,8 +1,8 @@
 """Lokale Bild-/Videogenerierung (ComfyUI) installieren und entfernen.
 
 Muster wie Voice/Bridge: Die API schreibt nur eine Anfrage-Datei mit einem
-festen Wort ("install" oder "uninstall"). hydrahive2-local-media.timer prüft
-sie, hydrahive2-local-media.service führt als root
+festen Wort ("install", "uninstall" oder "model:<id>" aus dem festen
+Katalog). hydrahive2-local-media.timer prüft sie, hydrahive2-local-media.service führt als root
 installer/local-media-ctl.sh aus und schreibt nach
 /var/log/hydrahive2-local-media.log. Aus der GUI gelangen weder Pfade noch
 Parameter in Shell-Code.
@@ -12,11 +12,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Body, Depends, status
 
 from hydrahive.api.middleware.auth import require_admin
 from hydrahive.api.middleware.errors import coded
 from hydrahive.settings import settings
+from hydrahive.system.local_media_models import find_model, is_present, load_catalog, public_view
 from hydrahive.system.local_media_status import get_status
 
 router = APIRouter(
@@ -71,6 +72,46 @@ def uninstall_local_media() -> dict:
     if not get_status()["can_uninstall"]:
         raise coded(status.HTTP_409_CONFLICT, "local_media_not_installed")
     return _request("uninstall")
+
+
+def _pending() -> str:
+    try:
+        return _trigger().read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+@router.get("/models")
+def local_media_models() -> dict:
+    pending = _pending()
+    return {"models": [
+        public_view(m, loading=pending == f"model:{m['id']}") for m in load_catalog()
+    ]}
+
+
+@router.post("/models/{model_id}/install")
+def install_local_media_model(model_id: str, body: dict | None = Body(None)) -> dict:
+    """Ein Katalog-Modell laden — nur mit exakter Größen- und Lizenzbestätigung.
+
+    In die Anfrage-Datei gelangt ausschließlich "model:<id>" mit einer id, die
+    im festen Katalog steht. URL, Ziel und Prüfsumme liest der root-Dienst
+    selbst aus dem Katalog.
+    """
+    model = find_model(model_id)
+    if model is None:
+        raise coded(status.HTTP_404_NOT_FOUND, "local_media_model_unknown")
+    body = body if isinstance(body, dict) else {}
+    size = body.get("confirm_size_bytes")
+    if body.get("accept_license") is not True:
+        raise coded(status.HTTP_400_BAD_REQUEST, "local_media_license_not_accepted")
+    if isinstance(size, bool) or size != model["size_bytes"]:
+        raise coded(status.HTTP_400_BAD_REQUEST, "local_media_size_not_confirmed",
+                    size_bytes=model["size_bytes"])
+    if not get_status()["installed"]:
+        raise coded(status.HTTP_409_CONFLICT, "local_media_not_installed")
+    if is_present(model):
+        raise coded(status.HTTP_409_CONFLICT, "local_media_model_present")
+    return _request(f"model:{model['id']}")
 
 
 @router.get("/log")
