@@ -54,8 +54,10 @@ Ort. Gekoppelt wird im **Profil** unter **Browser koppeln**:
 1. **Kopplungs-Code erzeugen** drücken. Der Code gilt nur **einmal** und nur
    wenige Minuten. Er wird nur einmal angezeigt.
 2. In der Erweiterung den Server eintragen und den Code einfügen. Die Erweiterung
-   lädst du in Chrome als entpackte Erweiterung (Entwicklermodus); eine
-   Anleitung liegt ihr bei.
+   holst du dir mit **Erweiterung herunterladen (ZIP)** direkt im selben
+   Abschnitt. Entpacken, in Chrome unter „Erweiterungen“ den Entwicklermodus
+   einschalten und **Entpackte Erweiterung laden** wählen. Das ZIP passt immer zur
+   Version dieses Servers und enthält keine Zugangsdaten.
 3. Danach steht der Browser unter **Gekoppelte Browser**, mit dem Namen, den du
    ihm gegeben hast, und der Zeit des letzten Zugriffs.
 

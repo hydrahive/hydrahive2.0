@@ -57,6 +57,11 @@
     "remove_confirm": "Remove browser “{{name}}”? It immediately loses access to this server.",
     "loading": "Loading paired browsers …",
     "load_failed": "The paired browsers could not be loaded. You can only tell whether a browser is still paired after reloading.",
-    "retry": "Reload"
+    "retry": "Reload",
+    "download": "Download extension (ZIP)",
+    "download_busy": "Preparing …",
+    "download_step1": "Unzip the file.",
+    "download_step2": "In Chrome, open “Extensions” and turn on developer mode.",
+    "download_step3": "Choose “Load unpacked” and select the unzipped folder."
   }
 }

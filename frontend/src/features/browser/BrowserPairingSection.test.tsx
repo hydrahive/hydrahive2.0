@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, string>) => (o ? `${k}:${JSON.stringify(o)}` : k) }),
 }))
+vi.mock("./downloadExtension", () => ({ downloadExtension: vi.fn(), saveBlob: vi.fn() }))
 vi.mock("./api", () => ({ browserApi: { createCode: vi.fn(), listKeys: vi.fn(async () => []), removeKey: vi.fn() } }))
 
 import { BrowserKeyList } from "./BrowserKeyList"
@@ -85,5 +86,26 @@ describe("BrowserKeysView", () => {
     const html = renderToStaticMarkup(<BrowserKeysView load="loading" keys={[]} onRemove={noop} onRetry={noop} />)
     expect(html).toContain("browser.loading")
     expect(html).not.toContain("browser.empty")
+  })
+})
+
+import { ExtensionDownload } from "./ExtensionDownload"
+
+describe("ExtensionDownload", () => {
+  it("zeigt Knopf und die drei Schritte der Anleitung", () => {
+    const html = renderToStaticMarkup(<ExtensionDownload busy={false} onDownload={noop} />)
+    expect(html).toContain("browser.download")
+    for (const n of [1, 2, 3]) expect(html).toContain(`browser.download_step${n}`)
+    expect(html).not.toMatch(/\sdisabled(=|\s|>)/) // echtes Attribut, nicht die CSS-Klasse „disabled:…“
+  })
+
+  it("sperrt den Knopf, solange vorbereitet wird", () => {
+    const html = renderToStaticMarkup(<ExtensionDownload busy onDownload={noop} />)
+    expect(html).toContain("browser.download_busy")
+    expect(html).toMatch(/\sdisabled(=|\s|>)/)
+  })
+
+  it("steht im Profil-Abschnitt", () => {
+    expect(renderToStaticMarkup(<BrowserPairingSection />)).toContain("browser.download_step1")
   })
 })

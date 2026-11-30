@@ -232,5 +232,6 @@
   "tailscale_api_unreachable": "Die Tailscale-API ist nicht erreichbar",
   "pairing_code_invalid": "Der Kopplungs-Code ist ungültig, abgelaufen oder schon benutzt.",
   "too_many_pairing_attempts": "Zu viele Kopplungsversuche, bitte später erneut versuchen.",
-  "browser_key_not_found": "Diesen gekoppelten Browser gibt es nicht."
+  "browser_key_not_found": "Diesen gekoppelten Browser gibt es nicht.",
+  "browser_extension_missing": "Die Browser-Erweiterung liegt auf diesem Server nicht vor. Bitte den Administrator fragen."
 }
