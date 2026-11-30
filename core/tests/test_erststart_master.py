@@ -26,6 +26,15 @@ def _drop_masters(user: str) -> None:
             agent_config.delete(a["id"])
 
 
+def _buddies(user: str) -> list[dict]:
+    return [a for a in agent_config.list_by_owner(user) if a.get("is_buddy")]
+
+
+def _drop_buddies(user: str) -> None:
+    for a in _buddies(user):
+        agent_config.delete(a["id"])
+
+
 @pytest.fixture(autouse=True)
 def _isolate():
     path = settings.llm_config
@@ -150,7 +159,8 @@ def test_fehler_beim_nachziehen_bricht_speichern_nicht_ab(client, admin_headers,
 def test_buddy_ohne_llm_raet_kein_modell(client, auth_headers):
     # Andere Buddy-Tests legen für „testuser“ (den Nutzer von auth_headers) schon einen Buddy an; je nach
     # Verteilung der Tests auf die xdist-Worker lief dieser Test dahinter und bekam 200 statt 409. Eigener Zustand:
-    _drop_masters("testuser")
+    # Nur Buddys löschen: der Test-Agent der Sitzung (auch ein Master von testuser) wird von anderen Tests gebraucht.
+    _drop_buddies("testuser")
     _write(None)
     from hydrahive.buddy import BuddyNoModel, get_or_create_buddy
     with pytest.raises(BuddyNoModel):
@@ -158,7 +168,7 @@ def test_buddy_ohne_llm_raet_kein_modell(client, auth_headers):
     assert _masters(USER) == []
     r = client.get("/api/buddy/state", headers=auth_headers)
     assert r.status_code == 409 and r.json()["detail"]["code"] == "llm_not_configured"
-    assert _masters("testuser") == []
+    assert _buddies("testuser") == []
 
 
 def test_buddy_mit_standardmodell_nimmt_es():
