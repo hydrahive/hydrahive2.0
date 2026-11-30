@@ -58,3 +58,6 @@ export function checkedAtText(date) {
   const two = (n) => String(n).padStart(2, "0");
   return `Geprüft um ${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`;
 }
+
+// Wenn die Prüfung gar nicht erst laufen konnte (z. B. Speicher nicht lesbar): ehrlich sagen, statt eine alte Uhrzeit stehen zu lassen.
+export const CHECK_FAILED_TEXT = "Prüfung fehlgeschlagen";
