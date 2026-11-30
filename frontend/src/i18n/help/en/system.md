@@ -36,6 +36,10 @@ The System tab is your **diagnostics center**. Here you see at a glance whether 
 4. Check backend log: `tail -f /tmp/hh2-backend.log`
 5. If still problems → restart backend via `dev-start.sh`
 
+### Load extra models
+
+In the **Extensions** tab, the local image and video card (once installed) lists **Extra models**, for example Hunyuan3D 2.1 for the 3D workshop. Each model shows its size and licence text. Tick **Licence read** and click **Download**. After you confirm the size, HydraHive downloads exactly this model and verifies its checksum. Nothing is downloaded without your click. Only admins can do this.
+
 ### Watch storage usage
 
 - **DB size** — grows with every message. Slow at thousands of messages (DB VACUUM coming later).

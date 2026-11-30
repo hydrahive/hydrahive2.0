@@ -39,6 +39,10 @@ Der System-Tab ist deine **Diagnose-Zentrale**. Hier siehst du auf einen Blick o
 4. Backend-Log prüfen: `tail -f /tmp/hh2-backend.log`
 5. Falls weiterhin Probleme → Backend neu starten via `dev-start.sh`
 
+### Zusatzmodelle laden
+
+Im Reiter **Erweiterungen** zeigt die Karte der lokalen Bild- und Videoerzeugung (sobald sie installiert ist) die Liste **Zusatzmodelle**, zum Beispiel Hunyuan3D 2.1 für die 3D-Werkstatt. Zu jedem Modell stehen Größe und Lizenztext. Setze das Häkchen **Lizenz gelesen** und klicke **Laden**. Nach der Bestätigung der Größe lädt HydraHive genau dieses Modell und prüft die Prüfsumme. Ohne deinen Klick wird nichts heruntergeladen. Nur Admins können das.
+
 ### Speicher-Verbrauch im Auge behalten
 
 - **DB-Größe** — wächst mit jeder Message. Bei mehreren Tausend Messages langsam (DB-VACUUM kommt später).

@@ -3,7 +3,9 @@ import { CheckCircle2, Download, ImagePlay, Lock, Trash2, X, XCircle } from "luc
 import { useTranslation } from "react-i18next"
 import { AdminAction, AdminCodeBlock, AdminFeedback, AdminPanel, AdminStatus } from "@/features/cockpit/admin/ui"
 import { gib } from "./localMediaApi"
+import { LocalMediaModelsList } from "./LocalMediaModelsList"
 import { useLocalMedia } from "./useLocalMedia"
+import { useLocalMediaModels } from "./useLocalMediaModels"
 
 export function LocalMediaCard() {
   const { t } = useTranslation("system")
@@ -11,6 +13,7 @@ export function LocalMediaCard() {
   const lm = useLocalMedia()
   const logRef = useRef<HTMLDivElement>(null)
   const s = lm.status
+  const extra = useLocalMediaModels(!!s?.installed)
 
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
@@ -67,6 +70,12 @@ export function LocalMediaCard() {
             </AdminAction>
           </div>
         </div>
+      )}
+
+      {s?.installed && lm.phase === "idle" && (
+        <LocalMediaModelsList models={extra.models} accepted={extra.accepted} asking={extra.asking}
+          error={extra.error} busy={s.running} onToggle={extra.toggle} onAsk={extra.ask}
+          onCancel={extra.cancel} onLoad={extra.load} />
       )}
 
       {busy && (

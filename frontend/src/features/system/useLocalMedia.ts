@@ -29,7 +29,7 @@ export function useLocalMedia() {
     const first = setTimeout(() => {
       void reload().then((next) => {
         // Nach einem Neuladen der Seite eine laufende Aktion wieder anzeigen.
-        if (next?.running) {
+        if (next?.running && !next.running_action?.startsWith("model:")) {
           setAction(next.installed ? "uninstall" : "install")
           setPhase("running")
         }

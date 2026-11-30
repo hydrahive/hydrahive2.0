@@ -148,6 +148,34 @@ automatisch bei jeder NVIDIA-GPU. Umstellung folgt separat.
 - E2E bis Galerie/Timeline,
 - VRAM-Messung neben Ollama.
 
+## Zusatzmodelle
+
+Zusätzlich zu den Basismodellen gibt es einen festen Katalog
+`installer/local-media-models.json` (eine Quelle der Wahrheit für Shell und
+Python). Erster Eintrag: Hunyuan3D 2.1 für die 3D-Werkstatt (Modul `bild3d`),
+Ziel `models/checkpoints/` im ComfyUI-Modellordner. Module dürfen dort nicht
+schreiben; geladen wird nur über diesen Weg.
+
+- Katalogeintrag: `id` (`[a-z0-9.-]`, höchstens 48 Zeichen), Name, Zweck,
+  Zielordner (feste Liste), Dateiname ohne Pfadanteile, URL (nur
+  `https://huggingface.co/`), exakte Größe, sha256, Lizenztext.
+- Anfrage: `POST /api/system/local-media/models/{id}/install` (nur Admin) mit
+  `{"confirm_size_bytes": <exakte Größe>, "accept_license": true}`. Ohne
+  beides oder mit falscher Größe antwortet die API mit 400; ist Local Media nicht
+  installiert, mit 409. In die Anfrage-Datei gelangt nur `model:<id>`.
+- `local-media-ctl.sh` (root) prüft die id gegen das Muster und den Katalog und
+  holt URL, Ordner, Datei, Größe und Prüfsumme **aus dem Katalog**, nie aus der
+  Anfrage. Geladen wird mit derselben Funktion `download_model`
+  (`installer/lib/local-media-download.sh`, auch von `72-local-media.sh`
+  genutzt): fortsetzen, Größe und sha256 prüfen. Bei falscher Prüfsumme wird
+  die Datei gelöscht und der Lauf meldet FEHLER. Nach Erfolg liegt eine Marke
+  `models/.catalog/<id>`.
+- `GET /api/system/local-media/models` liefert den Katalog (ohne URL und
+  Prüfsumme) mit Status `missing`, `present` oder `loading`.
+- System-Fenster, Karte Local Media: Liste „Zusatzmodelle“ mit Größe, sichtbarem
+  Lizenztext, Häkchen „Lizenz gelesen“ und Knopf „Laden“ (mit Bestätigungsdialog).
+- Kein automatischer Download, keine Modelle anderer Quellen.
+
 ## Akzeptanzkriterien
 
 - Eine Installation ohne GPU bleibt unverändert und lädt keine Runtime-Artefakte.
