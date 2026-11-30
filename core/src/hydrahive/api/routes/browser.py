@@ -13,13 +13,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from hydrahive.api.middleware.auth import AuthPrincipal, require_session_principal
+from hydrahive.api.middleware.auth import AuthPrincipal, require_principal, require_session_principal
 from hydrahive.api.middleware.client_ip import client_ip
 from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.inbound_ratelimit import check_rate
 from hydrahive.api.middleware.users import get_by_id
 from hydrahive.api.version import current_status
-from hydrahive.browser import keys, pairing
+from hydrahive.browser import keys, package, pairing
 from hydrahive.browser.auth import require_browser_key
 
 router = APIRouter(prefix="/api/browser", tags=["browser"])
@@ -82,3 +82,17 @@ def browser_status(identity: Annotated[keys.BrowserIdentity, Depends(require_bro
     commit, _behind = current_status()
     return {"ok": True, "username": identity.username, "device_name": identity.device_name,
             "version": "2.0.0", "commit": commit}
+
+
+@router.get("/extension.zip")
+def download_extension(_principal: Annotated[AuthPrincipal, Depends(require_principal)]) -> Response:
+    """Die Erweiterung als ZIP (§5.5): Login oder API-Key, nie ein Browser-Schlüssel (``require_principal`` weist ihn ab)."""
+    try:
+        built = package.build_zip()
+    except package.ExtensionMissing:
+        raise coded(status.HTTP_503_SERVICE_UNAVAILABLE, "browser_extension_missing") from None
+    return Response(
+        content=built.data,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{built.filename}"', "Cache-Control": "no-store"},
+    )

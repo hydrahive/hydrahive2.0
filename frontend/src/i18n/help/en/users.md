@@ -49,8 +49,10 @@ Pairing happens in your **Profile** under **Pair browser**:
 
 1. Press **Create pairing code**. The code works **once** and only for a few
    minutes. It is shown only once.
-2. In the extension, enter the server and paste the code. You load the extension
-   in Chrome as an unpacked extension (developer mode); instructions come with it.
+2. In the extension, enter the server and paste the code. You get the extension
+   with **Download extension (ZIP)** in the same section. Unzip it, turn on
+   developer mode under “Extensions” in Chrome and choose **Load unpacked**. The
+   ZIP always matches the version of this server and contains no credentials.
 3. The browser then appears under **Paired browsers**, with the name you gave it
    and the time of its last access.
 

@@ -57,6 +57,11 @@
     "remove_confirm": "Browser „{{name}}“ entfernen? Er verliert sofort den Zugang zu diesem Server.",
     "loading": "Gekoppelte Browser werden geladen …",
     "load_failed": "Die gekoppelten Browser konnten nicht geladen werden. Ob ein Browser noch gekoppelt ist, siehst du erst nach dem Neuladen.",
-    "retry": "Erneut laden"
+    "retry": "Erneut laden",
+    "download": "Erweiterung herunterladen (ZIP)",
+    "download_busy": "Wird vorbereitet …",
+    "download_step1": "ZIP entpacken.",
+    "download_step2": "In Chrome unter „Erweiterungen“ den Entwicklermodus einschalten.",
+    "download_step3": "„Entpackte Erweiterung laden“ wählen und den entpackten Ordner angeben."
   }
 }

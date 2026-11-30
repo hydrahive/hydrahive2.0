@@ -3,6 +3,8 @@ import { Plus, PlugZap } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { AdminAction, AdminConfirmDialog, AdminFeedback, AdminPanel } from "@/features/cockpit/admin/ui"
 import { browserApi } from "./api"
+import { downloadExtension, saveBlob } from "./downloadExtension"
+import { ExtensionDownload } from "./ExtensionDownload"
 import { BrowserKeysView } from "./BrowserKeysView"
 import { PairingCodeBox } from "./PairingCodeBox"
 import { initialPairingState, pairingReducer } from "./pairingState"
@@ -19,6 +21,7 @@ export function BrowserPairingSection() {
   const [creating, setCreating] = useState(false)
   const [copied, setCopied] = useState(false)
   const [removing, setRemoving] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const fail = useCallback((reason: unknown) => {
@@ -78,6 +81,20 @@ export function BrowserPairingSection() {
     }
   }
 
+  async function handleDownload() {
+    if (downloading) return
+    setDownloading(true)
+    setError(null)
+    try {
+      const { filename, blob } = await downloadExtension()
+      saveBlob(filename, blob)
+    } catch (reason) {
+      fail(reason)
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   async function handleCopy() {
     if (!state.code) return
     try {
@@ -93,6 +110,7 @@ export function BrowserPairingSection() {
     <>
       <AdminPanel title={t("browser.title")} description={t("browser.subtitle")} icon={PlugZap} bodyClassName="space-y-4">
         {error && <AdminFeedback tone="danger">{error}</AdminFeedback>}
+        <ExtensionDownload busy={downloading} onDownload={handleDownload} />
         {state.code && (
           <PairingCodeBox
             code={state.code}
