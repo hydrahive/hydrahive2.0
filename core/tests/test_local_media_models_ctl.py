@@ -22,6 +22,7 @@ SHA = hashlib.sha256(CONTENT).hexdigest()
 GOOD_URL = "https://huggingface.co/x/y/resolve/main/m.safetensors"
 
 FAKE_CURL = """#!/usr/bin/env bash
+printf 'curlargs %s\\n' "$*" >> "$FAKE_LOG"
 out=""; url=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -191,3 +192,130 @@ def test_download_function_is_shared_with_installer() -> None:
     assert "lib/local-media-download.sh" in installer
     assert "download_model() {" not in installer
     assert "download_model() {" in (INSTALLER / "lib" / "local-media-download.sh").read_text()
+
+
+# ------------------------------------------------------------ Review F2–F6 (PR #857)
+
+def _outside(box: dict) -> Path:
+    out = box["tmp"] / "outside"
+    out.mkdir()
+    (out / "wichtig").write_text("unberuehrt")
+    return out
+
+
+def _untouched(out: Path) -> bool:
+    return sorted(p.name for p in out.iterdir()) == ["wichtig"] and (out / "wichtig").read_text() == "unberuehrt"
+
+
+def test_f2_symlinked_target_dir_aborts_without_writing_outside(box: dict) -> None:
+    out = _outside(box)
+    (box["media"] / "models" / "checkpoints").rmdir()
+    (box["media"] / "models" / "checkpoints").symlink_to(out)
+    r = _ctl(box, "model:testmodell-1.0")
+    assert r.returncode != 0 and "Symlink" in r.stdout
+    assert _untouched(out) and "curl" not in _calls(box)
+
+
+def test_f2_symlinked_catalog_dir_aborts_without_writing_outside(box: dict) -> None:
+    out = _outside(box)
+    (box["media"] / "models" / ".catalog").symlink_to(out)
+    r = _ctl(box, "model:testmodell-1.0")
+    assert r.returncode != 0 and _untouched(out) and "curl" not in _calls(box)
+
+
+def test_f2_symlinked_target_file_aborts_without_overwriting(box: dict) -> None:
+    out = _outside(box)
+    _target(box).symlink_to(out / "wichtig")
+    r = _ctl(box, "model:testmodell-1.0")
+    assert r.returncode != 0 and _untouched(out) and "curl" not in _calls(box)
+
+
+def test_f2_symlinked_marker_aborts_without_overwriting(box: dict) -> None:
+    out = _outside(box)
+    (box["media"] / "models" / ".catalog").mkdir()
+    (box["media"] / "models" / ".catalog" / "testmodell-1.0").symlink_to(out / "wichtig")
+    r = _ctl(box, "model:testmodell-1.0")
+    assert r.returncode != 0 and _untouched(out)
+
+
+def test_f2_symlinked_models_dir_aborts(box: dict) -> None:
+    out = _outside(box)
+    (out / "checkpoints").mkdir()
+    real = box["media"] / "models"
+    real.rename(box["tmp"] / "models-real")
+    real.symlink_to(out)
+    r = _ctl(box, "model:testmodell-1.0")
+    assert r.returncode != 0 and "curl" not in _calls(box)
+    assert sorted(p.name for p in out.iterdir()) == ["checkpoints", "wichtig"]
+    assert list((out / "checkpoints").iterdir()) == []
+
+
+def test_f2_symlinked_media_root_aborts(box: dict) -> None:
+    out = _outside(box)
+    link = box["tmp"] / "media-link"
+    link.symlink_to(box["media"])
+    r = _ctl(box, "model:testmodell-1.0", HH_MEDIA_ROOT=str(link))
+    assert r.returncode != 0 and "curl" not in _calls(box)
+    assert _untouched(out)
+
+
+def test_f2_loads_into_fresh_temp_dir_and_moves_without_leftovers(box: dict) -> None:
+    r = _ctl(box, "model:testmodell-1.0")
+    assert r.returncode == 0, r.stdout + r.stderr
+    left = [p.name for p in (box["media"] / "models").iterdir() if p.name.startswith(".catalog-tmp")]
+    assert left == []
+    args = [ln for ln in _calls(box).splitlines() if ln.startswith("curlargs ")][0]
+    assert str(box["media"] / "models" / ".catalog-tmp.") in args
+    assert str(_target(box)) not in args
+
+
+def test_f3_curl_is_https_only_and_size_limited(box: dict) -> None:
+    _ctl(box, "model:testmodell-1.0")
+    args = [ln for ln in _calls(box).splitlines() if ln.startswith("curlargs ")][0]
+    assert "--proto =https" in args and "--proto-redir =https" in args
+    assert f"--max-filesize {len(CONTENT)}" in args
+    assert "--continue-at" not in args and "-C" not in args
+
+
+def test_f3_wrong_size_is_error_and_nothing_at_target(box: dict) -> None:
+    r = _ctl(box, "model:testmodell-1.0", FAKE_CURL_CONTENT=CONTENT.decode() + "zu viel")
+    assert r.returncode != 0 and "falsche Größe" in r.stderr
+    assert not _target(box).exists()
+
+
+def test_f3_base_installer_download_function_unchanged() -> None:
+    text = (INSTALLER / "lib" / "local-media-download.sh").read_text()
+    base = text[text.index("download_model() {"):text.index("download_catalog_file() {")]
+    assert "--continue-at -" in base and "--proto" not in base
+
+
+def test_f4_request_symlink_is_rejected_and_content_not_logged(box: dict) -> None:
+    secret = box["tmp"] / "secret"
+    secret.write_text("root:HASHZEILE-GEHEIM")
+    (box["data"] / ".local_media_request").symlink_to(secret)
+    r = subprocess.run(["bash", str(box["repo"] / "installer" / "local-media-ctl.sh")],
+                       env=box["env"], capture_output=True, text=True, timeout=60)
+    assert r.returncode != 0
+    assert "GEHEIM" not in r.stdout + r.stderr
+    assert secret.read_text() == "root:HASHZEILE-GEHEIM"
+    assert not (box["data"] / ".local_media_request").is_symlink()
+    assert "curl" not in _calls(box)
+
+
+@pytest.mark.parametrize("raw", ["passwort123 geheim", "model:ABC$(id)", "x" * 64])
+def test_f4_unknown_request_is_not_logged_raw(box: dict, raw: str) -> None:
+    r = _ctl(box, raw)
+    assert r.returncode != 0
+    assert raw.replace(" ", "") not in r.stdout + r.stderr
+    assert "Anfrage: <unbekannt>" in r.stdout or "Anfrage: model:<ungültig>" in r.stdout
+
+
+def test_f6_catalog_lookup_runs_isolated(box: dict) -> None:
+    text = (INSTALLER / "local-media-ctl.sh").read_text()
+    assert 'python3 -I "$HH_REPO_DIR/installer/lib/local-media-catalog.py"' in text
+    # Wirkung: ein Modul gleichen Namens im Skriptordner wird nicht geladen.
+    (box["repo"] / "installer" / "lib" / "json.py").write_text('print("GEKAPERT")\nraise SystemExit(0)\n')
+    r = _ctl(box, "model:testmodell-1.0")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "GEKAPERT" not in r.stdout + r.stderr
+    assert _target(box).read_bytes() == CONTENT

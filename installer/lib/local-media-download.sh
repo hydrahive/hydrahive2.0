@@ -33,3 +33,24 @@ download_model() {
   actual_sha="$(sha256sum "$target" | cut -d' ' -f1)"
   [ "$actual_sha" = "$expected_sha" ] || err "Modelldownload hat eine ungültige Prüfsumme: $target"
 }
+
+# Zusatzmodelle aus dem Katalog (local-media-ctl.sh, Anfrage model:<id>).
+# Strenger als download_model(): nur https (auch nach Weiterleitungen), Größe
+# nach oben begrenzt, kein Fortsetzen (die Datei ist neu, in einem frisch
+# angelegten Ordner), genaue Größe und sha256 müssen stimmen. Geschrieben wird
+# nur nach $2; das Verschieben an den Zielort macht der Aufrufer.
+# download_catalog_file(url, dest, size_bytes, expected_sha)
+download_catalog_file() {
+  local url="$1" dest="$2" size="$3" expected_sha="$4" actual_sha="" got=0
+  log "Modell laden: $(basename "$dest")"
+  # ulimit -f (1024-Byte-Blöcke) begrenzt auch Server, die keine Größe melden.
+  ( ulimit -f $(( size / 1024 + 4096 )) 2>/dev/null
+    curl -fL --proto '=https' --proto-redir '=https' --max-redirs 5 \
+      --max-filesize "$size" --retry 3 --retry-delay 5 -o "$dest" "$url" ) \
+    || { rm -f "$dest"; err "Modelldownload fehlgeschlagen: $(basename "$dest")"; }
+  [ -f "$dest" ] && [ ! -L "$dest" ] || err "Modelldownload ohne Datei: $(basename "$dest")"
+  got="$(stat -c %s "$dest")"
+  [ "$got" -eq "$size" ] || { rm -f "$dest"; err "Modelldownload hat falsche Größe ($got statt $size Byte): $(basename "$dest")"; }
+  actual_sha="$(sha256sum "$dest" | cut -d' ' -f1)"
+  [ "$actual_sha" = "$expected_sha" ] || { rm -f "$dest"; err "Modelldownload hat eine ungültige Prüfsumme: $(basename "$dest")"; }
+}
