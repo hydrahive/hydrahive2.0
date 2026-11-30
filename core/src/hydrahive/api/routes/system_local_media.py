@@ -53,7 +53,7 @@ def _request(action: str) -> dict:
 
 @router.get("/status")
 def local_media_status() -> dict:
-X
+    return {**get_status(), "running": _trigger().exists(), "running_action": _pending()}
 
 
 @router.post("/install")

@@ -225,3 +225,10 @@ def test_model_install_when_present_is_409(client, admin_headers, set_status, tr
     assert r.status_code == 409
     assert r.json()["detail"]["code"] == "local_media_model_present"
     assert not trigger.exists()
+
+
+def test_status_reports_pending_model_request(client, admin_headers, set_status, trigger: Path) -> None:
+    set_status()
+    trigger.write_text(f"model:{MODEL}")
+    body = client.get("/api/system/local-media/status", headers=admin_headers).json()
+    assert body["running"] is True and body["running_action"] == f"model:{MODEL}"
