@@ -13,12 +13,27 @@ export interface LocalMediaStatus {
   min_free_bytes: number
   download_bytes: number
   running: boolean
+  /** Inhalt der wartenden Anfrage ("install", "uninstall", "model:<id>"), sonst leer. */
+  running_action?: string
+}
+
+export interface LocalMediaModel {
+  id: string
+  name: string
+  purpose: string
+  size_bytes: number
+  license: string
+  state: "missing" | "present" | "loading"
 }
 
 export const localMediaApi = {
   status: () => api.get<LocalMediaStatus>("/system/local-media/status"),
   install: () => api.post<{ started: boolean }>("/system/local-media/install", {}),
   uninstall: () => api.post<{ started: boolean }>("/system/local-media/uninstall", {}),
+  models: () => api.get<{ models: LocalMediaModel[] }>("/system/local-media/models"),
+  installModel: (id: string, sizeBytes: number) =>
+    api.post<{ started: boolean }>(`/system/local-media/models/${encodeURIComponent(id)}/install`,
+      { confirm_size_bytes: sizeBytes, accept_license: true }),
   log: (tail = 300) => api.get<{ lines: string[]; exists: boolean }>(`/system/local-media/log?tail=${tail}`),
 }
 
@@ -34,4 +49,9 @@ export function actionOutcome(lines: string[]): "ok" | "failed" | null {
 
 export function gib(bytes: number): string {
   return `${Math.round(bytes / 1024 ** 3)} GB`
+}
+
+/** Kleine Modelle auf eine Nachkommastelle, damit "7.4 GB" nicht zu "7 GB" wird. */
+export function gibPrecise(bytes: number): string {
+  return `${(bytes / 1024 ** 3).toFixed(1)} GB`
 }

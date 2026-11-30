@@ -130,3 +130,158 @@ def test_log_strips_terminal_colour_codes(client, admin_headers, trigger: Path, 
 def test_log_missing(client, admin_headers, trigger: Path) -> None:
     body = client.get("/api/system/local-media/log", headers=admin_headers).json()
     assert body == {"exists": False, "lines": []}
+
+
+# ------------------------------------------------------------ Zusatzmodelle
+
+MODEL = "hunyuan3d-2.1"
+MODEL_SIZE = 7365943290
+MODEL_URL = f"/api/system/local-media/models/{MODEL}/install"
+CONFIRM = {"confirm_size_bytes": MODEL_SIZE, "accept_license": True}
+
+
+def test_models_list_requires_admin(client, auth_headers) -> None:
+    assert client.get("/api/system/local-media/models", headers=auth_headers).status_code == 403
+
+
+def test_model_install_requires_admin(client, auth_headers, set_status, trigger: Path) -> None:
+    set_status(installed=True)
+    r = client.post(MODEL_URL, json=CONFIRM, headers=auth_headers)
+    assert r.status_code == 403
+    assert not trigger.exists()
+
+
+def test_models_list_shows_catalog_without_url(client, admin_headers, trigger: Path) -> None:
+    body = client.get("/api/system/local-media/models", headers=admin_headers).json()
+    m = body["models"][0]
+    assert m["id"] == MODEL and m["size_bytes"] == MODEL_SIZE and m["state"] == "missing"
+    assert "NICHT in EU" in m["license"]
+    assert "url" not in m and "sha256" not in m
+
+
+def test_models_list_marks_loading_model(client, admin_headers, trigger: Path) -> None:
+    trigger.write_text(f"model:{MODEL}")
+    body = client.get("/api/system/local-media/models", headers=admin_headers).json()
+    assert body["models"][0]["state"] == "loading"
+
+
+def test_model_install_writes_catalog_id_only(client, admin_headers, set_status, trigger: Path) -> None:
+    set_status(installed=True)
+    r = client.post(MODEL_URL, json=CONFIRM, headers=admin_headers)
+    assert r.status_code == 200, r.text
+    assert trigger.read_text() == f"model:{MODEL}"
+
+
+@pytest.mark.parametrize("body", [
+    None, {}, {"confirm_size_bytes": MODEL_SIZE}, {"accept_license": True},
+    {"confirm_size_bytes": MODEL_SIZE, "accept_license": False},
+    {"confirm_size_bytes": MODEL_SIZE, "accept_license": "true"},
+])
+def test_model_install_without_confirmation_is_400(client, admin_headers, set_status, trigger: Path, body) -> None:
+    set_status(installed=True)
+    r = client.post(MODEL_URL, json=body, headers=admin_headers)
+    assert r.status_code == 400
+    assert not trigger.exists()
+
+
+@pytest.mark.parametrize("size", [0, MODEL_SIZE - 1, MODEL_SIZE + 1, "7365943290", True, None, 7.3e9])
+def test_model_install_wrong_size_is_400(client, admin_headers, set_status, trigger: Path, size) -> None:
+    set_status(installed=True)
+    r = client.post(MODEL_URL, json={"confirm_size_bytes": size, "accept_license": True}, headers=admin_headers)
+    assert r.status_code == 400
+    assert r.json()["detail"]["code"] in {"local_media_size_not_confirmed"}
+    assert not trigger.exists()
+
+
+def test_model_install_needs_installed_local_media(client, admin_headers, set_status, trigger: Path) -> None:
+    set_status(installed=False)
+    r = client.post(MODEL_URL, json=CONFIRM, headers=admin_headers)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "local_media_not_installed"
+    assert not trigger.exists()
+
+
+@pytest.mark.parametrize("model_id", ["gibt-es-nicht", "..%2Fetc", "a;rm", "UPPER"])
+def test_model_install_unknown_id_is_404_and_writes_nothing(client, admin_headers, set_status, trigger: Path, model_id: str) -> None:
+    set_status(installed=True)
+    r = client.post(f"/api/system/local-media/models/{model_id}/install", json=CONFIRM, headers=admin_headers)
+    assert r.status_code in {404, 405}
+    assert not trigger.exists()
+
+
+def test_model_install_while_busy_is_409(client, admin_headers, set_status, trigger: Path) -> None:
+    set_status(installed=True)
+    trigger.write_text("install")
+    r = client.post(MODEL_URL, json=CONFIRM, headers=admin_headers)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "local_media_busy"
+    assert trigger.read_text() == "install"
+
+
+def test_model_install_when_present_is_409(client, admin_headers, set_status, trigger: Path, route, monkeypatch) -> None:
+    set_status(installed=True)
+    monkeypatch.setattr(route, "is_present", lambda _m: True)
+    r = client.post(MODEL_URL, json=CONFIRM, headers=admin_headers)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "local_media_model_present"
+    assert not trigger.exists()
+
+
+def test_status_reports_pending_model_request(client, admin_headers, set_status, trigger: Path) -> None:
+    set_status()
+    trigger.write_text(f"model:{MODEL}")
+    body = client.get("/api/system/local-media/status", headers=admin_headers).json()
+    assert body["running"] is True and body["running_action"] == f"model:{MODEL}"
+
+
+# ------------------------------------------------------------ Review F7: atomare Anfrage
+
+def test_f7_request_is_written_complete_and_leaves_no_temp_file(route, trigger: Path) -> None:
+    route._request(f"model:{MODEL}")
+    assert trigger.read_text() == f"model:{MODEL}"
+    assert [p.name for p in trigger.parent.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_f7_existing_request_is_never_overwritten(route, trigger: Path) -> None:
+    from fastapi import HTTPException
+    trigger.write_text("install")
+    with pytest.raises(HTTPException) as e:
+        route._request(f"model:{MODEL}")
+    assert e.value.status_code == 409
+    assert trigger.read_text() == "install"
+    assert [p.name for p in trigger.parent.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_f7_symlink_at_request_path_counts_as_busy(route, trigger: Path, tmp_path: Path) -> None:
+    from fastapi import HTTPException
+    target = tmp_path / "ziel"
+    target.write_text("unberuehrt")
+    trigger.symlink_to(target)
+    with pytest.raises(HTTPException) as e:
+        route._request("install")
+    assert e.value.status_code == 409
+    assert target.read_text() == "unberuehrt"
+
+
+def test_f7_concurrent_requests_exactly_one_wins(route, trigger: Path) -> None:
+    import threading
+    from fastapi import HTTPException
+    results: list[str] = []
+    start = threading.Barrier(8)
+
+    def worker(word: str) -> None:
+        start.wait()
+        try:
+            route._request(word)
+            results.append("ok")
+        except HTTPException as e:
+            results.append(str(e.status_code))
+
+    threads = [threading.Thread(target=worker, args=(f"model:w{i}",)) for i in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert results.count("ok") == 1 and results.count("409") == 7
+    assert trigger.read_text().startswith("model:w") and len(trigger.read_text()) <= 9
+    assert [p.name for p in trigger.parent.iterdir() if p.name.endswith(".tmp")] == []

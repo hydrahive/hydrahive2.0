@@ -148,6 +148,48 @@ automatisch bei jeder NVIDIA-GPU. Umstellung folgt separat.
 - E2E bis Galerie/Timeline,
 - VRAM-Messung neben Ollama.
 
+## Zusatzmodelle
+
+Zusätzlich zu den Basismodellen gibt es einen festen Katalog
+`installer/local-media-models.json` (eine Quelle der Wahrheit für Shell und
+Python). Erster Eintrag: Hunyuan3D 2.1 für die 3D-Werkstatt (Modul `bild3d`),
+Ziel `models/checkpoints/` im ComfyUI-Modellordner. Module dürfen dort nicht
+schreiben; geladen wird nur über diesen Weg.
+
+- Katalogeintrag: `id` (`[a-z0-9.-]`, höchstens 48 Zeichen), Name, Zweck,
+  Zielordner (feste Liste), Dateiname ohne Pfadanteile, URL (nur
+  `https://huggingface.co/`), exakte Größe, sha256, Lizenztext.
+- Anfrage: `POST /api/system/local-media/models/{id}/install` (nur Admin) mit
+  `{"confirm_size_bytes": <exakte Größe>, "accept_license": true}`. Ohne
+  beides oder mit falscher Größe antwortet die API mit 400; ist Local Media nicht
+  installiert, mit 409. In die Anfrage-Datei gelangt nur `model:<id>`.
+- `local-media-ctl.sh` (root) prüft die id gegen das Muster und den Katalog und
+  holt URL, Ordner, Datei, Größe und Prüfsumme **aus dem Katalog**, nie aus der
+  Anfrage. Geladen wird mit derselben Funktion `download_model`
+  (`installer/lib/local-media-download.sh`, auch von `72-local-media.sh`
+  genutzt): fortsetzen, Größe und sha256 prüfen. Bei falscher Prüfsumme wird
+  die Datei gelöscht und der Lauf meldet FEHLER. Nach Erfolg liegt eine Marke
+  `models/.catalog/<id>`.
+- `GET /api/system/local-media/models` liefert den Katalog (ohne URL und
+  Prüfsumme) mit Status `missing`, `present` oder `loading`.
+- System-Fenster, Karte Local Media: Liste „Zusatzmodelle“ mit Größe, sichtbarem
+  Lizenztext, Häkchen „Lizenz gelesen“ und Knopf „Laden“ (mit Bestätigungsdialog).
+- Sicherheit des root-Ablaufs (Review #857): Geladen wird nur in einen frisch
+  angelegten Ordner unter `models/` und per `mv -T` an den Zielort gesetzt;
+  Symlinks (`$MEDIA_ROOT`, `models`, Zielordner, `.catalog`, Ziel, Marke) und
+  fremde Besitzer brechen ab. curl erlaubt nur https (auch nach Weiterleitung)
+  und begrenzt die Größe; die Datei muss exakt die Katalog-Größe und sha256
+  haben. Eine Anfrage-Datei, die ein Symlink ist, wird verworfen; unbekannte
+  Anfragen erscheinen nicht roh im Log. Die API legt die Anfrage atomar ab
+  (zwei Klicks gleichzeitig: genau einer gewinnt, der andere bekommt 409).
+- **Grenze der Bestätigung:** Die Pflicht-Bestätigung von Größe und Lizenz gilt
+  für UI und API. Sie schützt nicht gegen lokalen Code, der unter der
+  Dienst-UID läuft: Er kann die Anfrage-Datei `model:<id>` selbst schreiben,
+  wie schon `install`/`uninstall`. Auch dann lädt der root-Dienst nur
+  Katalog-Einträge. Dass root Dateien aus dem Dienst-eigenen `/opt/hydrahive2`
+  ausführt, ist ein getrenntes, bereits bestehendes Thema (eigener Task).
+- Kein automatischer Download, keine Modelle anderer Quellen.
+
 ## Akzeptanzkriterien
 
 - Eine Installation ohne GPU bleibt unverändert und lädt keine Runtime-Artefakte.

@@ -228,7 +228,18 @@
     "done_install": "Installed. The local models are now available for image and video.",
     "done_uninstall": "Removed. Updates will not reinstall it.",
     "failed": "Failed — see log for details",
-    "log_empty": "Waiting for start (up to 5 seconds)…"
+    "log_empty": "Waiting for start (up to 5 seconds)…",
+    "models": {
+      "title": "Extra models",
+      "license": "Licence: {{text}}",
+      "accept": "Licence read",
+      "load": "Download",
+      "present": "Downloaded and verified.",
+      "loading": "Downloading… details in the local media service log.",
+      "confirm_title": "Download {{name}}?",
+      "confirm": "{{name}} will be downloaded: {{size}}. This can take a long time and needs that much free space. You marked the licence as read.",
+      "confirm_button": "Download now"
+    }
   },
   "addons": {
     "title": "Add-on modules",

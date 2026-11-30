@@ -228,7 +228,18 @@
     "done_install": "Installiert. Die lokalen Modelle stehen jetzt bei Bild und Video zur Auswahl.",
     "done_uninstall": "Entfernt. Das Update installiert es nicht erneut.",
     "failed": "Fehlgeschlagen — Details im Log",
-    "log_empty": "Warte auf den Start (bis zu 5 Sekunden)…"
+    "log_empty": "Warte auf den Start (bis zu 5 Sekunden)…",
+    "models": {
+      "title": "Zusatzmodelle",
+      "license": "Lizenz: {{text}}",
+      "accept": "Lizenz gelesen",
+      "load": "Laden",
+      "present": "Geladen und geprüft.",
+      "loading": "Wird geladen… Details im Log der Local-Media-Dienste.",
+      "confirm_title": "{{name}} laden?",
+      "confirm": "{{name}} wird heruntergeladen: {{size}}. Das kann lange dauern und braucht entsprechend freien Platz. Die Lizenz hast du als gelesen markiert.",
+      "confirm_button": "Jetzt laden"
+    }
   },
   "addons": {
     "title": "Zusatz-Module",

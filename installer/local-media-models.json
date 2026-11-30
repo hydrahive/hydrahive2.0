@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "hunyuan3d-2.1",
+      "name": "Hunyuan3D 2.1",
+      "purpose": "3D-Werkstatt (Bild zu 3D)",
+      "file": "hunyuan_3d_v2.1.safetensors",
+      "dir": "checkpoints",
+      "url": "https://huggingface.co/Comfy-Org/hunyuan3D_2.1_repackaged/resolve/main/hunyuan_3d_v2.1.safetensors",
+      "size_bytes": 7365943290,
+      "sha256": "5f21e98a6cb99b13b5e224abaee33929570fff7af2b6a0060001559a04ba9d72",
+      "license": "Tencent Hunyuan 3D 2.1 Community License – gilt NICHT in EU, UK, Südkorea (auch für Ausgaben); Ausgabe darf kein anderes KI-Modell verbessern"
+    }
+  ]
+}
