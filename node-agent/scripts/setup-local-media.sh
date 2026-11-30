@@ -28,11 +28,13 @@ fi
 # Daemon und GPU-Runtime immer prüfen und reparieren (auch bei vorhandenen
 # Paketen): Daemon gestoppt/deaktiviert, Runtime nie in daemon.json eingetragen.
 docker_up() { docker info >/dev/null 2>&1; }
+# Ausgabe erst in Variable, dann prüfen (kein Pipe-Fehlalarm).
+has_nvidia_runtime() { r="$(docker info --format '{{json .Runtimes}}' 2>/dev/null)" || return 1; case "$r" in *nvidia*) return 0 ;; *) return 1 ;; esac; }
 nvidia-ctk runtime configure --runtime=docker >/dev/null 2>&1 ||
     log 'nvidia-ctk runtime configure meldete einen Fehler — der GPU-Test entscheidet.'
 if command -v systemctl >/dev/null 2>&1; then
     systemctl enable docker >/dev/null 2>&1 || true
-    if docker_up && ! docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia; then
+    if docker_up && ! has_nvidia_runtime; then
         systemctl restart docker || true
     elif ! docker_up; then
         systemctl start docker || true

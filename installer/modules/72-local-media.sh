@@ -60,12 +60,14 @@ fi
 # auch wenn Docker und Toolkit schon installiert sind (Daemon gestoppt/deaktiviert,
 # Runtime nie in daemon.json eingetragen). Alles idempotent.
 docker_up() { docker info >/dev/null 2>&1; }
+# Ausgabe erst in Variable, dann grep: kein SIGPIPE-Fehlalarm unter pipefail.
+has_nvidia_runtime() { local r; r="$(docker info --format '{{json .Runtimes}}' 2>/dev/null)" || return 1; case "$r" in *nvidia*) return 0 ;; *) return 1 ;; esac; }
 log "Docker-Runtime für die GPU einrichten"
 nvidia-ctk runtime configure --runtime=docker >/dev/null 2>&1 \
   || warn "nvidia-ctk runtime configure meldete einen Fehler — der GPU-Test unten entscheidet."
 if command -v systemctl >/dev/null 2>&1; then
   systemctl enable docker >/dev/null 2>&1 || true
-  if docker_up && ! docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia; then
+  if docker_up && ! has_nvidia_runtime; then
     log "Docker neu starten (NVIDIA-Runtime wird geladen)"
     systemctl restart docker || true
   elif ! docker_up; then
