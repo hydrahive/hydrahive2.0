@@ -57,3 +57,35 @@ def test_shell_lookup_returns_catalog_fields(tmp_path: Path) -> None:
     assert r.returncode == 0
     assert r.stdout.rstrip("\n").split("\t") == [
         good["url"], good["dir"], good["file"], str(good["size_bytes"]), good["sha256"]]
+
+
+# Review F5 (PR #857): "$" ließ ein Zeilenende am Ende durch.
+@pytest.mark.parametrize("field,value", [
+    ("file", "m.safetensors\n"), ("id", "hunyuan3d-2.1\n"), ("sha256", "a" * 64 + "\n"),
+])
+def test_f5_trailing_newline_is_rejected_by_both_checks(tmp_path: Path, field: str, value: str) -> None:
+    good = json.loads(CATALOG.read_text())["models"][0]
+    bad = {**good, field: value}
+    cat = tmp_path / "c.json"
+    cat.write_text(json.dumps({"models": [bad]}))
+    assert lmm.entry_ok(bad) is False
+    r = subprocess.run([sys.executable, str(CHECK), str(cat), good["id"]], capture_output=True, text=True)
+    assert r.returncode != 0 and r.stdout == ""
+
+
+def test_f5_lookup_with_trailing_newline_id_is_rejected() -> None:
+    r = subprocess.run([sys.executable, str(CHECK), str(CATALOG), "hunyuan3d-2.1\n"],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and r.stdout == ""
+
+
+def test_f5_find_model_rejects_newline_id() -> None:
+    assert lmm.find_model("hunyuan3d-2.1\n") is None
+    assert lmm.ID_RE.fullmatch("hunyuan3d-2.1\n") is None
+
+
+def test_f8_spec_states_limit_of_confirmation() -> None:
+    spec = (INSTALLER.parent / "docs" / "specs" / "local-media-runtime.md").read_text()
+    section = spec[spec.index("## Zusatzmodelle"):spec.index("## Akzeptanzkriterien")]
+    assert "Grenze der Bestätigung" in section
+    assert "Dienst-UID" in section

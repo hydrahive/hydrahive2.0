@@ -9,7 +9,9 @@ Parameter in Shell-Code.
 """
 from __future__ import annotations
 
+import os
 import re
+import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, status
@@ -43,11 +45,25 @@ def _log_path() -> Path:
 
 
 def _request(action: str) -> dict:
+    """Anfrage atomar ablegen: erst vollständig in eine Temp-Datei, dann per
+    os.link an den Anfrage-Namen. os.link scheitert, wenn dort schon etwas liegt;
+    so gewinnt bei gleichzeitigen Klicks genau einer (der andere bekommt 409), und
+    der root-Dienst sieht nie eine halb geschriebene Datei."""
     trigger = _trigger()
-    if trigger.exists():
+    if trigger.exists() or trigger.is_symlink():
         raise coded(status.HTTP_409_CONFLICT, "local_media_busy")
     trigger.parent.mkdir(parents=True, exist_ok=True)
-    trigger.write_text(action)
+    tmp = trigger.with_name(f"{trigger.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(action)
+        try:
+            os.link(tmp, trigger)
+        except FileExistsError:
+            raise coded(status.HTTP_409_CONFLICT, "local_media_busy") from None
+    finally:
+        tmp.unlink(missing_ok=True)
     return {"started": True}
 
 

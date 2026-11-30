@@ -174,6 +174,20 @@ schreiben; geladen wird nur über diesen Weg.
   Prüfsumme) mit Status `missing`, `present` oder `loading`.
 - System-Fenster, Karte Local Media: Liste „Zusatzmodelle“ mit Größe, sichtbarem
   Lizenztext, Häkchen „Lizenz gelesen“ und Knopf „Laden“ (mit Bestätigungsdialog).
+- Sicherheit des root-Ablaufs (Review #857): Geladen wird nur in einen frisch
+  angelegten Ordner unter `models/` und per `mv -T` an den Zielort gesetzt;
+  Symlinks (`$MEDIA_ROOT`, `models`, Zielordner, `.catalog`, Ziel, Marke) und
+  fremde Besitzer brechen ab. curl erlaubt nur https (auch nach Weiterleitung)
+  und begrenzt die Größe; die Datei muss exakt die Katalog-Größe und sha256
+  haben. Eine Anfrage-Datei, die ein Symlink ist, wird verworfen; unbekannte
+  Anfragen erscheinen nicht roh im Log. Die API legt die Anfrage atomar ab
+  (zwei Klicks gleichzeitig: genau einer gewinnt, der andere bekommt 409).
+- **Grenze der Bestätigung:** Die Pflicht-Bestätigung von Größe und Lizenz gilt
+  für UI und API. Sie schützt nicht gegen lokalen Code, der unter der
+  Dienst-UID läuft: Er kann die Anfrage-Datei `model:<id>` selbst schreiben,
+  wie schon `install`/`uninstall`. Auch dann lädt der root-Dienst nur
+  Katalog-Einträge. Dass root Dateien aus dem Dienst-eigenen `/opt/hydrahive2`
+  ausführt, ist ein getrenntes, bereits bestehendes Thema (eigener Task).
 - Kein automatischer Download, keine Modelle anderer Quellen.
 
 ## Akzeptanzkriterien

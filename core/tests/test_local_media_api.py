@@ -232,3 +232,56 @@ def test_status_reports_pending_model_request(client, admin_headers, set_status,
     trigger.write_text(f"model:{MODEL}")
     body = client.get("/api/system/local-media/status", headers=admin_headers).json()
     assert body["running"] is True and body["running_action"] == f"model:{MODEL}"
+
+
+# ------------------------------------------------------------ Review F7: atomare Anfrage
+
+def test_f7_request_is_written_complete_and_leaves_no_temp_file(route, trigger: Path) -> None:
+    route._request(f"model:{MODEL}")
+    assert trigger.read_text() == f"model:{MODEL}"
+    assert [p.name for p in trigger.parent.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_f7_existing_request_is_never_overwritten(route, trigger: Path) -> None:
+    from fastapi import HTTPException
+    trigger.write_text("install")
+    with pytest.raises(HTTPException) as e:
+        route._request(f"model:{MODEL}")
+    assert e.value.status_code == 409
+    assert trigger.read_text() == "install"
+    assert [p.name for p in trigger.parent.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_f7_symlink_at_request_path_counts_as_busy(route, trigger: Path, tmp_path: Path) -> None:
+    from fastapi import HTTPException
+    target = tmp_path / "ziel"
+    target.write_text("unberuehrt")
+    trigger.symlink_to(target)
+    with pytest.raises(HTTPException) as e:
+        route._request("install")
+    assert e.value.status_code == 409
+    assert target.read_text() == "unberuehrt"
+
+
+def test_f7_concurrent_requests_exactly_one_wins(route, trigger: Path) -> None:
+    import threading
+    from fastapi import HTTPException
+    results: list[str] = []
+    start = threading.Barrier(8)
+
+    def worker(word: str) -> None:
+        start.wait()
+        try:
+            route._request(word)
+            results.append("ok")
+        except HTTPException as e:
+            results.append(str(e.status_code))
+
+    threads = [threading.Thread(target=worker, args=(f"model:w{i}",)) for i in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert results.count("ok") == 1 and results.count("409") == 7
+    assert trigger.read_text().startswith("model:w") and len(trigger.read_text()) <= 9
+    assert [p.name for p in trigger.parent.iterdir() if p.name.endswith(".tmp")] == []

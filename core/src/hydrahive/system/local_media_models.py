@@ -16,9 +16,9 @@ from hydrahive.settings import settings
 
 ALLOWED_DIRS = frozenset({"checkpoints", "diffusion_models", "text_encoders", "clip_vision", "vae"})
 URL_PREFIX = "https://huggingface.co/"
-ID_RE = re.compile(r"^[a-z0-9][a-z0-9.-]{0,47}$")
-_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+ID_RE = re.compile(r"[a-z0-9][a-z0-9.-]{0,47}")
+_FILE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+_SHA_RE = re.compile(r"[0-9a-f]{64}")
 
 
 def catalog_path() -> Path:
@@ -39,14 +39,14 @@ def entry_ok(m: object) -> bool:
         return False
     url, size = m.get("url"), m.get("size_bytes")
     return bool(
-        isinstance(m.get("id"), str) and ID_RE.match(m["id"])
+        isinstance(m.get("id"), str) and ID_RE.fullmatch(m["id"])
         and isinstance(m.get("name"), str) and isinstance(m.get("license"), str)
         and isinstance(url, str) and url.startswith(URL_PREFIX)
         and not any(c.isspace() or c in "'\"`$\\" for c in url)
         and m.get("dir") in ALLOWED_DIRS
-        and isinstance(m.get("file"), str) and _FILE_RE.match(m["file"]) and ".." not in m["file"]
+        and isinstance(m.get("file"), str) and _FILE_RE.fullmatch(m["file"]) and ".." not in m["file"]
         and isinstance(size, int) and not isinstance(size, bool) and size > 0
-        and isinstance(m.get("sha256"), str) and _SHA_RE.match(m["sha256"])
+        and isinstance(m.get("sha256"), str) and _SHA_RE.fullmatch(m["sha256"])
     )
 
 
