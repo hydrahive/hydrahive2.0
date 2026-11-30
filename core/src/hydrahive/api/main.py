@@ -92,6 +92,7 @@ from hydrahive.api.routes.system import router as system_router
 from hydrahive.api.routes.system_admin import router as system_admin_router
 from hydrahive.api.routes.system_bridge import router as system_bridge_router
 from hydrahive.api.routes.system_local_media import router as system_local_media_router
+from hydrahive.api.routes.system_blender import router as system_blender_router
 from hydrahive.api.routes.system_addons import router as system_addons_router
 from hydrahive.api.routes.system_samba import router as system_samba_router
 from hydrahive.api.routes.archive import router as archive_router
@@ -245,6 +246,7 @@ app.include_router(system_router)
 app.include_router(system_admin_router)
 app.include_router(system_bridge_router)
 app.include_router(system_local_media_router)
+app.include_router(system_blender_router)
 app.include_router(system_addons_router)
 app.include_router(system_samba_router)
 app.include_router(system_settings_router)

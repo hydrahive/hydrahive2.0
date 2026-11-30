@@ -257,6 +257,21 @@ else
 fi
 # --- Local Media Ende ---
 
+# --- Blender (Opt-in, headless) ---
+# Wie Local Media: Das Update pflegt Blender nur, wenn der Marker existiert (System-Fenster → Erweiterungen).
+# Die Version ist in 73-blender.sh fest eingetragen; ein neuer Eintrag im Repo wird so beim Update eingespielt.
+# Ein Fehler hier ist nur eine Warnung.
+BLENDER_MARKER="$HH_CONFIG_DIR/blender.enabled"
+if [ -f "$BLENDER_MARKER" ]; then
+  log "Blender synchronisieren (eingeschaltet)"
+  if ! bash "$HH_REPO_DIR/installer/modules/73-blender.sh"; then
+    log "WARNUNG: Blender konnte nicht synchronisiert werden — Update läuft weiter."
+  fi
+else
+  log "Blender nicht eingeschaltet — übersprungen (System-Fenster: Installieren)"
+fi
+# --- Blender Ende ---
+
 log "Playwright-Chromium-Version synchronisieren"
 # `pip install -e core` kann Playwright aktualisieren. Jede Playwright-Version
 # erwartet eine bestimmte Chromium-Revision; ein beliebiger alter chromium-*

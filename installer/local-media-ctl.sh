@@ -5,7 +5,10 @@
 # $HH_DATA_DIR/.local_media_request geschrieben hat. Die Datei enthält genau
 # ein festes Wort: "install" oder "uninstall" — oder "model:<id>" für genau ein
 # Zusatzmodell aus installer/local-media-models.json (nur nach Bestätigung im
-# System-Fenster). Alles andere wird verworfen.
+# System-Fenster). Dazu "blender-install" / "blender-uninstall" für das
+# optionale Blender (Marker blender.enabled, Modul 73-blender*.sh). Alles
+# andere wird verworfen. Ein gemeinsamer Runner heißt: nie zwei dieser Aufträge
+# gleichzeitig (die Anfrage-Datei ist die Sperre).
 #
 # Der Marker $HH_CONFIG_DIR/local-media.enabled steuert, ob update.sh Local
 # Media weiter pflegt. Er wird erst nach erfolgreicher Installation gesetzt
@@ -19,6 +22,7 @@ export HH_REPO_DIR HH_DATA_DIR HH_CONFIG_DIR
 
 REQUEST="$HH_DATA_DIR/.local_media_request"
 MARKER="$HH_CONFIG_DIR/local-media.enabled"
+BLENDER_MARKER="$HH_CONFIG_DIR/blender.enabled"
 MODULES="$HH_REPO_DIR/installer/modules"
 CATALOG="$HH_REPO_DIR/installer/local-media-models.json"
 MEDIA_ROOT="${HH_MEDIA_ROOT:-/var/lib/hydrahive2/local-media}"
@@ -95,7 +99,7 @@ action="$(head -c 64 "$REQUEST" | tr -d '[:space:]')"
 
 # Ins Log kommt nur, was bekannt ist; rohe Dateiinhalte nie.
 case "$action" in
-  install|uninstall) shown="$action" ;;
+  install|uninstall|blender-install|blender-uninstall) shown="$action" ;;
   model:*) if [[ "${action#model:}" =~ ^[a-z0-9][a-z0-9.-]{0,47}$ ]]; then shown="$action"; else shown="model:<ungültig>"; fi ;;
   *) shown="<unbekannt>" ;;
 esac
@@ -117,6 +121,24 @@ case "$action" in
       exit 0
     fi
     say "FEHLER: uninstall fehlgeschlagen — siehe oben."
+    exit 1
+    ;;
+  blender-install)
+    if bash "$MODULES/73-blender.sh"; then
+      date +%s > "$BLENDER_MARKER"
+      say "FERTIG: blender-install ok"
+      exit 0
+    fi
+    say "FEHLER: blender-install fehlgeschlagen — siehe oben. Nichts eingeschaltet."
+    exit 1
+    ;;
+  blender-uninstall)
+    if bash "$MODULES/73-blender-uninstall.sh"; then
+      rm -f "$BLENDER_MARKER"
+      say "FERTIG: blender-uninstall ok"
+      exit 0
+    fi
+    say "FEHLER: blender-uninstall fehlgeschlagen — siehe oben."
     exit 1
     ;;
   model:*)
