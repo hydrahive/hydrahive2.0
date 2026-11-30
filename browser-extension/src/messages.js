@@ -47,3 +47,17 @@ export function defaultDeviceName(nav) {
 export function pairFormVisible(hasKey, state) {
   return !hasKey || state === "revoked";
 }
+
+// Rückmeldung beim „Neu prüfen“: der Knopf zeigt, dass er arbeitet, und danach steht die Uhrzeit der letzten Prüfung da.
+export function refreshLabel(busy) {
+  return busy ? "Wird geprüft …" : "Neu prüfen";
+}
+
+export function checkedAtText(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "";
+  const two = (n) => String(n).padStart(2, "0");
+  return `Geprüft um ${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`;
+}
+
+// Wenn die Prüfung gar nicht erst laufen konnte (z. B. Speicher nicht lesbar): ehrlich sagen, statt eine alte Uhrzeit stehen zu lassen.
+export const CHECK_FAILED_TEXT = "Prüfung fehlgeschlagen";

@@ -6,7 +6,7 @@ import { createStore } from "./src/servers.js";
 import { createChromeStorage } from "./src/storage.js";
 import { pair } from "./src/api.js";
 import { check } from "./src/status.js";
-import { errorText, statusText, defaultDeviceName, pairFormVisible } from "./src/messages.js";
+import { errorText, statusText, defaultDeviceName, pairFormVisible, refreshLabel, checkedAtText, CHECK_FAILED_TEXT } from "./src/messages.js";
 import { el, clear, permissionPattern } from "./src/dom.js";
 
 const store = createStore(createChromeStorage());
@@ -42,7 +42,7 @@ async function run(action) {
   } catch (e) {
     say(errorText(codeOf(e)), "error");
   }
-  await render();
+  await refresh({ force: true });
 }
 
 addForm.addEventListener("submit", (event) => {
@@ -220,4 +220,34 @@ async function render(editingId = null) {
   }));
 }
 
-render();
+// „Neu prüfen“: Knopf gesperrt und „Wird geprüft …“, danach die Uhrzeit der letzten Prüfung (wie im Popup).
+const refreshButton = document.getElementById("refresh");
+const checkedNode = document.getElementById("checked");
+let busy = false;
+let again = false;   // eine Aktion (Hinzufügen, Entfernen …) kam während einer Prüfung: danach noch einmal neu aufbauen
+async function refresh({ force = false } = {}) {
+  if (busy) {
+    if (force) again = true;   // „Neu prüfen“ während der Prüfung tut nichts; eine Änderung darf aber nicht verloren gehen
+    return;
+  }
+  busy = true;
+  refreshButton.disabled = true;
+  refreshButton.textContent = refreshLabel(true);
+  checkedNode.textContent = "";
+  try {
+    await render();
+    checkedNode.textContent = checkedAtText(new Date());
+  } catch {
+    checkedNode.textContent = CHECK_FAILED_TEXT;
+  } finally {
+    busy = false;
+    refreshButton.disabled = false;
+    refreshButton.textContent = refreshLabel(false);
+    if (again) {
+      again = false;
+      void refresh();
+    }
+  }
+}
+refreshButton.addEventListener("click", () => refresh());
+refresh();
