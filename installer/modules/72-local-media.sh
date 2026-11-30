@@ -90,27 +90,10 @@ MEDIA_IMAGE="${HH_MEDIA_IMAGE:-yanwk/comfyui-boot:cu128-slim}"
 REPO_DIR="${HH_REPO_DIR:-/opt/hydrahive2}"
 install -d -m 0755 "$MEDIA_ROOT/data" "$MEDIA_ROOT/models"/{checkpoints,diffusion_models,text_encoders,clip_vision,vae}
 
-# Öffentliche, versionsgebundene Basismodelle. Unvollständige Downloads werden
-# fortgesetzt; erst die Mindestgröße markiert eine Datei als verwendbar.
-download_model() {
-  local url="$1" target="$2" min_bytes="$3" expected_sha="$4" size=0 actual_sha=""
-  [ -f "$target" ] && size="$(stat -c %s "$target" 2>/dev/null || echo 0)"
-  if [ "$size" -ge "$min_bytes" ]; then
-    actual_sha="$(sha256sum "$target" | cut -d' ' -f1)"
-    if [ "$actual_sha" = "$expected_sha" ]; then
-      log "Modell vorhanden: $(basename "$target")"
-      return 0
-    fi
-    warn "Prüfsumme falsch, lade Modell neu: $(basename "$target")"
-    rm -f "$target"
-  fi
-  log "Modell laden/fortsetzen: $(basename "$target")"
-  curl -fL --retry 5 --retry-delay 5 --continue-at - "$url" -o "$target"
-  size="$(stat -c %s "$target")"
-  [ "$size" -ge "$min_bytes" ] || err "Modelldownload unvollständig: $target"
-  actual_sha="$(sha256sum "$target" | cut -d' ' -f1)"
-  [ "$actual_sha" = "$expected_sha" ] || err "Modelldownload hat eine ungültige Prüfsumme: $target"
-}
+# Öffentliche, versionsgebundene Basismodelle. Die Download-Funktion liegt in
+# lib/local-media-download.sh (gemeinsam mit local-media-ctl.sh).
+# shellcheck source=../lib/local-media-download.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/local-media-download.sh"
 
 download_model \
   "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors" \
