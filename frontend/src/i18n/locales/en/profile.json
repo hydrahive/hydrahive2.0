@@ -39,5 +39,24 @@
     "restore_confirm": "Restore your data from this backup?\n\nExisting sessions and files are kept — new data is added.",
     "restore_done": "Restored.",
     "error": "Error: {{msg}}"
+  },
+  "browser": {
+    "title": "Pair browser",
+    "subtitle": "Pairs the HydraHive extension in Chrome with this server. The code works once and only briefly. Afterwards the browser has its own key, never your password.",
+    "create": "Create pairing code",
+    "code_once": "Enter this code in the extension. It is shown only once and is valid until {{time}}.",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "dismiss": "Close",
+    "devices": "Paired browsers",
+    "empty": "No browser paired yet.",
+    "paired_on": "paired on {{date}}",
+    "last_seen": "last seen {{when}}",
+    "never_seen": "never seen",
+    "remove": "Remove",
+    "remove_confirm": "Remove browser “{{name}}”? It immediately loses access to this server.",
+    "loading": "Loading paired browsers …",
+    "load_failed": "The paired browsers could not be loaded. You can only tell whether a browser is still paired after reloading.",
+    "retry": "Reload"
   }
 }

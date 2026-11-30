@@ -39,5 +39,24 @@
     "restore_confirm": "Eigene Daten aus diesem Backup wiederherstellen?\n\nBestehende Sessions und Dateien bleiben erhalten — neue Daten werden ergänzt.",
     "restore_done": "Wiederhergestellt.",
     "error": "Fehler: {{msg}}"
+  },
+  "browser": {
+    "title": "Browser koppeln",
+    "subtitle": "Koppelt die HydraHive-Erweiterung in Chrome mit diesem Server. Der Code gilt nur einmal und nur kurz. Danach hat der Browser einen eigenen Schlüssel, nie dein Passwort.",
+    "create": "Kopplungs-Code erzeugen",
+    "code_once": "Trag diesen Code in der Erweiterung ein. Er wird nur einmal angezeigt und gilt bis {{time}}.",
+    "copy": "Kopieren",
+    "copied": "Kopiert!",
+    "dismiss": "Schließen",
+    "devices": "Gekoppelte Browser",
+    "empty": "Noch kein Browser gekoppelt.",
+    "paired_on": "gekoppelt am {{date}}",
+    "last_seen": "zuletzt gesehen {{when}}",
+    "never_seen": "noch nie gesehen",
+    "remove": "Entfernen",
+    "remove_confirm": "Browser „{{name}}“ entfernen? Er verliert sofort den Zugang zu diesem Server.",
+    "loading": "Gekoppelte Browser werden geladen …",
+    "load_failed": "Die gekoppelten Browser konnten nicht geladen werden. Ob ein Browser noch gekoppelt ist, siehst du erst nach dem Neuladen.",
+    "retry": "Erneut laden"
   }
 }
