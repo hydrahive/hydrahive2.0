@@ -3,7 +3,7 @@ import { Plus, PlugZap } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { AdminAction, AdminConfirmDialog, AdminFeedback, AdminPanel } from "@/features/cockpit/admin/ui"
 import { browserApi } from "./api"
-import { downloadExtension, saveBlob } from "./downloadExtension"
+import { downloadExtension, runDownload, saveBlob } from "./downloadExtension"
 import { ExtensionDownload } from "./ExtensionDownload"
 import { BrowserKeysView } from "./BrowserKeysView"
 import { PairingCodeBox } from "./PairingCodeBox"
@@ -86,10 +86,7 @@ export function BrowserPairingSection() {
     setDownloading(true)
     setError(null)
     try {
-      const { filename, blob } = await downloadExtension()
-      saveBlob(filename, blob)
-    } catch (reason) {
-      fail(reason)
+      await runDownload(downloadExtension, saveBlob, fail)
     } finally {
       setDownloading(false)
     }

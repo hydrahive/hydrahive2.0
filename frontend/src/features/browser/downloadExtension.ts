@@ -31,3 +31,19 @@ export function saveBlob(filename: string, blob: Blob): void {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+/** Download-Ablauf mit sichtbarem Fehler: lädt, speichert und meldet jeden Fehler an `onError` (nie still). */
+export async function runDownload(
+  download: () => Promise<{ filename: string; blob: Blob }>,
+  save: (filename: string, blob: Blob) => void,
+  onError: (reason: unknown) => void,
+): Promise<boolean> {
+  try {
+    const { filename, blob } = await download()
+    save(filename, blob)
+    return true
+  } catch (reason) {
+    onError(reason)
+    return false
+  }
+}

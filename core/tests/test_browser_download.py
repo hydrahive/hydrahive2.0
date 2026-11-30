@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from hydrahive.browser import keys, package
+from tests._own_rows import only_own_rows
 
 URL = "/api/browser/extension.zip"
 
@@ -121,17 +122,18 @@ def test_route_mit_api_key_ist_erlaubt(client):
     from hydrahive.api.middleware import api_keys, users
     uid = users.get_by_username("testuser")["user_id"]
     plain = api_keys.create("zip-test", "testuser", "user", uid)
-    assert client.get(URL, headers={"Authorization": f"Bearer {plain}"}).status_code == 200
+    try:
+        assert client.get(URL, headers={"Authorization": f"Bearer {plain}"}).status_code == 200
+    finally:
+        api_keys.delete_for_user("testuser")   # nur die Schlüssel dieses Testnutzers, im isolierten Test-Verzeichnis
 
 
 def test_route_mit_browser_schluessel_401(client, auth_headers):
     from hydrahive.api.middleware import users
     uid = users.get_by_username("testuser")["user_id"]
-    issued = keys.issue_key(user_id=uid, device_name="Chrome")
-    try:
+    with only_own_rows("browser_keys"):
+        issued = keys.issue_key(user_id=uid, device_name="Chrome")
         assert client.get(URL, headers={"Authorization": f"Bearer {issued.key}"}).status_code == 401
-    finally:
-        keys.revoke_key(user_id=uid, key_id=issued.key_id)
 
 
 def test_route_ohne_ordner_503_mit_code(client, auth_headers, monkeypatch, tmp_path):
@@ -139,3 +141,59 @@ def test_route_ohne_ordner_503_mit_code(client, auth_headers, monkeypatch, tmp_p
     r = client.get(URL, headers=auth_headers)
     assert r.status_code == 503
     assert r.json()["detail"]["code"] == "browser_extension_missing"
+
+
+def test_nicht_lesbare_datei_ist_ein_klarer_fehler(beispiel):
+    """Eine Datei ohne Leserecht darf nicht als 500 enden, sondern als ExtensionMissing (→ 503 mit Text)."""
+    gesperrt = beispiel / "popup.html"
+    gesperrt.chmod(0)
+    try:
+        if gesperrt.open("rb"):  # läuft der Test als root, gilt chmod 0 nicht: dann ist nichts zu beweisen
+            pytest.skip("Dateirechte greifen nicht (root)")
+    except PermissionError:
+        pass
+    with pytest.raises(package.ExtensionMissing):
+        package.build_zip()
+
+
+def test_route_nicht_lesbare_datei_503_nicht_500(client, auth_headers, beispiel):
+    gesperrt = beispiel / "popup.html"
+    gesperrt.chmod(0)
+    try:
+        try:
+            gesperrt.open("rb").close()
+            pytest.skip("Dateirechte greifen nicht (root)")
+        except PermissionError:
+            pass
+        r = client.get(URL, headers=auth_headers)
+        assert r.status_code == 503
+        assert r.json()["detail"]["code"] == "browser_extension_missing"
+    finally:
+        gesperrt.chmod(0o644)
+
+
+def test_nicht_lesbarer_unterordner_wird_nicht_still_ausgelassen(beispiel):
+    """Fehlt durch einen unlesbaren Ordner Inhalt, wäre das ZIP unvollständig: lieber ein Fehler als eine kaputte Erweiterung."""
+    ordner = beispiel / "src"
+    ordner.chmod(0)
+    try:
+        try:
+            list(ordner.iterdir())
+            pytest.skip("Verzeichnisrechte greifen nicht (root)")
+        except PermissionError:
+            pass
+        with pytest.raises(package.ExtensionMissing):
+            package.build_zip()
+    finally:
+        ordner.chmod(0o755)
+
+
+def test_sehr_lange_zahl_in_der_version_wird_abgelehnt(beispiel):
+    (beispiel / "manifest.json").write_text(json.dumps({"version": "9" * 5000}))
+    with pytest.raises(package.ExtensionMissing):
+        package.build_zip()
+
+
+def test_version_mit_vier_gliedern_ist_erlaubt(beispiel):
+    (beispiel / "manifest.json").write_text(json.dumps({"version": "1.22.333.4444"}))
+    assert package.build_zip().filename == "hydrahive-browser-extension-1.22.333.4444.zip"

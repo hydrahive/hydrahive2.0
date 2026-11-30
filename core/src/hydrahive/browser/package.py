@@ -19,7 +19,7 @@ EXTENSION_DIR = Path(__file__).resolve().parents[4] / "browser-extension"
 TOP_DIR = "hydrahive-browser-extension"
 _EXCLUDED_DIRS = frozenset({"tests"})
 _EXCLUDED_FILES = frozenset({"package.json"})
-_VERSION = re.compile(r"^[0-9]+(\.[0-9]+){0,3}$")   # Chrome erlaubt 1 bis 4 Zahlenglieder
+_VERSION = re.compile(r"^[0-9]{1,5}(\.[0-9]{1,5}){0,3}$")   # wie Chrome: 1 bis 4 Glieder, je 0–65535
 _FIXED_TIME = (2026, 1, 1, 0, 0, 0)                 # gleiche Eingabe → gleiche Bytes
 
 
@@ -44,9 +44,26 @@ def _version(root: Path) -> str:
     return version
 
 
+def _walk(root: Path) -> list[Path]:
+    """Alle Einträge unterhalb von root. Ein nicht lesbarer Ordner ist ein Fehler, kein stilles Auslassen
+    (sonst bekäme der Nutzer eine unvollständige Erweiterung); ``rglob`` würde ihn verschweigen."""
+    found: list[Path] = []
+    stack = [root]
+    while stack:
+        try:
+            entries = sorted(stack.pop().iterdir())
+        except OSError as exc:
+            raise ExtensionMissing("Ordner nicht lesbar") from exc
+        for entry in entries:
+            found.append(entry)
+            if entry.is_dir() and not entry.is_symlink():
+                stack.append(entry)
+    return sorted(found)
+
+
 def _files(root: Path) -> list[Path]:
     found: list[Path] = []
-    for path in sorted(root.rglob("*")):
+    for path in _walk(root):
         rel = path.relative_to(root)
         if path.is_symlink() or not path.is_file():
             continue
@@ -69,5 +86,9 @@ def build_zip() -> BuiltZip:
             info = zipfile.ZipInfo(f"{TOP_DIR}/{path.relative_to(root).as_posix()}", date_time=_FIXED_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            archive.writestr(info, path.read_bytes())
+            try:
+                content = path.read_bytes()
+            except OSError as exc:
+                raise ExtensionMissing("Datei nicht lesbar") from exc
+            archive.writestr(info, content)
     return BuiltZip(filename=f"{TOP_DIR}-{version}.zip", data=buffer.getvalue())

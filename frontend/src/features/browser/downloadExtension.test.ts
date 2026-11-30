@@ -5,7 +5,7 @@ vi.mock("@/shared/api-client", () => ({
 }))
 vi.mock("@/features/auth/useAuthStore", () => ({ useAuthStore: { getState: () => ({ token: "TOKEN" }) } }))
 
-import { downloadExtension, filenameFrom } from "./downloadExtension"
+import { downloadExtension, filenameFrom, runDownload } from "./downloadExtension"
 
 const zipResponse = (headers: Record<string, string> = {}) =>
   new Response(new Blob(["PK"]), { status: 200, headers: { "content-disposition": 'attachment; filename="hydrahive-browser-extension-0.1.0.zip"', ...headers } })
@@ -43,5 +43,33 @@ describe("downloadExtension", () => {
   it("Netzfehler wird nicht verschluckt", async () => {
     const fetchImpl = vi.fn(async () => { throw new TypeError("Failed to fetch") })
     await expect(downloadExtension(fetchImpl as unknown as typeof fetch)).rejects.toThrow("Failed to fetch")
+  })
+})
+
+describe("runDownload (B15: Fehler sichtbar)", () => {
+  const datei = { filename: "x.zip", blob: new Blob(["PK"]) }
+
+  it("speichert die Datei und meldet keinen Fehler", async () => {
+    const save = vi.fn()
+    const onError = vi.fn()
+    expect(await runDownload(async () => datei, save, onError)).toBe(true)
+    expect(save).toHaveBeenCalledWith("x.zip", datei.blob)
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it("meldet einen Fehler beim Laden an onError und speichert nichts", async () => {
+    const save = vi.fn()
+    const onError = vi.fn()
+    const fehler = new Error("fehler:browser_extension_missing")
+    expect(await runDownload(async () => { throw fehler }, save, onError)).toBe(false)
+    expect(onError).toHaveBeenCalledWith(fehler)
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it("meldet auch einen Fehler beim Speichern", async () => {
+    const onError = vi.fn()
+    const fehler = new Error("Speichern gescheitert")
+    expect(await runDownload(async () => datei, () => { throw fehler }, onError)).toBe(false)
+    expect(onError).toHaveBeenCalledWith(fehler)
   })
 })
