@@ -4,11 +4,13 @@
 import { check } from "./src/status.js";
 import { createStore } from "./src/servers.js";
 import { createChromeStorage } from "./src/storage.js";
-import { statusText, errorText } from "./src/messages.js";
+import { statusText, errorText, refreshLabel, checkedAtText } from "./src/messages.js";
 import { el, clear, permissionPattern } from "./src/dom.js";
 
 const store = createStore(createChromeStorage());
 const listNode = document.getElementById("list");
+const refreshButton = document.getElementById("refresh");
+const checkedNode = document.getElementById("checked");
 
 function row(server) {
   const dot = el("span", { class: "dot dot-checking", title: "Wird geprüft …" });
@@ -53,6 +55,7 @@ async function hasPermission(origin) {
 
 async function render() {
   const servers = await store.list();
+  checkedNode.textContent = "";
   clear(listNode);
   if (servers.length === 0) {
     listNode.append(el("p", { class: "empty", text: "Noch kein Server eingetragen. Unten auf „Server verwalten und koppeln“ klicken." }));
@@ -70,13 +73,31 @@ async function render() {
       apply(parts, await check(server));
     }),
   );
+  checkedNode.textContent = checkedAtText(new Date());
 }
 
-document.getElementById("refresh").addEventListener("click", () => render());
+// „Neu prüfen“: sichtbar arbeiten (Knopf gesperrt, Text „Wird geprüft …“), danach die Uhrzeit zeigen. Läuft schon eine
+// Prüfung, tut ein weiterer Klick nichts (kein Stapel von Anfragen).
+let busy = false;
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  refreshButton.disabled = true;
+  refreshButton.textContent = refreshLabel(true);
+  try {
+    await render();
+  } finally {
+    busy = false;
+    refreshButton.disabled = false;
+    refreshButton.textContent = refreshLabel(false);
+  }
+}
+
+refreshButton.addEventListener("click", () => refresh());
 document.getElementById("open-options").addEventListener("click", (event) => {
   event.preventDefault();
   chrome.runtime.openOptionsPage();
   window.close();
 });
 
-render();
+refresh();

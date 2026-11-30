@@ -43,3 +43,20 @@ test("Koppel-Formular: ohne Schlüssel immer, mit Schlüssel nur wenn widerrufen
   assert.equal(pairFormVisible(true, "unreachable"), false);
   assert.equal(pairFormVisible(true, undefined), false);
 });
+
+import { checkedAtText, refreshLabel } from "../src/messages.js";
+
+test("Neu-prüfen-Rückmeldung: Knopf zeigt „Wird geprüft …“, danach „Neu prüfen“", () => {
+  assert.equal(refreshLabel(true), "Wird geprüft …");
+  assert.equal(refreshLabel(false), "Neu prüfen");
+});
+
+test("Prüfzeit steht als „Geprüft um HH:MM:SS“ da, mit führenden Nullen", () => {
+  assert.equal(checkedAtText(new Date(2026, 10, 30, 9, 5, 3)), "Geprüft um 09:05:03");
+  assert.equal(checkedAtText(new Date(2026, 10, 30, 23, 59, 59)), "Geprüft um 23:59:59");
+});
+
+test("ohne gültige Zeit gibt es keinen Text (nie „Invalid Date“)", () => {
+  assert.equal(checkedAtText(null), "");
+  assert.equal(checkedAtText(new Date("kaputt")), "");
+});

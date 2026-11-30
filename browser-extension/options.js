@@ -6,7 +6,7 @@ import { createStore } from "./src/servers.js";
 import { createChromeStorage } from "./src/storage.js";
 import { pair } from "./src/api.js";
 import { check } from "./src/status.js";
-import { errorText, statusText, defaultDeviceName, pairFormVisible } from "./src/messages.js";
+import { errorText, statusText, defaultDeviceName, pairFormVisible, refreshLabel, checkedAtText } from "./src/messages.js";
 import { el, clear, permissionPattern } from "./src/dom.js";
 
 const store = createStore(createChromeStorage());
@@ -220,4 +220,24 @@ async function render(editingId = null) {
   }));
 }
 
-render();
+// „Neu prüfen“: Knopf gesperrt und „Wird geprüft …“, danach die Uhrzeit der letzten Prüfung (wie im Popup).
+const refreshButton = document.getElementById("refresh");
+const checkedNode = document.getElementById("checked");
+let busy = false;
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  refreshButton.disabled = true;
+  refreshButton.textContent = refreshLabel(true);
+  checkedNode.textContent = "";
+  try {
+    await render();
+    checkedNode.textContent = checkedAtText(new Date());
+  } finally {
+    busy = false;
+    refreshButton.disabled = false;
+    refreshButton.textContent = refreshLabel(false);
+  }
+}
+refreshButton.addEventListener("click", () => refresh());
+refresh();
