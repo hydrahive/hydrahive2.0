@@ -15,7 +15,7 @@ Till (27.11., beim Blick auf den Reiter „Tools & MCP“ seines Buddys): „Das
 Im Reiter „Was darf der Agent?“ (ersetzt „Tools & MCP“ als Standardansicht) steht von oben nach unten:
 
 1. **Zweck in einem Satz** (optional): „Wofür ist dieser Agent da?“ → Knopf „Vorschlagen“. Die KI schlägt passende Bereiche vor, jeweils mit einer kurzen Begründung. Der Nutzer übernimmt sie oder hakt sie einzeln an. **Es wird nie ohne Bestätigung etwas eingeschaltet.**
-2. **Bereichs-Schalter** (28), gruppiert nach Lebensbereichen (9 Überschriften, je 2–4 Schalter, siehe 3.). Jeder Schalter zeigt:
+2. **Bereichs-Schalter** (29), gruppiert nach Lebensbereichen (9 Überschriften, je 2–4 Schalter, siehe 3.). Jeder Schalter zeigt:
    - einen Namen und einen Satz, was der Agent damit tun kann;
    - eine Markierung: ohne Zeichen = **harmlos oder leicht rückgängig**, ⚠️ = **schwer rückgängig oder wirkt außerhalb von HydraHive**, 🔒 = **private Daten des Besitzers**, 💶 = **jede Nutzung kostet Geld**;
    - den Zustand an, aus oder „teilweise“ (siehe 4.3).
@@ -25,7 +25,7 @@ Im Reiter „Was darf der Agent?“ (ersetzt „Tools & MCP“ als Standardansic
 
 Angeheftete Tools muss niemand mehr pflegen. Das übernimmt die automatische Anheftung (4.5).
 
-## 3. Die Bereiche (28 Schalter)
+## 3. Die Bereiche (29 Schalter)
 
 Till (27.11.): „keine Ahnung, was am besten und vor allem logischsten ist“. Darum ist die Liste nach **festen Regeln** geschnitten. Damit lässt sie sich nachvollziehen und mit denselben Regeln erweitern, wenn neue Module kommen.
 
@@ -64,6 +64,7 @@ Till (27.11.): „keine Ahnung, was am besten und vor allem logischsten ist“. 
 | **Privates** | Gesundheit | Patientenakte und Gesundheitsdaten lesen | 🔒 | query_fhir_data, query_health_data |
 | | Finanzen & Krypto | Kurse, Analysen und das eigene Portfolio ansehen | 🔒 | query_crypto_*, query_portfolio |
 | | Recht | Rechtsfälle, Normen, Fristen und Briefentwürfe | 🔒 | legal_* |
+| | Verbrauch & Kosten | Eigene Token-Nutzung und Kosten ansehen (Admin: aller Nutzer) | 🔒 | usage_report |
 | **Server** | Befehle ausführen | Programme und Befehle direkt auf dem Server starten | ⚠️ | shell_exec |
 | | Server verwalten | Webmin: Systemstatus und Einstellungen | ⚠️ | webmin_status, webmin_call |
 | | Spiele-Server | RoM-Server: Zonen und Accounts verwalten | ⚠️ | rom_* |
@@ -134,7 +135,7 @@ Heute ändert nur ein **Admin** die Tools eines Agenten (`PATCH /api/agents/{id}
 - **E4 ✅ (Till 27.11.):** Den Zweck-Vorschlag darf jeder nutzen, der den Agenten bearbeiten darf. Das ist heute der Admin (4.8).
 
 ## 7. Abnahme
-- **AB1** `areas.py` mit den 28 Bereichen aus 3.2 und der Grundausstattung. Wächter-Test: jedes Kern-Tool liegt in genau einem Bereich oder in der Grundausstattung.
+- **AB1** `areas.py` mit den 29 Bereichen aus 3.2 und der Grundausstattung. Wächter-Test: jedes Kern-Tool liegt in genau einem Bereich oder in der Grundausstattung.
 - **AB2** Module können Bereiche oder Zuordnungen per `agent_areas` melden. Tools ohne Bereich stehen in `GET /api/agent-areas` unter `unassigned`.
 - **AB3** Editor: Reiter „Was darf der Agent?“ mit Schaltern (an, aus, teilweise), Markierungen, Gruppen, de/en, Expertenansicht zugeklappt. Ein Schalter ändert genau die Tools seines Bereichs, Test mit Gegenprobe.
 - **AB4** „Neue Werkzeuge übernehmen?“ erscheint nur für Tools, die beim letzten Speichern noch nicht existierten (`area_seen`). Absichtlich entfernte Tools lösen den Hinweis nie aus. Ohne Klick ändert sich nichts.
