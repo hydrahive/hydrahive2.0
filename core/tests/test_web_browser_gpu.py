@@ -143,6 +143,34 @@ def test_connect_fehlschlag_ohne_passende_signatur_kein_rueckfall(monkeypatch, t
     assert calls == ["http://127.0.0.1:9333"]  # kein zweiter Versuch
 
 
+def test_seitenfehler_connection_refused_loest_keinen_rueckfall_aus(monkeypatch, tmp_path):
+    """Review W1: ERR_CONNECTION_REFUSED der Zielseite ist kein CDP-Fehler – das Skript darf nicht doppelt laufen."""
+    monkeypatch.setenv("HH_BROWSER_GPU", "on")
+    monkeypatch.setattr(_browser_gpu, "ensure_gpu_chromium", lambda dev_home: "http://127.0.0.1:41555")
+    monkeypatch.setattr(wb.shutil, "which", lambda name: "/usr/bin/dev-browser")
+    monkeypatch.setattr(wb.os.path, "expanduser", lambda p: str(tmp_path / "home"))
+    calls = []
+
+    async def run(script, env, timeout, cdp_url=None):
+        calls.append(cdp_url)
+        return (1, "", "page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000")
+
+    monkeypatch.setattr(wb, "_run_dev_browser", run)
+    res = _call({"script": "await page.goto('http://localhost:3000');"})
+    assert res.success is False
+    assert calls == ["http://127.0.0.1:41555"]
+
+
+def test_dienst_stop_beendet_gpu_chromium(monkeypatch):
+    """Review W6: das Chromium überlebt sonst jeden Dienst-Neustart (KillMode=process)."""
+    from hydrahive.api import lifespan
+
+    seen = []
+    monkeypatch.setattr(_browser_gpu, "stop_gpu_chromium", lambda dev_home: seen.append(dev_home) or True)
+    asyncio.run(lifespan._stop_gpu_browser())
+    assert seen == [_browser_gpu.default_dev_home()]
+
+
 # --- _run_dev_browser selbst: korrekter Befehl -------------------------------
 
 def test_run_dev_browser_ohne_cdp_url_startet_headless(monkeypatch):

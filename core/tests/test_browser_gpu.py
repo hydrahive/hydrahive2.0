@@ -167,8 +167,42 @@ def test_ensure_auto_ohne_chrome_binary_liefert_none(tmp_path, monkeypatch):
 
 
 class _FakeProc:
-    def __init__(self, pid):
+    def __init__(self, pid, alive=True):
         self.pid = pid
+        self._alive = alive
+
+    def poll(self):
+        return None if self._alive else 1
+
+
+def _fake_chrome(tmp_path, body="import time; time.sleep(120)"):
+    """Echtes (harmloses) Chromium-Double: ein Python-Skript, das schläft; die Argumente stehen in /proc/<pid>/cmdline."""
+    script = tmp_path / "fake-chrome"
+    script.write_text(f"#!/usr/bin/env python3\n{body}\n")
+    script.chmod(0o755)
+    return script
+
+
+def _alive(pid):
+    import os
+
+    try:
+        os.waitpid(pid, os.WNOHANG)
+        stat = open(f"/proc/{pid}/stat").read()
+    except (OSError, ChildProcessError):
+        return False
+    return stat.rsplit(")", 1)[1].split()[0] != "Z"
+
+
+def _wait_dead(pid, secs=5.0):
+    import time
+
+    end = time.monotonic() + secs
+    while time.monotonic() < end:
+        if not _alive(pid):
+            return True
+        time.sleep(0.05)
+    return False
 
 
 def test_ensure_on_mit_gpu_startet_mit_build_args(tmp_path, monkeypatch):
@@ -193,53 +227,246 @@ def test_ensure_on_mit_gpu_startet_mit_build_args(tmp_path, monkeypatch):
     expected_args = gpu.build_args(str(tmp_path), 9333)
     assert recorded["cmd"] == [str(tmp_path / "chrome"), *expected_args]
     assert recorded["kwargs"]["start_new_session"] is True
+    # eigenes HOME/TMPDIR (ProtectHome macht das echte HOME read-only)
+    assert recorded["kwargs"]["env"]["HOME"] == str(tmp_path)
+    assert recorded["kwargs"]["env"]["TMPDIR"] == str(tmp_path / "tmp")
     pid_file = tmp_path / "gpu-chromium.pid"
     assert pid_file.read_text(encoding="utf-8") == "4242"
 
 
-def test_ensure_wiederverwendet_laufenden_prozess(tmp_path, monkeypatch):
+def test_standard_port_ist_zufaellig_und_kommt_aus_devtoolsactiveport(tmp_path, monkeypatch):
+    """Kein fester, vorhersagbarer Port (Review F1/F2): --remote-debugging-port=0, echter Port aus dem 0700-Profil."""
     monkeypatch.setenv("HH_BROWSER_GPU", "on")
-    monkeypatch.setenv("HH_BROWSER_GPU_PORT", "9333")
-    (tmp_path / "gpu-chromium.pid").write_text(str(_echter_laufender_pid()), encoding="utf-8")
+    monkeypatch.delenv("HH_BROWSER_GPU_PORT", raising=False)
+    assert "--remote-debugging-port=0" in gpu.build_args(str(tmp_path), gpu._port())
 
-    def _popen_darf_nicht_laufen(*args, **kwargs):
-        raise AssertionError("bei laufendem Prozess darf nicht neu gestartet werden")
+    def _popen(cmd, **kwargs):
+        (tmp_path / "gpu-profile").mkdir(exist_ok=True)
+        (tmp_path / "gpu-profile" / "DevToolsActivePort").write_text("41555\n/devtools/browser/x\n")
+        return _FakeProc(pid=4242)
 
+    seen = []
     result = gpu.ensure_gpu_chromium(
-        str(tmp_path),
-        popen=_popen_darf_nicht_laufen,
-        reachable=lambda port: True,
+        str(tmp_path), gpu_check=lambda: True, chrome_finder=lambda d: tmp_path / "chrome", popen=_popen,
+        reachable=lambda port: seen.append(port) or True,
     )
-    assert result == "http://127.0.0.1:9333"
+    assert result == "http://127.0.0.1:41555" and seen == [41555]
+    assert oct((tmp_path / "gpu-profile").stat().st_mode & 0o777) == "0o700"
 
 
-def _echter_laufender_pid() -> int:
+def test_pid_log_und_lock_nur_fuer_den_dienstnutzer(tmp_path, monkeypatch):
+    """Review F4: UMask 0002 des Dienstes darf PID-Datei/Log nicht gruppenbeschreibbar machen."""
     import os
 
-    return os.getpid()
-
-
-def test_ensure_timeout_wenn_nie_erreichbar(tmp_path, monkeypatch):
     monkeypatch.setenv("HH_BROWSER_GPU", "on")
     monkeypatch.setenv("HH_BROWSER_GPU_PORT", "9333")
-    # _POLL_INTERVAL_S/-TIMEOUT_S klein patchen, damit der Test nicht 10s wartet.
-    monkeypatch.setattr(gpu, "_START_TIMEOUT_S", 0.3)
+    old = os.umask(0o002)
+    try:
+        gpu.ensure_gpu_chromium(
+            str(tmp_path), gpu_check=lambda: True, chrome_finder=lambda d: tmp_path / "chrome",
+            popen=lambda *a, **k: _FakeProc(pid=4242), reachable=lambda port: True,
+        )
+    finally:
+        os.umask(old)
+    for name in ("gpu-chromium.pid", "gpu-chromium.log", "gpu-chromium.lock"):
+        assert oct((tmp_path / name).stat().st_mode & 0o777) == "0o600", name
+
+
+def test_no_sandbox_standard_und_abschaltbar(tmp_path, monkeypatch):
+    monkeypatch.delenv("HH_BROWSER_GPU_SANDBOX", raising=False)
+    assert "--no-sandbox" in gpu.build_args(str(tmp_path), 0)  # wie Playwright heute
+    monkeypatch.setenv("HH_BROWSER_GPU_SANDBOX", "on")
+    assert "--no-sandbox" not in gpu.build_args(str(tmp_path), 0)
+
+
+def test_remote_debugging_nur_auf_loopback(tmp_path):
+    args = gpu.build_args(str(tmp_path), 0)
+    assert "--remote-debugging-address=127.0.0.1" in args
+    assert not any(a.startswith("--remote-debugging-address=") and a != "--remote-debugging-address=127.0.0.1" for a in args)
+
+
+def test_ensure_wiederverwendet_laufenden_eigenen_prozess(tmp_path, monkeypatch):
+    import subprocess
+
+    monkeypatch.setenv("HH_BROWSER_GPU", "on")
+    chrome = _fake_chrome(tmp_path)
+    proc = subprocess.Popen([str(chrome), *gpu.build_args(str(tmp_path), 0)], start_new_session=True)
+    try:
+        (tmp_path / "gpu-chromium.pid").write_text(str(proc.pid), encoding="utf-8")
+        (tmp_path / "gpu-profile").mkdir(exist_ok=True)
+        (tmp_path / "gpu-profile" / "DevToolsActivePort").write_text("40001\n/x\n")
+
+        def _popen_darf_nicht_laufen(*args, **kwargs):
+            raise AssertionError("bei laufendem Prozess darf nicht neu gestartet werden")
+
+        result = gpu.ensure_gpu_chromium(str(tmp_path), popen=_popen_darf_nicht_laufen, reachable=lambda port: True)
+        assert result == "http://127.0.0.1:40001"
+    finally:
+        proc.kill()
+        proc.wait()
+
+
+def test_fremde_pid_in_pid_datei_wird_nie_signalisiert(tmp_path):
+    """Review F4/W6: PID-Datei zeigt auf einen fremden Prozess (hier: der Test selbst) → kein Signal, nur Aufräumen."""
+    import os
+
+    (tmp_path / "gpu-chromium.pid").write_text(str(os.getpid()), encoding="utf-8")
+    assert gpu.running_pid(str(tmp_path)) is None
+    assert gpu.stop_gpu_chromium(str(tmp_path)) is False  # lebt noch → der Test läuft weiter
+    assert not (tmp_path / "gpu-chromium.pid").exists()
+
+
+def test_ensure_timeout_beendet_den_prozess_und_raeumt_auf(tmp_path, monkeypatch):
+    """Review B2 (war rot): nach dem Start-Timeout lief das Chromium weiter, PID-Datei blieb stehen."""
+    import subprocess
+
+    monkeypatch.setenv("HH_BROWSER_GPU", "on")
+    monkeypatch.setattr(gpu, "_START_TIMEOUT_S", 0.4)
     monkeypatch.setattr(gpu, "_POLL_INTERVAL_S", 0.05)
+    chrome = _fake_chrome(tmp_path)
+    started = []
+
+    def _popen(cmd, **kw):
+        p = subprocess.Popen(cmd, **kw)
+        started.append(p)
+        return p
 
     result = gpu.ensure_gpu_chromium(
-        str(tmp_path),
-        gpu_check=lambda: True,
-        chrome_finder=lambda dev_home: tmp_path / "chrome",
-        popen=lambda *a, **k: _FakeProc(pid=999999),
-        reachable=lambda port: False,
+        str(tmp_path), gpu_check=lambda: True, chrome_finder=lambda d: chrome, popen=_popen, reachable=lambda port: False,
     )
     assert result is None
+    assert _wait_dead(started[0].pid), "Prozess lief nach dem Timeout weiter (verwaist)"
+    assert not (tmp_path / "gpu-chromium.pid").exists()
+
+
+def test_ensure_sofort_beendetes_chromium_wartet_nicht_volle_zeit(tmp_path, monkeypatch):
+    import subprocess
+    import time
+
+    monkeypatch.setenv("HH_BROWSER_GPU", "on")
+    chrome = _fake_chrome(tmp_path, body="raise SystemExit(3)")
+    t0 = time.monotonic()
+    result = gpu.ensure_gpu_chromium(
+        str(tmp_path), gpu_check=lambda: True, chrome_finder=lambda d: chrome,
+        popen=lambda cmd, **kw: subprocess.Popen(cmd, **kw), reachable=lambda port: False,
+    )
+    assert result is None and time.monotonic() - t0 < 5.0  # Standard-Timeout wäre 10 s
+
+
+def test_haengendes_chromium_wird_vor_neustart_beendet(tmp_path, monkeypatch):
+    """Review B2/W2: PID lebt, Port tot → altes beenden, dann genau ein neues (keine Stapelung)."""
+    import subprocess
+
+    monkeypatch.setenv("HH_BROWSER_GPU", "on")
+    monkeypatch.setattr(gpu, "_START_TIMEOUT_S", 0.3)
+    monkeypatch.setattr(gpu, "_POLL_INTERVAL_S", 0.05)
+    chrome = _fake_chrome(tmp_path)
+    old = subprocess.Popen([str(chrome), *gpu.build_args(str(tmp_path), 0)], start_new_session=True)
+    (tmp_path / "gpu-chromium.pid").write_text(str(old.pid), encoding="utf-8")
+    started = []
+
+    def _popen(cmd, **kw):
+        p = subprocess.Popen(cmd, **kw)
+        started.append(p)
+        return p
+
+    gpu.ensure_gpu_chromium(
+        str(tmp_path), gpu_check=lambda: True, chrome_finder=lambda d: chrome, popen=_popen, reachable=lambda port: False,
+    )
+    assert old.wait(timeout=5) is not None
+    assert len(started) == 1 and _wait_dead(started[0].pid)
+
+
+def test_gleichzeitige_aufrufe_starten_nur_ein_chromium(tmp_path, monkeypatch):
+    """Review W2: Dateisperre serialisiert prüfen→starten."""
+    import subprocess
+    import threading
+
+    monkeypatch.setenv("HH_BROWSER_GPU", "on")
+    chrome = _fake_chrome(tmp_path)
+    started = []
+
+    def _popen(cmd, **kw):
+        p = subprocess.Popen(cmd, **kw)
+        started.append(p)
+        (tmp_path / "gpu-profile").mkdir(exist_ok=True)
+        (tmp_path / "gpu-profile" / "DevToolsActivePort").write_text("40002\n/x\n")
+        return p
+
+    results = []
+
+    def _go():
+        results.append(gpu.ensure_gpu_chromium(
+            str(tmp_path), gpu_check=lambda: True, chrome_finder=lambda d: chrome, popen=_popen, reachable=lambda port: True,
+        ))
+
+    threads = [threading.Thread(target=_go) for _ in range(4)]
+    [t.start() for t in threads]
+    [t.join(timeout=20) for t in threads]
+    try:
+        assert len(started) == 1 and results == ["http://127.0.0.1:40002"] * 4
+    finally:
+        gpu.stop_gpu_chromium(str(tmp_path))
 
 
 # --- stop_gpu_chromium() -----------------------------------------------------
 
 def test_stop_ohne_pid_datei_liefert_false(tmp_path):
     assert gpu.stop_gpu_chromium(str(tmp_path)) is False
+
+
+def test_stop_beendet_prozessgruppe_und_loescht_profil(tmp_path):
+    """Review W6: Kindprozesse (Chromium startet viele) müssen mit; Profil mit Cookies wird gelöscht."""
+    import subprocess
+    import time
+
+    child_pid_file = tmp_path / "child.pid"
+    body = (
+        "import os, subprocess, sys, time\n"
+        f"c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])\n"
+        f"open({str(child_pid_file)!r}, 'w').write(str(c.pid))\n"
+        "time.sleep(120)"
+    )
+    chrome = _fake_chrome(tmp_path, body=body)
+    proc = subprocess.Popen([str(chrome), *gpu.build_args(str(tmp_path), 0)], start_new_session=True)
+    (tmp_path / "gpu-chromium.pid").write_text(str(proc.pid), encoding="utf-8")
+    (tmp_path / "gpu-profile").mkdir(exist_ok=True)
+    (tmp_path / "gpu-profile" / "Cookies").write_text("geheim")
+    for _ in range(100):
+        if child_pid_file.exists() and child_pid_file.read_text():
+            break
+        time.sleep(0.05)
+    child = int(child_pid_file.read_text())
+
+    assert gpu.stop_gpu_chromium(str(tmp_path)) is True
+    proc.wait(timeout=5)
+    assert _wait_dead(child), "Kindprozess überlebte das Beenden der Gruppe"
+    assert not (tmp_path / "gpu-profile").exists() and not (tmp_path / "gpu-chromium.pid").exists()
+
+
+# --- connect_failed() --------------------------------------------------------
+
+def test_connect_failed_nur_bei_cdp_endpunkt():
+    url = "http://127.0.0.1:41555"
+    assert gpu.connect_failed(url, "Error: connect ECONNREFUSED 127.0.0.1:41555") is True
+    # Seitenfehler des Skripts → KEIN Rückfall (sonst läuft das Skript doppelt)
+    assert gpu.connect_failed(url, "net::ERR_CONNECTION_REFUSED at http://localhost:3000") is False
+    assert gpu.connect_failed(url, "") is False
+
+
+# --- Diagnose (--check) --------------------------------------------------------
+
+def test_check_setzt_auto_wenn_umgebung_nicht_geladen(monkeypatch):
+    """Review B1: außerhalb von systemd ist HH_BROWSER_GPU nicht gesetzt → --check meldete immer 'off'."""
+    import subprocess
+
+    monkeypatch.delenv("HH_BROWSER_GPU", raising=False)
+    seen = {}
+    monkeypatch.setattr(gpu_check, "ensure_gpu_chromium", lambda dev_home: seen.setdefault("mode", gpu.mode()) and None)
+    monkeypatch.setattr(gpu_check, "_dev_home", lambda: "/tmp")
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="{}", stderr=""))
+    gpu_check.main()
+    assert seen["mode"] == "auto"
 
 
 # --- parse_renderer() --------------------------------------------------------

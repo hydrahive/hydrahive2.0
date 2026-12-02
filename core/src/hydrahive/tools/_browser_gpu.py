@@ -15,6 +15,7 @@ Quelltext belegt) – von Till auf der .2 mit echter NVIDIA-GPU zu verifizieren.
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import subprocess
@@ -23,9 +24,22 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from hydrahive.tools._browser_gpu_proc import (
+    cleanup_files,
+    open_private_log,
+    pid_file,
+    profile_dir,
+    running_pid,
+    start_lock,
+    stop_gpu_chromium,
+    terminate,
+    write_private,
+)
+
+__all__ = ["ensure_gpu_chromium", "stop_gpu_chromium", "mode", "connect_failed", "default_dev_home"]
+
 logger = logging.getLogger(__name__)
 
-_DEFAULT_PORT = 9333
 _START_TIMEOUT_S = 10.0
 _POLL_INTERVAL_S = 0.2
 
@@ -39,12 +53,18 @@ GPU_FLAGS = (
     "--use-angle=gl",
     "--ignore-gpu-blocklist",
     "--enable-gpu-rasterization",
-    # --no-sandbox: im Container ohne eigenen User-Namespace meist nötig
-    # (wie Playwright es auch setzt, chromium.js ~Z.282); auf der .2 ggf.
-    # mit funktionierendem Sandbox-Setup weglassen – ANNAHME, nicht geprüft.
+    # --no-sandbox: Playwright setzt es beim bisherigen headless-Start ebenfalls
+    # (chromium.js ~Z.291, solange chromiumSandbox != true) – hier also KEINE Verschlechterung.
+    # Mit HH_BROWSER_GPU_SANDBOX=on weglassen (braucht funktionierende User-Namespaces,
+    # auf der .2 zu testen; ANNAHME, nicht geprüft).
     "--no-sandbox",
     "--no-first-run",
 )
+
+
+def default_dev_home() -> str:
+    """Gleicher Pfad wie in tools/web_browser.py (eigenes, beschreibbares HOME des dev-browser)."""
+    return os.path.expanduser("~/.config/hh-dev-browser-home")
 
 
 def mode() -> str:
@@ -99,18 +119,24 @@ def find_chrome(dev_home: str) -> Path | None:
 
 
 def build_args(dev_home: str, port: int) -> list[str]:
-    """Baut die vollständige Argumentliste für den externen Chromium-Start."""
-    profile_dir = os.path.join(dev_home, "gpu-profile")
-    args = list(GPU_FLAGS)
+    """Baut die vollständige Argumentliste für den externen Chromium-Start.
+
+    port=0 → Chromium wählt selbst einen freien Port und schreibt ihn nach
+    ``<profil>/DevToolsActivePort`` (Profil ist 0700): kein fester, vorhersagbarer Port,
+    und der Port gehört nachweislich zu *unserem* Prozess (kein Port-Squatting).
+    """
+    args = [f for f in GPU_FLAGS if not (f == "--no-sandbox" and _sandbox_wanted())]
     args.append("--remote-debugging-address=127.0.0.1")
     args.append(f"--remote-debugging-port={port}")
-    args.append(f"--user-data-dir={profile_dir}")
+    args.append(f"--user-data-dir={profile_dir(dev_home)}")
     args.append("about:blank")
     return args
 
 
-def _pid_file(dev_home: str) -> Path:
-    return Path(dev_home) / "gpu-chromium.pid"
+def _sandbox_wanted() -> bool:
+    """HH_BROWSER_GPU_SANDBOX=on → Chromium-Sandbox behalten (kein --no-sandbox). Default aus
+    (wie der bisherige Playwright-Start); nötig sind dafür funktionierende User-Namespaces."""
+    return (os.environ.get("HH_BROWSER_GPU_SANDBOX") or "").strip().lower() in ("on", "1", "true")
 
 
 def _cdp_url(port: int) -> str:
@@ -125,23 +151,33 @@ def _cdp_reachable(port: int, timeout: float = 1.0) -> bool:
         return False
 
 
-def _running_pid(dev_home: str) -> int | None:
+def _active_port(dev_home: str) -> int | None:
+    """Liest den tatsächlichen Debug-Port aus <profil>/DevToolsActivePort (erste Zeile)."""
     try:
-        pid = int(_pid_file(dev_home).read_text(encoding="utf-8").strip())
-    except (OSError, ValueError):
+        first = (Path(profile_dir(dev_home)) / "DevToolsActivePort").read_text(encoding="utf-8").splitlines()[0]
+        port = int(first.strip())
+    except (OSError, ValueError, IndexError):
         return None
-    try:
-        os.kill(pid, 0)
-    except (ProcessLookupError, PermissionError):
-        return None
-    return pid
+    return port if 0 < port < 65536 else None
 
 
 def _port() -> int:
+    """Gewünschter Port: Default 0 (zufällig). HH_BROWSER_GPU_PORT erzwingt einen festen Port."""
     try:
-        return int(os.environ.get("HH_BROWSER_GPU_PORT") or _DEFAULT_PORT)
+        return int(os.environ.get("HH_BROWSER_GPU_PORT") or 0)
     except ValueError:
-        return _DEFAULT_PORT
+        return 0
+
+
+def connect_failed(cdp_url: str, stderr: str) -> bool:
+    """True, wenn ``dev-browser --connect`` selbst am Andocken scheiterte (→ Rückfall auf --headless).
+
+    Nur wenn die Fehlermeldung den CDP-Endpunkt (host:port) nennt. Ein Seitenfehler wie
+    ``net::ERR_CONNECTION_REFUSED at http://localhost:3000`` darf das Skript nicht ein zweites Mal laufen lassen.
+    """
+    endpoint = cdp_url.split("//", 1)[-1].lower()
+    low = (stderr or "").lower()
+    return endpoint in low and any(s in low for s in ("econnrefused", "connectovercdp", "websocket", "connect"))
 
 
 def _fallback(current_mode: str, reason: str) -> None:
@@ -166,73 +202,69 @@ def ensure_gpu_chromium(
     off:  liefert immer None, startet nichts (Software-Fallback bleibt aktiv).
     auto: nur wenn GPU vermutet UND Chrome-Binary gefunden – sonst None + Info-Log.
     on:   wie auto, aber bei Fehlschlag eine Warnung statt Info (Nutzer wollte GPU).
+
+    Prüfen→starten läuft unter einer Dateisperre (gleichzeitige Aufrufe starten nie zwei Chromium).
+    Ein Chromium, das nicht antwortet, wird beendet (nie verwaist), bevor ein neues startet.
     """
     current_mode = mode()
     if current_mode == "off":
         return None
+    with start_lock(dev_home):
+        return _ensure_locked(dev_home, current_mode, popen, gpu_check, chrome_finder, reachable)
 
-    port = _port()
-    pid = _running_pid(dev_home)
-    if pid is not None and reachable(port):
-        logger.info("GPU-Chromium läuft bereits (PID %d, Port %d) — wiederverwendet", pid, port)
-        return _cdp_url(port)
+
+def _ensure_locked(dev_home, current_mode, popen, gpu_check, chrome_finder, reachable) -> str | None:
+    pid = running_pid(dev_home)
+    if pid is not None:
+        port = _active_port(dev_home)
+        if port is not None and reachable(port):
+            logger.info("GPU-Chromium läuft bereits (PID %d, Port %d) — wiederverwendet", pid, port)
+            return _cdp_url(port)
+        logger.warning("GPU-Chromium (PID %d) antwortet nicht — wird beendet und neu gestartet", pid)
+        terminate(pid)
+        cleanup_files(dev_home)
 
     if not gpu_check():
         _fallback(current_mode, "keine GPU gefunden")
         return None
-
     chrome = chrome_finder(dev_home)
     if chrome is None:
         _fallback(current_mode, "kein volles Chromium-Binary gefunden")
         return None
 
-    os.makedirs(dev_home, exist_ok=True)
-    log_path = Path(dev_home) / "gpu-chromium.log"
-    args = build_args(dev_home, port)
-    with open(log_path, "ab") as log_fh:
+    # Eigenes HOME/TMPDIR wie beim dev-browser: /home/hydrahive ist unter ProtectHome nur lesbar.
+    tmp_dir = os.path.join(dev_home, "tmp")
+    os.makedirs(tmp_dir, mode=0o700, exist_ok=True)
+    env = {**os.environ, "HOME": dev_home, "TMPDIR": tmp_dir}
+    os.makedirs(profile_dir(dev_home), mode=0o700, exist_ok=True)
+    with contextlib.suppress(OSError):  # alter Port einer früheren Instanz darf nicht gelesen werden
+        (Path(profile_dir(dev_home)) / "DevToolsActivePort").unlink()
+    want = _port()
+    with open_private_log(Path(dev_home) / "gpu-chromium.log") as log_fh:
         proc = popen(
-            [str(chrome), *args],
+            [str(chrome), *build_args(dev_home, want)],
             stdout=log_fh,
             stderr=log_fh,
             start_new_session=True,
+            env=env,
         )
-    _pid_file(dev_home).write_text(str(proc.pid), encoding="utf-8")
+    write_private(pid_file(dev_home), str(proc.pid))
 
     deadline = time.monotonic() + _START_TIMEOUT_S
     while time.monotonic() < deadline:
-        if reachable(port):
+        if proc.poll() is not None:
+            logger.warning("GPU-Chromium (PID %d) ist sofort beendet (exit %s), siehe gpu-chromium.log", proc.pid, proc.poll())
+            break
+        port = want or _active_port(dev_home)
+        if port and reachable(port):
             logger.info("GPU-Chromium gestartet (PID %d, Port %d)", proc.pid, port)
             return _cdp_url(port)
         time.sleep(_POLL_INTERVAL_S)
-
-    logger.warning("GPU-Chromium (PID %d) antwortet nach %.0fs nicht auf /json/version", proc.pid, _START_TIMEOUT_S)
+    else:
+        logger.warning("GPU-Chromium (PID %d) antwortet nach %.0fs nicht auf /json/version", proc.pid, _START_TIMEOUT_S)
+    terminate(proc.pid)
+    cleanup_files(dev_home)
     return None
-
-
-def stop_gpu_chromium(dev_home: str) -> bool:
-    """Beendet einen laufenden GPU-Chromium (per PID-Datei). True, wenn etwas beendet wurde."""
-    import signal
-
-    pid = _running_pid(dev_home)
-    if pid is None:
-        return False
-    cleaned = False
-    for sig in (signal.SIGTERM, signal.SIGKILL):
-        try:
-            os.kill(pid, sig)
-            cleaned = True
-        except ProcessLookupError:
-            break
-        time.sleep(0.3)
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            break
-    try:
-        _pid_file(dev_home).unlink()
-    except OSError:
-        pass
-    return cleaned
 
 
 if __name__ == "__main__":

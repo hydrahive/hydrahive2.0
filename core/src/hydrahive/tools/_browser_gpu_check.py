@@ -83,6 +83,10 @@ def main() -> None:
     os.makedirs(tmp_dir, exist_ok=True)
     env["TMPDIR"] = tmp_dir
 
+    # Läuft außerhalb von systemd, die Dienst-Umgebungsdatei ist hier nicht geladen → ohne diese
+    # Zeile stünde immer "off"/Software da, auch wenn der Dienst die GPU nutzt.
+    if mode() == "off":
+        os.environ["HH_BROWSER_GPU"] = "auto"
     current_mode = mode()
     cdp_url = ensure_gpu_chromium(dev_home)
     cmd = ["dev-browser", "--connect", cdp_url] if cdp_url else ["dev-browser", "--headless"]

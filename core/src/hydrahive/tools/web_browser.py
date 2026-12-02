@@ -84,11 +84,6 @@ _STALE_DAEMON_SIGS = (
     "daemon",
 )
 
-# GPU-Pfad (--connect) gescheitert (Prozess weg, Port tot) → einmal auf
-# --headless zurückfallen statt Fehler zeigen.
-_CONNECT_FAIL_SIGS = ("connect", "econnrefused", "cdp", "devtoolsactiveport")
-
-
 def _kill_stale_daemon(dev_home: str) -> bool:
     """Killt einen hängenden dev-browser-Daemon und räumt Socket/PID auf.
 
@@ -267,9 +262,9 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
     # Scheitert --connect selbst (Prozess zwischen Check und Aufruf weg),
     # einmal auf --headless zurückfallen statt Agenten mit CDP-Fehler sitzen
     # zu lassen. Keine neuen Felder im Ergebnis, nur Warnung im Log.
-    if cdp_url and exit_code != 0 and any(
-        sig in (stderr or "").lower() for sig in _CONNECT_FAIL_SIGS
-    ):
+    # Nur wenn die Meldung den CDP-Endpunkt nennt (_browser_gpu.connect_failed) – ein Seitenfehler
+    # wie ERR_CONNECTION_REFUSED der Zielseite darf das Skript nicht ein zweites Mal laufen lassen.
+    if cdp_url and exit_code != 0 and _browser_gpu.connect_failed(cdp_url, stderr):
         logger.warning(
             "dev-browser --connect %s fehlgeschlagen (exit %s) — Rückfall auf --headless",
             cdp_url, exit_code,
