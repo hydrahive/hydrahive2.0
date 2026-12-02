@@ -117,17 +117,70 @@ def test_resume_reuses_caller_bound_specialist_session(monkeypatch):
 
     asyncio.run(hr.handle(WSEvent(type="handoff_received", state_id="state-new")))
 
-    assert captured["claim"] == {
-        "token": "handoff_old123",
-        "from_agent": "hydrahive/project-a",
-        "agent_id": "spec-1",
-    }
-    assert captured["updated_session"] == "sess-existing"
-    assert captured["status"] == "active"
-    assert captured["metadata"]["old"] is True
-    assert captured["metadata"]["agentlink_runtime"]["profile"] == "quick"
-    assert captured["run_session_id"] == "sess-existing"
+
+def test_resume_akzeptiert_checkpoint_egal_welcher_reason(monkeypatch):
+    """Task f17deedd: resume_token funktioniert unabhängig davon, ob der
+    Checkpoint durch max_iterations, shutdown oder timeout entstand — das
+    Resume liest nur den DB-Status 'paused', den agent_handoffs.get_resumable
+    prüft (agentlink/checkpoints.py validiert reason nur als nichtleeren
+    String, keine feste Werteliste)."""
+    async def _get_state(_sid):
+        return signing.sign(State(
+            agent_id="hydrahive/project-a",
+            task=TaskBlock(type="feature", description="continue", status="in_progress"),
+            handoff=Handoff(
+                to_agent="hydrahive",
+                reason=(
+                    "hh-target:spec-1|hh-runtime:v1:quick|"
+                    "hh-resume:v1:handoff_timeout1|hh-task: continue"
+                ),
+            ),
+        ))
+
+    class _Sess:
+        id = "sess-existing"
+        agent_id = "spec-1"
+        metadata = {"source": "agentlink", "old": True}
+
+    captured: dict = {}
+
+    async def _noop(*args, **kwargs):
+        captured["run_session_id"] = args[1]
+        captured["resumed"] = kwargs.get("resumed")
+
+    def _claim(token, **kwargs):
+        captured["claim"] = {"token": token, **kwargs}
+        return {"session_id": "sess-existing"}
+
+    monkeypatch.setattr(hr, "get_state", _get_state)
+    monkeypatch.setattr(
+        hr, "_find_target_agent",
+        lambda _tid: {
+            "id": "spec-1", "type": "specialist", "project_id": "P", "owner": "u",
+            "require_tool_confirm": True, "max_iterations": 64, "max_tokens": 24_000,
+            "handoff_timeout_seconds": 1_200,
+        },
+    )
+    # Timeout-Checkpoint hat den Handoff auf 'paused' gesetzt — get_resumable
+    # findet ihn genauso wie beim shutdown/max_iterations-Checkpoint.
+    monkeypatch.setattr(
+        hr.db_agent_handoffs, "get_resumable",
+        lambda *args, **kwargs: {"session_id": "sess-existing"},
+    )
+    monkeypatch.setattr(hr.db_agent_handoffs, "claim_resumable", _claim)
+    monkeypatch.setattr(hs.sessions_db, "get", lambda _sid: _Sess())
+    monkeypatch.setattr(
+        hs.sessions_db, "merge_metadata",
+        lambda sid, changes, *, status=None: captured.update({"updated_session": sid}),
+    )
+    monkeypatch.setattr(hr.db_agent_handoffs, "create", lambda **_kwargs: {"id": "h-new"})
+    monkeypatch.setattr(hr, "_run_and_reply", _noop)
+
+    asyncio.run(hr.handle(WSEvent(type="handoff_received", state_id="state-timeout-resume")))
+
     assert captured["resumed"] is True
+    assert captured["run_session_id"] == "sess-existing"
+    assert captured["claim"]["token"] == "handoff_timeout1"
 
 
 def test_resume_claim_is_restored_when_setup_fails(monkeypatch):

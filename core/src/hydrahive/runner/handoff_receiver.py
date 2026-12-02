@@ -22,6 +22,7 @@ from hydrahive.agentlink.protocol import State, WSEvent
 from hydrahive.db import agent_handoffs as db_agent_handoffs
 from hydrahive.db import errors_log
 from hydrahive.runner._delegation_record import record_delegation_result
+from hydrahive.runner._handoff_pause import post_pause as _post_pause
 from hydrahive.runner._handoff_reply import (
     post_error_reply as _post_error_reply,
     post_reply as _post_reply,
@@ -249,13 +250,28 @@ async def _run_and_reply(
         async with asyncio.timeout(effective_timeout):
             failure = await _consume_run(session_id, user_input, output_parts, origin=origin)
     except TimeoutError:
-        # Run lief länger als der Worker tolerieren soll → terminale Fehler-Antwort,
-        # damit der Auftraggeber nicht ins Caller-Timeout läuft und kein in_progress-
-        # Zombie zurückbleibt.
-        failure = RunFailure(
-            f"Timeout nach {effective_timeout}s — Aufgabe nicht abgeschlossen",
+        # Run lief länger als der Worker tolerieren soll → Checkpoint statt
+        # Totalverlust (gleicher Mechanismus wie beim Shutdown-Zweig, nur
+        # reason="timeout"): der bisherige Zwischenstand bleibt über das
+        # Resume-Token nutzbar statt mit einer rein textuellen Fehler-Antwort
+        # verworfen zu werden (Task f17deedd).
+        logger.warning(
+            "handoff_receiver: Run-Timeout für Session %s nach %ss — poste Checkpoint",
+            session_id, effective_timeout,
         )
-        logger.warning("handoff_receiver: Run-Timeout für Session %s", session_id)
+        chain = handoff_session.close_chain(session_id)
+        if chain is not None:
+            handoff_session.cancel_children(session_id)
+        partial_raw = "".join(output_parts) or (chain.last_output if chain else "")
+        partial_output = _shorten(partial_raw, session_id, handoff_db_id, state.agent_id)
+        await _post_pause(
+            state, session_id, handoff_db_id,
+            label=f"Zeitüberschreitung nach {effective_timeout}s",
+            remaining_work="Begonnenen Auftrag fortsetzen und Ergebnis verifizieren.",
+            reason="timeout", partial_output=partial_output, post_reply=_post_reply,
+            checkpoint_finding=checkpoint_finding, record_delegation_result=record_delegation_result,
+        )
+        return
     except SessionAlreadyRunning:
         failure = RunFailure("Session läuft bereits — handoff ignoriert")
         logger.warning("handoff_receiver: Session %s läuft bereits — skip", session_id)
@@ -277,23 +293,12 @@ async def _run_and_reply(
         partial_raw = "".join(output_parts) or (chain.last_output if chain else "")
         partial_output = _shorten(partial_raw, session_id, handoff_db_id, state.agent_id)
         label, remaining, reason = handoff_chain.cancel_cause(chain)
-        text = f"{partial_output}\n\nPausiert: {label}" if partial_output else f"Pausiert: {label}"
-        checkpoint = checkpoint_finding(
-            resume_token=handoff_db_id, session_id=session_id, remaining_work=remaining, reason=reason,
+        await _post_pause(
+            state, session_id, handoff_db_id,
+            label=label, remaining_work=remaining, reason=reason, partial_output=partial_output,
+            post_reply=_post_reply,
+            checkpoint_finding=checkpoint_finding, record_delegation_result=record_delegation_result,
         )
-        try:
-            db_agent_handoffs.update_status(handoff_db_id, "paused")
-            record_delegation_result(state, "paused", text, checkpoint)
-            delivered = await asyncio.shield(
-                _post_reply(state, text, "paused", checkpoint=checkpoint))
-            if delivered is False:
-                db_agent_handoffs.update_status(handoff_db_id, "error")
-        except Exception:
-            logger.exception("handoff_receiver: Checkpoint-Antwort bei Cancel fehlgeschlagen")
-            try:
-                db_agent_handoffs.update_status(handoff_db_id, "error")
-            except Exception:
-                logger.exception("handoff_receiver: Fehler-Status bei Cancel nicht gesetzt")
         raise
     except Exception as e:
         failure = RunFailure(str(e))
