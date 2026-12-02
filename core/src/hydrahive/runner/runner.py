@@ -28,6 +28,7 @@ from hydrahive.runner._language_rule import language_for, with_language_rule
 from hydrahive.runner._emote_hint import with_emote_hint
 from hydrahive.runner._project_tool_scope import scope_tools
 from hydrahive.agents.effective_tools import effective_tool_names
+from hydrahive.runner._message_time import with_time_meta
 from hydrahive.runner._run_origin import OTHER, RunOrigin
 from hydrahive.runner._runner_cancel import persist_on_cancel
 from hydrahive.runner._runner_helpers import close_open_tool_uses, refusal_error
@@ -196,8 +197,8 @@ async def run(
     continued_evidence = load_continuation_evidence(session_id, integrity_goal)
     user_message = messages_db.append(
         session_id, "user", user_input,
-        metadata=user_metadata if user_metadata is not None else (
-            origin.as_metadata() if origin.kind != "other" else None),
+        metadata=with_time_meta(user_metadata if user_metadata is not None else (
+            origin.as_metadata() if origin.kind != "other" else None)),
     )
     if origin.trusted_user_input:
         ctx.current_user_turn_id = user_message.id
