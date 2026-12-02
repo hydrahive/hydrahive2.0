@@ -18,7 +18,7 @@ import logging
 import os
 import shutil
 
-from hydrahive.tools import _browser_script
+from hydrahive.tools import _browser_gpu, _browser_script
 from hydrahive.tools.base import Tool, ToolContext, ToolResult
 
 logger = logging.getLogger(__name__)
@@ -84,6 +84,10 @@ _STALE_DAEMON_SIGS = (
     "daemon",
 )
 
+# GPU-Pfad (--connect) gescheitert (Prozess weg, Port tot) → einmal auf
+# --headless zurückfallen statt Fehler zeigen.
+_CONNECT_FAIL_SIGS = ("connect", "econnrefused", "cdp", "devtoolsactiveport")
+
 
 def _kill_stale_daemon(dev_home: str) -> bool:
     """Killt einen hängenden dev-browser-Daemon und räumt Socket/PID auf.
@@ -131,11 +135,17 @@ def _kill_stale_daemon(dev_home: str) -> bool:
 
 
 async def _run_dev_browser(
-    script: str, env: dict, timeout: int
+    script: str, env: dict, timeout: int, cdp_url: str | None = None
 ) -> tuple[int, str, str]:
-    """Startet dev-browser einmal und liefert (exit_code, stdout, stderr)."""
+    """Startet dev-browser einmal und liefert (exit_code, stdout, stderr).
+
+    Ohne cdp_url (Default) exakt wie bisher: ``--headless``. Mit cdp_url
+    (GPU-Chromium läuft, s. _browser_gpu.ensure_gpu_chromium): ``--connect
+    <cdp_url>`` dockt per CDP an, startet selbst nichts.
+    """
+    browser_args = ["--connect", cdp_url] if cdp_url else ["--headless"]
     proc = await asyncio.create_subprocess_exec(
-        "dev-browser", "--headless",
+        "dev-browser", *browser_args,
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
@@ -154,6 +164,16 @@ async def _run_dev_browser(
     stdout = stdout_b.decode("utf-8", errors="replace")
     stderr = stderr_b.decode("utf-8", errors="replace")
     return (proc.returncode or 0), stdout, stderr
+
+
+async def _call_run_dev_browser(
+    script: str, env: dict, timeout: int, cdp_url: str | None
+) -> tuple[int, str, str]:
+    """Ruft _run_dev_browser auf — cdp_url nur wenn gesetzt, damit bestehende
+    Fakes mit der alten 3-Parameter-Signatur (ohne cdp_url) weiter funktionieren."""
+    if cdp_url:
+        return await _run_dev_browser(script, env, timeout, cdp_url)
+    return await _run_dev_browser(script, env, timeout)
 
 
 async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
@@ -186,6 +206,13 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
     os.makedirs(tmp_dir, exist_ok=True)
     env["TMPDIR"] = tmp_dir
 
+    # GPU-Modus (HH_BROWSER_GPU, _browser_gpu.py): nur aktiv wenn nicht off.
+    # Liefert None bei auto/on ohne GPU/Chrome-Binary → Software-Fallback,
+    # kein Fehler.
+    cdp_url: str | None = None
+    if _browser_gpu.mode() != "off":
+        cdp_url = await asyncio.to_thread(_browser_gpu.ensure_gpu_chromium, dev_home)
+
     # Beim allerersten Aufruf nach Daemon-Tod fährt der Daemon erst hoch —
     # das kann ein paar Spawn-Races (ProcessLookupError/OSError) auslösen,
     # bis der Socket bereit ist. Daher mit Backoff mehrfach versuchen.
@@ -193,7 +220,7 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
     last_spawn_err: Exception | None = None
     for attempt in range(4):
         try:
-            exit_code, stdout, stderr = await _run_dev_browser(script, env, timeout)
+            exit_code, stdout, stderr = await _call_run_dev_browser(script, env, timeout, cdp_url)
             break
         except asyncio.TimeoutError:
             return ToolResult.fail(f"Timeout nach {timeout}s")
@@ -218,7 +245,8 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
 
     # Selbstheilung: Sieht der Fehler nach einem veralteten Daemon aus
     # (Sandbox-Remount → totes /tmp im alten Namespace), Daemon killen und
-    # genau einmal frisch retryen.
+    # genau einmal frisch retryen. Betrifft nur .dev-browser/daemon.pid —
+    # der GPU-Chromium (eigene PID-Datei gpu-chromium.pid) bleibt unberührt.
     if exit_code != 0 and any(
         sig.lower() in (stderr or "").lower() for sig in _STALE_DAEMON_SIGS
     ):
@@ -228,13 +256,30 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
         )
         if _kill_stale_daemon(dev_home):
             try:
-                exit_code, stdout, stderr = await _run_dev_browser(
-                    script, env, timeout
+                exit_code, stdout, stderr = await _call_run_dev_browser(
+                    script, env, timeout, cdp_url
                 )
             except asyncio.TimeoutError:
                 return ToolResult.fail(f"Timeout nach {timeout}s (nach Daemon-Restart)")
             except OSError as e:
                 return ToolResult.fail(f"Prozess-Start fehlgeschlagen (Retry): {e}")
+
+    # Scheitert --connect selbst (Prozess zwischen Check und Aufruf weg),
+    # einmal auf --headless zurückfallen statt Agenten mit CDP-Fehler sitzen
+    # zu lassen. Keine neuen Felder im Ergebnis, nur Warnung im Log.
+    if cdp_url and exit_code != 0 and any(
+        sig in (stderr or "").lower() for sig in _CONNECT_FAIL_SIGS
+    ):
+        logger.warning(
+            "dev-browser --connect %s fehlgeschlagen (exit %s) — Rückfall auf --headless",
+            cdp_url, exit_code,
+        )
+        try:
+            exit_code, stdout, stderr = await _run_dev_browser(script, env, timeout)
+        except asyncio.TimeoutError:
+            return ToolResult.fail(f"Timeout nach {timeout}s (nach GPU-Rückfall)")
+        except OSError as e:
+            return ToolResult.fail(f"Prozess-Start fehlgeschlagen (GPU-Rückfall): {e}")
 
     if len(stdout) > _MAX_OUTPUT:
         stdout = stdout[:_MAX_OUTPUT] + f"\n… (gekürzt, {len(stdout)} Bytes gesamt)"
