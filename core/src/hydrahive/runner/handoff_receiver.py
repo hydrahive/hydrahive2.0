@@ -267,11 +267,11 @@ async def _run_and_reply(
     effective_timeout = run_timeout or settings.agentlink_run_timeout
     try:
         async with asyncio.timeout(effective_timeout):
-            _time_hint.open_window(session_id, effective_timeout)  # 80-%-Hinweis (Task f17deedd, Teil B)
+            hint_window = _time_hint.open_window(session_id, effective_timeout)  # 80-%-Hinweis (f17deedd, B)
             try:
                 failure = await _consume_run(session_id, user_input, output_parts, origin=origin)
             finally:
-                _time_hint.close_window(session_id)
+                _time_hint.close_window(session_id, hint_window)
     except TimeoutError:
         # Checkpoint statt Totalverlust (gleicher Mechanismus wie beim
         # Shutdown-Zweig, nur reason="timeout", Task f17deedd).

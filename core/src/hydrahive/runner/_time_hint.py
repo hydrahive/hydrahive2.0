@@ -28,15 +28,28 @@ class _Window:
 _windows: dict[str, _Window] = {}
 
 
-def open_window(session_id: str, timeout_seconds: float, *, started: float | None = None) -> None:
-    """Frist dieses Laufs anmelden; setzt auch das „einmalig“ zurück (jeder Lauf hat seine Frist)."""
-    _windows[session_id] = _Window(
-        started=time.monotonic() if started is None else started, timeout=float(timeout_seconds),
-    )
+def open_window(session_id: str, timeout_seconds: float, *, started: float | None = None) -> _Window | None:
+    """Frist dieses Laufs anmelden (jeder Lauf hat seine eigene Frist und sein eigenes „einmalig“).
+
+    Läuft für die Session schon ein Fenster (zweiter Handoff auf eine laufende Session, der gleich
+    mit „Session läuft bereits“ endet), bleibt es unangetastet: Rückgabe None. Der Aufrufer schließt
+    nur, was er selbst geöffnet hat (`close_window(session_id, window)`)."""
+    if session_id in _windows:
+        return None
+    w = _Window(started=time.monotonic() if started is None else started, timeout=float(timeout_seconds))
+    _windows[session_id] = w
+    return w
 
 
-def close_window(session_id: str) -> None:
-    _windows.pop(session_id, None)
+def close_window(session_id: str, window: _Window | None) -> None:
+    """Schließt NUR das übergebene Fenster, und nur wenn es noch das eingetragene ist.
+    `window=None` (nicht Besitzer) tut nichts."""
+    if window is not None and _windows.get(session_id) is window:
+        del _windows[session_id]
+
+
+def reset_for_test() -> None:
+    _windows.clear()
 
 
 def take_hint(session_id: str) -> str | None:
