@@ -67,6 +67,13 @@ async def _stop_gpu_browser() -> None:
         logger.exception("GPU-Chromium konnte beim Herunterfahren nicht beendet werden")
 
 
+async def _stop_orphan_gpu_browser() -> None:
+    """Nach SIGKILL/Absturz des Dienstes bleibt ein GPU-Chromium liegen; ist der Modus jetzt off, beenden."""
+    from hydrahive.tools import _browser_gpu
+    if _browser_gpu.mode() == "off":
+        await _stop_gpu_browser()
+
+
 async def _whatsapp_auto_reconnect(adapter: WhatsAppAdapter) -> None:
     """Reconnect alle User die bereits gepaart waren (auth/creds.json existiert)
     automatisch nach Backend-Restart. Bridge wartet kurz bis sie HTTP-ready ist."""
@@ -318,6 +325,7 @@ async def lifespan(app: FastAPI):
             wa_bridge = None
 
     logger.info("HydraHive2 gestartet — Port %s", settings.port)
+    await _stop_orphan_gpu_browser()
     yield
 
     await pg_mirror.close()

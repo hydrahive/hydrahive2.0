@@ -44,16 +44,34 @@ def open_private_log(path: Path):
 
 
 @contextlib.contextmanager
-def start_lock(dev_home: str):
-    """Serialisiert prüfen→starten (zwei gleichzeitige Werkzeug-Aufrufe starten sonst zwei Chromium)."""
+def start_lock(dev_home: str, wait_s: float | None = None):
+    """Serialisiert prüfen→starten (zwei gleichzeitige Werkzeug-Aufrufe starten sonst zwei Chromium).
+
+    wait_s=None: beliebig lange warten. Sonst höchstens so lange – danach läuft der Block ohne Sperre
+    weiter (Herunterfahren darf nie an einer hängenden Sperre scheitern)."""
     os.makedirs(dev_home, exist_ok=True)
     fd = os.open(os.path.join(dev_home, "gpu-chromium.lock"), os.O_RDWR | os.O_CREAT, 0o600)
+    locked = False
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        if wait_s is None:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            locked = True
+        else:
+            end = time.monotonic() + wait_s
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    locked = True
+                    break
+                except OSError:
+                    if time.monotonic() >= end:
+                        break
+                    time.sleep(0.05)
         yield
     finally:
         try:
-            fcntl.flock(fd, fcntl.LOCK_UN)
+            if locked:
+                fcntl.flock(fd, fcntl.LOCK_UN)
         finally:
             os.close(fd)
 
@@ -118,9 +136,13 @@ def cleanup_files(dev_home: str) -> None:
 
 
 def stop_gpu_chromium(dev_home: str) -> bool:
-    """Beendet das GPU-Chromium und löscht PID-Datei + Profil. True, wenn ein Prozess beendet wurde."""
-    pid = running_pid(dev_home)
-    stopped = terminate(pid) if pid is not None else False
-    if pid is not None or pid_file(dev_home).exists():
-        cleanup_files(dev_home)
-    return stopped
+    """Beendet das GPU-Chromium und löscht PID-Datei + Profil. True, wenn ein Prozess beendet wurde.
+
+    Läuft unter der Startsperre (begrenzt wartend): ein gerade startendes ``ensure`` wird abgewartet,
+    statt dass sein Chromium nach dem Stop verwaist."""
+    with start_lock(dev_home, wait_s=15.0):
+        pid = running_pid(dev_home)
+        stopped = terminate(pid) if pid is not None else False
+        if pid is not None or pid_file(dev_home).exists():
+            cleanup_files(dev_home)
+        return stopped

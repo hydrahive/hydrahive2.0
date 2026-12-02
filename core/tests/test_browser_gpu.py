@@ -444,6 +444,57 @@ def test_stop_beendet_prozessgruppe_und_loescht_profil(tmp_path):
     assert not (tmp_path / "gpu-profile").exists() and not (tmp_path / "gpu-chromium.pid").exists()
 
 
+def test_stop_wartet_auf_laufendes_ensure(tmp_path):
+    """Review N1: Stop holt die Startsperre – ein gerade startendes ensure wird abgewartet."""
+    import threading
+    import time
+
+    from hydrahive.tools import _browser_gpu_proc as proc
+
+    order = []
+
+    def _holder():
+        with proc.start_lock(str(tmp_path)):
+            order.append("ensure-start")
+            time.sleep(0.4)
+            order.append("ensure-ende")
+
+    t = threading.Thread(target=_holder)
+    t.start()
+    time.sleep(0.1)
+    gpu.stop_gpu_chromium(str(tmp_path))
+    order.append("stop-fertig")
+    t.join()
+    assert order == ["ensure-start", "ensure-ende", "stop-fertig"]
+
+
+def test_stop_haengt_nicht_ewig_an_der_sperre(tmp_path):
+    """Herunterfahren darf nie an einer hängenden Sperre scheitern."""
+    import time
+
+    from hydrahive.tools import _browser_gpu_proc as proc
+
+    t0 = time.monotonic()
+    with proc.start_lock(str(tmp_path)):
+        with proc.start_lock(str(tmp_path), wait_s=0.3):  # zweiter Halter, nicht rekursiv
+            pass
+    assert time.monotonic() - t0 < 2.0
+
+
+def test_check_beendet_selbst_gestartetes_chromium(monkeypatch, tmp_path):
+    """Review N2: --check mit erzwungenem auto darf kein Chromium offen lassen."""
+    import subprocess
+
+    monkeypatch.delenv("HH_BROWSER_GPU", raising=False)
+    stopped = []
+    monkeypatch.setattr(gpu_check, "ensure_gpu_chromium", lambda dev_home: "http://127.0.0.1:40009")
+    monkeypatch.setattr(gpu_check, "stop_gpu_chromium", lambda dev_home: stopped.append(dev_home))
+    monkeypatch.setattr(gpu_check, "_dev_home", lambda: str(tmp_path))
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="{}", stderr=""))
+    gpu_check.main()
+    assert stopped == [str(tmp_path)]
+
+
 # --- connect_failed() --------------------------------------------------------
 
 def test_connect_failed_nur_bei_cdp_endpunkt():

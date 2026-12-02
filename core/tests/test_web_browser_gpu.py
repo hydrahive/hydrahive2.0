@@ -171,6 +171,20 @@ def test_dienst_stop_beendet_gpu_chromium(monkeypatch):
     assert seen == [_browser_gpu.default_dev_home()]
 
 
+def test_start_beendet_liegengebliebenes_chromium_nur_bei_off(monkeypatch):
+    """Review N3: nach Absturz des Dienstes bleibt ein Chromium liegen; bei mode=off beim Start beenden."""
+    from hydrahive.api import lifespan
+
+    seen = []
+    monkeypatch.setattr(_browser_gpu, "stop_gpu_chromium", lambda dev_home: seen.append(dev_home) or True)
+    monkeypatch.setenv("HH_BROWSER_GPU", "auto")
+    asyncio.run(lifespan._stop_orphan_gpu_browser())
+    assert seen == []
+    monkeypatch.setenv("HH_BROWSER_GPU", "off")
+    asyncio.run(lifespan._stop_orphan_gpu_browser())
+    assert len(seen) == 1
+
+
 # --- _run_dev_browser selbst: korrekter Befehl -------------------------------
 
 def test_run_dev_browser_ohne_cdp_url_startet_headless(monkeypatch):

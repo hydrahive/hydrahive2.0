@@ -15,7 +15,8 @@ import os
 import re
 import subprocess
 
-from hydrahive.tools._browser_gpu import ensure_gpu_chromium, mode
+from hydrahive.tools._browser_gpu import ensure_gpu_chromium, mode, stop_gpu_chromium
+from hydrahive.tools._browser_gpu_proc import running_pid
 
 # QuickJS-Sandbox-Script (dev-browser-Konvention, siehe tools/web_browser.py
 # Docstring): fragt den WebGL-Renderer-String der laufenden Chromium-Instanz ab.
@@ -85,20 +86,27 @@ def main() -> None:
 
     # Läuft außerhalb von systemd, die Dienst-Umgebungsdatei ist hier nicht geladen → ohne diese
     # Zeile stünde immer "off"/Software da, auch wenn der Dienst die GPU nutzt.
-    if mode() == "off":
+    forced = mode() == "off"
+    if forced:
         os.environ["HH_BROWSER_GPU"] = "auto"
     current_mode = mode()
+    already_running = running_pid(dev_home) is not None
     cdp_url = ensure_gpu_chromium(dev_home)
     cmd = ["dev-browser", "--connect", cdp_url] if cdp_url else ["dev-browser", "--headless"]
 
-    result = subprocess.run(
-        cmd,
-        input=RENDERER_CHECK_SCRIPT,
-        capture_output=True,
-        text=True,
-        env=env,
-        timeout=60,
-    )
+    try:
+        result = subprocess.run(
+            cmd,
+            input=RENDERER_CHECK_SCRIPT,
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=60,
+        )
+    finally:
+        # Hat nur dieser Testlauf das Chromium gestartet (Dienst läuft mit off), nicht offen lassen.
+        if forced and cdp_url and not already_running:
+            stop_gpu_chromium(dev_home)
     parsed = parse_renderer(result.stdout)
     print(json.dumps({"mode": current_mode, "cdp_url": cdp_url, **parsed}))
 

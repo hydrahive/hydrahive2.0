@@ -38,7 +38,7 @@ sudo bash installer/update.sh
 ```
 
 `update.sh` läuft als root (`err "Bitte mit sudo / als root ausführen."`,
-`installer/update.sh:26`), holt den Branch-Stand über `git fetch`+`merge
+`installer/update.sh`, Abschnitt „root-Prüfung“), holt den Branch-Stand über `git fetch`+`merge
 --ff-only` (`reset --hard` nur, wenn die Geschichte umgeschrieben wurde – dann mit Sicherungs-Tag, siehe
 `git-update.sh`) und baut danach u. a.
 die `.venv` neu, falls nötig.
@@ -82,7 +82,7 @@ Das Kommando läuft außerhalb von systemd, die Dienst-Umgebungsdatei ist dort n
 „off“/Software). Ein anderer Modus lässt sich mit `sudo -u hydrahive env HH_BROWSER_GPU=on …` erzwingen.
 
 (`.venv/bin/python` ist der im Installer durchgängig genutzte Pfad, z. B.
-`installer/update.sh:214,269`.)
+`installer/update.sh`.)
 
 **Erwartete Ausgabe:**
 
@@ -165,7 +165,7 @@ sudo systemctl restart hydrahive2
 
 `python -m hydrahive.tools._browser_gpu` stoppt dabei **nichts** von selbst –
 das Modul kennt nur `--check` als Kommandozeilen-Aufruf (sonst
-„Nutzung: …“-Fehler, siehe `_browser_gpu.py:242-246`). Das externe GPU-Chromium wird beim
+„Nutzung: …“-Fehler, siehe `__main__`-Block in `_browser_gpu.py`). Das externe GPU-Chromium wird beim
 Herunterfahren/Neustart des Dienstes automatisch beendet (samt Profil `gpu-profile` mit den Cookies der
 Agentensitzungen). Von Hand (als Dienst-Nutzer, sonst fehlt das Recht):
 
@@ -173,8 +173,8 @@ Agentensitzungen). Von Hand (als Dienst-Nutzer, sonst fehlt das Recht):
 sudo -u hydrahive python3 -c "import os,signal;p=int(open('/home/hydrahive/.config/hh-dev-browser-home/gpu-chromium.pid').read());os.killpg(os.getpgid(p),signal.SIGTERM)"
 ```
 
-(Pfad `<dev_home>/gpu-chromium.pid`, belegt in `_browser_gpu.py:112-113`,
-`_running_pid`/`_pid_file`.)
+(Pfad `<dev_home>/gpu-chromium.pid`, belegt in `_browser_gpu_proc.py`,
+`pid_file`/`running_pid`.)
 
 Log des externen Chromiums liegt daneben:
 
@@ -182,7 +182,7 @@ Log des externen Chromiums liegt daneben:
 ~hydrahive/.config/hh-dev-browser-home/gpu-chromium.log
 ```
 
-(`_browser_gpu.py:190`, `ensure_gpu_chromium`.)
+(`_ensure_locked` in `_browser_gpu.py`.)
 
 **Bei Fehlschlag:** den Inhalt von `gpu-chromium.log` und die JSON-Ausgabe von
 `--check` an Hydra schicken.
