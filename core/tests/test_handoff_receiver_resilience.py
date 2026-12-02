@@ -94,7 +94,7 @@ def test_timeout_ruft_cancel_children_auf_auch_ohne_offene_kette(monkeypatch):
     Kette entsteht erst in hold_reply, NACH diesem Lauf). cancel_children muss
     trotzdem laufen, sonst laufen per ask_agent vergebene Kind-Aufträge im
     Hintergrund verwaist weiter — main brach sie über hold_reply immer ab."""
-    captured = _capture_reply(monkeypatch)
+    _capture_reply(monkeypatch)
     monkeypatch.setattr(hr.settings, "agentlink_run_timeout", 0.05, raising=False)
     cancelled: list[str] = []
     monkeypatch.setattr(hr.handoff_session, "cancel_children", lambda sid: cancelled.append(sid))
@@ -163,7 +163,7 @@ def test_cancelled_run_posts_paused_checkpoint_reply_and_reraises(monkeypatch):
 def test_cancel_ruft_cancel_children_auf_auch_ohne_offene_kette(monkeypatch):
     """Analog B1 für den CancelledError-Zweig: auch hier muss cancel_children
     laufen, auch wenn (ohne Kette) close_chain() None liefert."""
-    captured = _capture_reply(monkeypatch)
+    _capture_reply(monkeypatch)
     monkeypatch.setattr(hr.settings, "agentlink_run_timeout", 30, raising=False)
     cancelled: list[str] = []
     monkeypatch.setattr(hr.handoff_session, "cancel_children", lambda sid: cancelled.append(sid))
