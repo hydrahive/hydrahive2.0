@@ -52,7 +52,7 @@ class LlmConfig(BaseModel):
     embed_model: str = ""
     # Live ermittelte Dimensionen dynamischer Embedding-Modelle (z.B. OpenRouter).
     embed_dimensions: dict[str, int] = {}
-    # Aktives Modell pro Media-Kategorie (image/music/tts/transcribe/video).
+    # Aktives Modell pro Media-Kategorie (image/music/tts/transcribe/video/vision).
     # Resolver: hydrahive.llm.media_models.get_media_model
     media_models: dict[str, str] = {}
     # Lokale Media-Generierungs-Backends (ComfyUI, Switch-Wrapper).
