@@ -38,3 +38,14 @@ def test_cost_micros_openrouter_gibt_none_nicht_crash():
         cache_read_tokens=0, cache_creation_tokens=0,
     )
     assert result is None
+
+
+def test_micros_pro_dollar_passt_zur_preistabelle():
+    """Sonnet 4: 1 Mio. Input-Token = 3 USD (Tabelle: 0,3 Micros/Token) → 300.000 Micros → 3,00 USD.
+    Teilen durch 1e6 ergäbe 0,30 USD (Faktor 10 zu klein)."""
+    from hydrahive.llm._pricing import MICROS_PER_USD, micros_to_usd
+
+    m = cost_micros("anthropic", "claude-sonnet-4-6", prompt_tokens=1_000_000, completion_tokens=0,
+                    cache_read_tokens=0, cache_creation_tokens=0)
+    assert m == 300_000 and MICROS_PER_USD == 100_000
+    assert micros_to_usd(m) == 3.0

@@ -12,6 +12,16 @@ from __future__ import annotations
 from typing import NamedTuple
 
 
+# 1 USD = 100 Cent = 100.000 Mikro-Cents (1 Cent = 1000 Micros). Gegenstück: MICROS_PER_USD in
+# frontend/src/features/chat/pricing.ts. NICHT durch 1e6 teilen (das unterschätzt um Faktor 10).
+MICROS_PER_USD = 100_000
+
+
+def micros_to_usd(micros: float) -> float:
+    """cost_micros (Mikro-Cents) → US-Dollar."""
+    return micros / MICROS_PER_USD
+
+
 class Pricing(NamedTuple):
     """Mikro-Cents pro Token, je Phase."""
     input: float
