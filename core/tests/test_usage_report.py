@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from hydrahive.agentlink.runtime_profiles import FOREIGN_ORDER_CHANNEL
 from hydrahive.db import init_db
 from hydrahive.db import llm_calls as llm_calls_db
 from hydrahive.db import messages as messages_db
@@ -26,8 +27,9 @@ def _db(setup_test_env):
     init_db()
 
 
-def _ctx(session_id: str, user_id: str, tmp_path: Path) -> ToolContext:
-    return ToolContext(session_id=session_id, agent_id="test-agent-001", user_id=user_id, workspace=tmp_path)
+def _ctx(session_id: str, user_id: str, tmp_path: Path, *, channel: str | None = None) -> ToolContext:
+    return ToolContext(session_id=session_id, agent_id="test-agent-001", user_id=user_id, workspace=tmp_path,
+                        channel=channel)
 
 
 def _llm(sid: str, user: str, *, cost: int = 1000, prompt: int = 100, completion: int = 10,
@@ -44,8 +46,8 @@ def _session(user: str) -> str:
     return sessions_db.create(agent_id="test-agent-001", user_id=user, title="usage-report test session").id
 
 
-def _run(args: dict, *, user: str, session_id: str, tmp_path: Path):
-    return asyncio.run(usage_report.TOOL.execute(args, _ctx(session_id, user, tmp_path)))
+def _run(args: dict, *, user: str, session_id: str, tmp_path: Path, channel: str | None = None):
+    return asyncio.run(usage_report.TOOL.execute(args, _ctx(session_id, user, tmp_path, channel=channel)))
 
 
 def test_leere_daten(tmp_path):
@@ -161,3 +163,116 @@ def test_fremde_session_fuer_admin_erlaubt(tmp_path):
     res = _run({"scope": "session", "session_id": sid_other}, user="admin", session_id=sid_admin, tmp_path=tmp_path)
     assert res.success, res.error
     assert res.output["session_id"] == sid_other
+
+
+# --- N1: Existenz-Orakel bei scope=session ----------------------------------------------------------------------
+
+def test_nicht_admin_unbekannte_session_gleiche_meldung_wie_fremde(tmp_path):
+    """Nicht-Admin: 'nicht gefunden' (unbekannte ID) und 'keine Berechtigung' (fremde ID) sind identisch."""
+    uid = f"un1-{uuid.uuid4().hex[:8]}"
+    other = f"{uid}-fremd"
+    own_sid = _session(uid)
+    fremd_sid = _session(other)
+
+    res_unbekannt = _run({"scope": "session", "session_id": "nicht-vorhanden-" + uuid.uuid4().hex},
+                          user=uid, session_id=own_sid, tmp_path=tmp_path)
+    res_fremd = _run({"scope": "session", "session_id": fremd_sid}, user=uid, session_id=own_sid, tmp_path=tmp_path)
+
+    assert not res_unbekannt.success and not res_fremd.success
+    assert res_unbekannt.error == "Session nicht gefunden oder keine Berechtigung."
+    assert res_fremd.error == "Session nicht gefunden oder keine Berechtigung."
+
+
+# --- N2: Titel fremder Sessions nur als title_untrusted in der Admin-Gesamtsicht -------------------------------
+
+def test_admin_gesamtsicht_titel_als_title_untrusted(tmp_path):
+    sid_admin = _session("admin")
+    other = f"un2-{uuid.uuid4().hex[:8]}"
+    sid_other = _session(other)
+    _llm(sid_other, other, cost=123)
+
+    res = _run({"period": "30d"}, user="admin", session_id=sid_admin, tmp_path=tmp_path)
+    assert res.success, res.error
+    assert res.output["top_sessions"], "top_sessions sollte Einträge haben"
+    for row in res.output["top_sessions"]:
+        assert "title" not in row
+        assert "title_untrusted" in row
+
+
+def test_eigene_uebersicht_behaelt_title(tmp_path):
+    uid = f"un2b-{uuid.uuid4().hex[:8]}"
+    sid = _session(uid)
+    _llm(sid, uid, cost=10)
+
+    res = _run({"period": "30d"}, user=uid, session_id=sid, tmp_path=tmp_path)
+    assert res.success, res.error
+    for row in res.output["top_sessions"]:
+        assert "title" in row
+        assert "title_untrusted" not in row
+
+
+# --- M1: Kanal-Sperre der Admin-Sicht ----------------------------------------------------------------------------
+
+def test_admin_im_kanal_sieht_nur_eigene_zahlen(tmp_path):
+    # DB ist testübergreifend geteilt (admin sammelt Kosten aus anderen Tests) — daher
+    # vorher/nachher vergleichen statt auf einen festen Wert zu prüfen (wie test_admin_sieht_alle).
+    sid_admin = _session("admin")
+    other = f"um1-{uuid.uuid4().hex[:8]}"
+    sid_other = _session(other)
+
+    vorher = _run({"period": "30d"}, user="admin", session_id=sid_admin, tmp_path=tmp_path, channel="discord")
+    assert vorher.success, vorher.error
+    cost_vorher = vorher.output["cost_micros"]
+
+    _llm(sid_admin, "admin", cost=1)
+    _llm(sid_other, other, cost=999_999)  # Gegenprobe: fremde Zeile darf im Kanal nicht einfließen
+
+    res = _run({"period": "30d"}, user="admin", session_id=sid_admin, tmp_path=tmp_path, channel="discord")
+    assert res.success, res.error
+    assert res.output["cost_micros"] == cost_vorher + 1  # nur die eigene neue Zeile, nicht die fremde
+    assert res.output["top_sessions"] == []  # Gruppenchat liest mit: keine Titel/IDs
+
+
+def test_admin_bei_fremdauftrag_sieht_nur_eigene_zahlen(tmp_path):
+    sid_admin = _session("admin")
+    other = f"um1b-{uuid.uuid4().hex[:8]}"
+    sid_other = _session(other)
+
+    vorher = _run({"period": "30d"}, user="admin", session_id=sid_admin, tmp_path=tmp_path,
+                   channel=FOREIGN_ORDER_CHANNEL)
+    assert vorher.success, vorher.error
+    cost_vorher = vorher.output["cost_micros"]
+
+    _llm(sid_admin, "admin", cost=2)
+    _llm(sid_other, other, cost=888_888)
+
+    res = _run({"period": "30d"}, user="admin", session_id=sid_admin, tmp_path=tmp_path,
+                channel=FOREIGN_ORDER_CHANNEL)
+    assert res.success, res.error
+    assert res.output["cost_micros"] == cost_vorher + 2
+    assert res.output["top_sessions"] == []
+
+
+def test_admin_im_kanal_fremde_session_abgewiesen(tmp_path):
+    sid_admin = _session("admin")
+    other = f"um1c-{uuid.uuid4().hex[:8]}"
+    sid_other = _session(other)
+    messages_db.append(sid_other, "assistant", "hi", metadata={"input_tokens": 5, "output_tokens": 1})
+
+    res = _run({"scope": "session", "session_id": sid_other}, user="admin", session_id=sid_admin,
+                tmp_path=tmp_path, channel="discord")
+    assert not res.success
+    assert res.error == "Session nicht gefunden oder keine Berechtigung."
+
+
+def test_admin_ohne_kanal_sieht_weiterhin_alles(tmp_path):
+    """Gegenprobe zu M1: ohne gesetzten Kanal bleibt die Admin-Gesamtsicht wie zuvor."""
+    sid_admin = _session("admin")
+    other = f"um1d-{uuid.uuid4().hex[:8]}"
+    sid_other = _session(other)
+    _llm(sid_admin, "admin", cost=3)
+    _llm(sid_other, other, cost=777_777)
+
+    res = _run({"period": "30d"}, user="admin", session_id=sid_admin, tmp_path=tmp_path, channel=None)
+    assert res.success, res.error
+    assert res.output["cost_micros"] >= 777_780  # eigene + fremde Zeile zusammen

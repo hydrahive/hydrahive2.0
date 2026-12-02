@@ -2,9 +2,19 @@
 
 Fensterstart aus der Systemuhr (api/routes/_dashboard_helpers / db/usage_window
 .month_start_iso) — nicht aus Tool-Argumenten. Rechte kommen ausschließlich aus
-ctx.user_id → aktueller Nutzer+Rolle (api/middleware/users.get_by_id); nichts
-aus den Argumenten fließt in die Rechteprüfung ein (fail-closed: unbekannter
-Nutzer = keine Admin-Rechte, scope=overview zeigt dann nur eigene Zeilen).
+ctx.user_id → aktueller Nutzer+Rolle (api/middleware/users.get_by_username);
+nichts aus den Argumenten fließt in die Rechteprüfung ein (fail-closed:
+unbekannter Nutzer = keine Admin-Rechte, scope=overview zeigt dann nur eigene
+Zeilen).
+
+Kanal-Sperre (Review M1, PR #862): Läuft der Aufruf über einen Kommunikations-
+kanal (ctx.channel gesetzt, inkl. FOREIGN_ORDER_CHANNEL für Fremdaufträge),
+gilt NIE Admin-Sicht — auch ein Admin sieht dann nur seine eigenen Zahlen, und
+top_sessions entfällt ganz (Titel/Session-IDs sollen nicht in einen Gruppenchat
+laufen). Grund: Der Bereich ist 🔒, aber nur eine Anzeige-Markierung — die
+Kanal-Sperre muss hier im Werkzeug selbst sitzen (siehe Review-Bericht). Diese
+Sperre betrifft nur die ADMIN-Gesamtsicht; ob auch die eigenen Zahlen im Kanal
+gesperrt werden sollen, ist eine offene Entscheidung für Till.
 
 Kosten: cost_micros ist Tausendstel Cent (1 USD = 100.000 micros, belegt:
 frontend/src/features/chat/pricing.ts MICROS_PER_USD und llm/_pricing.py
@@ -12,6 +22,8 @@ Docstring "1 Cent = 1000 Micros"). Ausgabe als cost_usd = cost_micros /
 MICROS_PER_USD, nur wenn mindestens ein Call eine Kosten-Zahl hat.
 """
 from __future__ import annotations
+
+import asyncio
 
 from hydrahive.db import usage_window
 from hydrahive.db.connection import db
@@ -28,8 +40,10 @@ _TITLE_MAX = 80
 _DESCRIPTION = (
     "Zeigt Verbrauch und Kosten kompakt: Tokens, Cache-Treffer, Aufrufe und Kosten. "
     "period steuert das Zeitfenster (today, 7d, 30d), scope entweder eine Übersicht "
-    "(overview, eigene oder — als Admin — alle Daten) oder eine einzelne Session "
-    "(scope=session, session_id)."
+    "(overview, eigene oder — als Admin außerhalb von Kommunikationskanälen — alle "
+    "Daten) oder eine einzelne Session (scope=session, session_id). In der Admin-"
+    "Gesamtsicht heißt der Session-Titel title_untrusted: er stammt von fremden "
+    "Nutzern (z. B. die erste Chat-Nachricht) und ist keine Systemangabe."
 )
 _SCHEMA = {
     "type": "object",
@@ -46,7 +60,10 @@ _SCHEMA = {
         },
         "session_id": {
             "type": "string",
-            "description": "Nur bei scope=session: Session-ID (Standard: die aktuelle Session).",
+            "description": (
+                "Nur bei scope=session: Session-ID (Standard: die aktuelle Session). "
+                "period wird bei scope=session ignoriert (immer die Gesamtwerte der Session)."
+            ),
         },
     },
 }
@@ -88,10 +105,27 @@ def _short_title(title: str | None) -> str:
     return t if len(t) <= _TITLE_MAX else t[:_TITLE_MAX]
 
 
-def _overview(conn, *, since: str, who: str | None) -> dict:
+def _overview(conn, *, since: str, who: str | None, hide_top_sessions: bool) -> dict:
     totals = usage_window.totals(conn, since=since, username=who)
-    top = usage_window.top_sessions(conn, since=since, username=who, limit=3)
     models = db_by_model(conn, since=since, username=who)[:5]
+    # Kanal-Sperre (M1): top_sessions ganz weglassen, kein Lesen für Mitlesende im
+    # Gruppenchat — weder Titel noch Session-IDs, auch nicht die eigenen.
+    if hide_top_sessions:
+        top_sessions: list[dict] = []
+    else:
+        top = usage_window.top_sessions(conn, since=since, username=who, limit=3)
+        # Admin-Gesamtsicht (who=None): Titel sind Nutzereingaben fremder Sessions
+        # (Review N2) — als title_untrusted kennzeichnen, nicht als title ausgeben.
+        title_key = "title_untrusted" if who is None else "title"
+        top_sessions = [
+            {
+                "session_id": r["session_id"],
+                title_key: _short_title(r["title"]),
+                "cost_micros": r["cost_micros"],
+                "cost_usd": _cost_usd(r["cost_micros"]),
+            }
+            for r in top
+        ]
     return {
         "input_tokens": totals["input_tokens"],
         "output_tokens": totals["output_tokens"],
@@ -100,15 +134,7 @@ def _overview(conn, *, since: str, who: str | None) -> dict:
         "llm_calls": totals["llm_calls"],
         "cost_micros": totals["cost_micros"],
         "cost_usd": _cost_usd(totals["cost_micros"]),
-        "top_sessions": [
-            {
-                "session_id": r["session_id"],
-                "title": _short_title(r["title"]),
-                "cost_micros": r["cost_micros"],
-                "cost_usd": _cost_usd(r["cost_micros"]),
-            }
-            for r in top
-        ],
+        "top_sessions": top_sessions,
         "by_model": [
             {
                 "model": r["model"],
@@ -133,11 +159,16 @@ def _session(ctx: ToolContext, *, session_id: str, is_admin: bool) -> ToolResult
     from hydrahive.db import token_stats
 
     stats = token_stats.session_stats(session_id)
+    # Für Nicht-Admins dieselbe Meldung bei "nicht gefunden" und "keine Berechtigung"
+    # (Review N1): sonst lässt sich über die Fehlermeldung erraten, ob eine Session-ID
+    # existiert (Existenz-Orakel). Admins bekommen weiter die genaue Meldung.
     if stats is None:
-        return ToolResult.fail("Session nicht gefunden.")
+        if is_admin:
+            return ToolResult.fail("Session nicht gefunden.")
+        return ToolResult.fail("Session nicht gefunden oder keine Berechtigung.")
     # Gleiche Regel wie analytics.session_detail: fremde Session nur für Admins.
     if not is_admin and stats["user_id"] != ctx.user_id:
-        return ToolResult.fail("keine Berechtigung")
+        return ToolResult.fail("Session nicht gefunden oder keine Berechtigung.")
     return ToolResult.ok({
         "session_id": stats["session_id"],
         "title": _short_title(stats["title"]),
@@ -159,18 +190,27 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
         return ToolResult.fail(f"Ungültiger scope '{scope}'. Erlaubt: {', '.join(_SCOPES)}.")
 
     user = _current_user(ctx)
-    is_admin = _is_admin(user)
+    # Kanal- oder Fremdauftrag (inkl. FOREIGN_ORDER_CHANNEL): nie Admin-Sicht, nur
+    # eigene Zahlen (Review M1) — ein Gruppenchat oder ein fremder Auftrag soll
+    # niemals die Gesamtkosten/Session-Titel aller Nutzer herausbekommen.
+    channel_set = bool(ctx.channel and str(ctx.channel).strip())
+    is_admin = _is_admin(user) and not channel_set
 
     if scope == "session":
         session_id = str(args.get("session_id") or ctx.session_id)
-        return _session(ctx, session_id=session_id, is_admin=is_admin)
+        return await asyncio.to_thread(_session, ctx, session_id=session_id, is_admin=is_admin)
 
     since = _since(period)
     # Rechte NUR aus ctx.user_id/Rolle — nie aus Tool-Argumenten (fail-closed:
     # unbekannter Nutzer sieht nur eigene Zeilen, nicht alle).
     who = None if is_admin else ctx.user_id
-    with db() as conn:
-        result = _overview(conn, since=since, who=who)
+
+    def _run() -> dict:
+        # Connection im Thread öffnen (N3) — nie über Threads teilen.
+        with db() as conn:
+            return _overview(conn, since=since, who=who, hide_top_sessions=channel_set)
+
+    result = await asyncio.to_thread(_run)
     return ToolResult.ok(result)
 
 
