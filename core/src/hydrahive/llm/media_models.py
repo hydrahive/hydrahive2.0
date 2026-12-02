@@ -33,12 +33,16 @@ _AUDIO_TTL = 300.0
 # tts = echtes Speech-Modell (/audio/speech), NICHT gpt-audio (Konversation).
 # transcribe = Whisper large-v3 (bestes offenes Transkriptions-Modell auf OpenRouter).
 # video = Kling v2 (gutes Preis/Leistung-Verhältnis, schnell ~15-30s).
+# vision = Bild-Analyse (analyze_image, #153). Der frühere Default wurde von
+# OpenRouter abgeschaltet (404) — google/gemini-4-hydrogen ist im Live-Katalog
+# (Stand 02.12.2026), unterstützt Bild-Eingabe und ist günstig.
 DEFAULTS: dict[str, str] = {
     "image": "openai/gpt-5-image-mini",
     "music": "google/lyria-3-pro-preview",
     "tts": "hexgrad/kokoro-82m",
     "transcribe": "openai/whisper-large-v3",
     "video": "kling/kling-video-v2-master",
+    "vision": "google/gemini-4-hydrogen",
 }
 
 # Kategorie → (Modalitäts-Seite, geforderte Modalität) für candidates() gegen den
@@ -48,6 +52,7 @@ _CATEGORY_MODALITY: dict[str, tuple[str, str]] = {
     "image": ("output", "image"),
     "music": ("output", "audio"),
     "transcribe": ("input", "audio"),
+    "vision": ("input", "image"),
 }
 
 _speech_cache: tuple[float, list[dict]] | None = None

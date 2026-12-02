@@ -208,3 +208,128 @@ async def test_execute_kein_vision_modell_gibt_hilfreichen_fehler(ctx):
         )
     assert not result.success
     assert "Vision" in (result.error or result.output) or "vision" in (result.error or result.output).lower()
+
+
+# ---------------------------------------------------------------- Modell-Auswahl (b321b967)
+
+@pytest.mark.asyncio
+async def test_execute_default_kommt_aus_media_models_config(ctx):
+    """Ohne args.model und ohne Config-Eintrag greift DEFAULTS['vision']."""
+    from hydrahive.tools import analyze_image
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=_ok_response("ok"))
+
+    with (
+        patch("hydrahive.tools.analyze_image.httpx.AsyncClient", return_value=mock_client),
+        patch("hydrahive.tools.analyze_image.openrouter_key", return_value="sk-test"),
+        patch("hydrahive.llm._config.load_config", return_value={}),
+    ):
+        result = await analyze_image._execute(
+            {"image": "https://x.test/a.jpg", "question": "Was?"}, ctx,
+        )
+    assert result.success
+    sent_model = mock_client.post.call_args.kwargs["json"]["model"]
+    assert sent_model == "google/gemini-4-hydrogen"
+
+
+@pytest.mark.asyncio
+async def test_execute_config_wert_ueberschreibt_default(ctx):
+    """media_models.vision in der Config überschreibt den eingebauten Default."""
+    from hydrahive.tools import analyze_image
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=_ok_response("ok"))
+
+    cfg = {"media_models": {"vision": "openai/gpt-4o"}}
+    with (
+        patch("hydrahive.tools.analyze_image.httpx.AsyncClient", return_value=mock_client),
+        patch("hydrahive.tools.analyze_image.openrouter_key", return_value="sk-test"),
+        patch("hydrahive.llm._config.load_config", return_value=cfg),
+    ):
+        result = await analyze_image._execute(
+            {"image": "https://x.test/a.jpg", "question": "Was?"}, ctx,
+        )
+    assert result.success
+    sent_model = mock_client.post.call_args.kwargs["json"]["model"]
+    assert sent_model == "openai/gpt-4o"
+
+
+@pytest.mark.asyncio
+async def test_execute_args_model_ueberschreibt_config(ctx):
+    """Der explizite Tool-Parameter 'model' gewinnt gegen die Config."""
+    from hydrahive.tools import analyze_image
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=_ok_response("ok"))
+
+    cfg = {"media_models": {"vision": "openai/gpt-4o"}}
+    with (
+        patch("hydrahive.tools.analyze_image.httpx.AsyncClient", return_value=mock_client),
+        patch("hydrahive.tools.analyze_image.openrouter_key", return_value="sk-test"),
+        patch("hydrahive.llm._config.load_config", return_value=cfg),
+    ):
+        result = await analyze_image._execute(
+            {"image": "https://x.test/a.jpg", "question": "Was?", "model": "anthropic/claude-3-5-sonnet"},
+            ctx,
+        )
+    assert result.success
+    sent_model = mock_client.post.call_args.kwargs["json"]["model"]
+    assert sent_model == "anthropic/claude-3-5-sonnet"
+
+
+@pytest.mark.asyncio
+async def test_execute_openrouter_prefix_wird_entfernt(ctx):
+    """Katalog-Werte tragen 'openrouter/'-Prefix — get_media_model entfernt ihn."""
+    from hydrahive.tools import analyze_image
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=_ok_response("ok"))
+
+    cfg = {"media_models": {"vision": "openrouter/openai/gpt-4o"}}
+    with (
+        patch("hydrahive.tools.analyze_image.httpx.AsyncClient", return_value=mock_client),
+        patch("hydrahive.tools.analyze_image.openrouter_key", return_value="sk-test"),
+        patch("hydrahive.llm._config.load_config", return_value=cfg),
+    ):
+        result = await analyze_image._execute(
+            {"image": "https://x.test/a.jpg", "question": "Was?"}, ctx,
+        )
+    assert result.success
+    sent_model = mock_client.post.call_args.kwargs["json"]["model"]
+    assert sent_model == "openai/gpt-4o"
+
+
+@pytest.mark.asyncio
+async def test_execute_404_modell_nicht_gefunden_gibt_klare_meldung(ctx):
+    """Abgeschaltetes Modell (z.B. das alte gemini-2.5-flash) -> klare deutsche Meldung."""
+    from hydrahive.tools import analyze_image
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 404
+    mock_resp.text = '{"error": {"message": "google/gemini-2.5-flash is not a valid model ID (model not found)"}}'
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with (
+        patch("hydrahive.tools.analyze_image.httpx.AsyncClient", return_value=mock_client),
+        patch("hydrahive.tools.analyze_image.openrouter_key", return_value="sk-test"),
+    ):
+        result = await analyze_image._execute(
+            {"image": "https://x.test/a.jpg", "question": "Test", "model": "google/gemini-2.5-flash"},
+            ctx,
+        )
+    assert not result.success
+    msg = result.error or result.output
+    assert "nicht verfügbar" in msg
+    assert "Medien-Modelle" in msg
