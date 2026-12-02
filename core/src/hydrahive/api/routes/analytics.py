@@ -15,6 +15,7 @@ from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.auth import require_auth
 from hydrahive.api.routes._dashboard_helpers import today_start_iso, week_start_iso
 from hydrahive.db import usage_window
+from hydrahive.db.usage_by_model import by_model
 from hydrahive.db.connection import db
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
@@ -46,51 +47,14 @@ def overview(auth: Annotated[tuple[str, str], Depends(require_auth)]) -> dict:
         today_row = usage_window.totals(conn, since=today, username=who)
         row_7d = usage_window.totals(conn, since=seven_days, username=who)
         top_rows = usage_window.top_sessions(conn, since=seven_days, username=who, limit=5)
-
         # Pro-Modell-Aufschlüsselung (last 7d) — direkt aus llm_calls
-        if role == "admin":
-            by_model_rows = conn.execute(
-                """SELECT model,
-                          COUNT(*) AS calls,
-                          SUM(prompt_tokens) AS input_tokens,
-                          SUM(completion_tokens) AS output_tokens,
-                          SUM(cache_read_tokens) AS cache_read_tokens,
-                          SUM(cost_micros) AS cost_micros,
-                          AVG(CASE WHEN total_ms > 0 AND completion_tokens > 0
-                                   THEN completion_tokens * 1000.0 / total_ms END) AS tok_per_s,
-                          AVG(CASE WHEN total_ms > 0 AND completion_tokens > 0
-                                   THEN total_ms END) AS avg_ms
-                   FROM llm_calls
-                   WHERE created_at >= ?
-                   GROUP BY model
-                   ORDER BY cost_micros DESC""",
-                (seven_days,),
-            ).fetchall()
-        else:
-            by_model_rows = conn.execute(
-                """SELECT lc.model,
-                          COUNT(*) AS calls,
-                          SUM(lc.prompt_tokens) AS input_tokens,
-                          SUM(lc.completion_tokens) AS output_tokens,
-                          SUM(lc.cache_read_tokens) AS cache_read_tokens,
-                          SUM(lc.cost_micros) AS cost_micros,
-                          AVG(CASE WHEN lc.total_ms > 0 AND lc.completion_tokens > 0
-                                   THEN lc.completion_tokens * 1000.0 / lc.total_ms END) AS tok_per_s,
-                          AVG(CASE WHEN lc.total_ms > 0 AND lc.completion_tokens > 0
-                                   THEN lc.total_ms END) AS avg_ms
-                   FROM llm_calls lc
-                   WHERE lc.created_at >= ?
-                     AND lc.user_id = ?
-                   GROUP BY lc.model
-                   ORDER BY cost_micros DESC""",
-                (seven_days, username),
-            ).fetchall()
+        by_model_rows = by_model(conn, since=seven_days, username=who)
 
     return {
         "today": today_row,
         "last_7d": row_7d,
         "top_cost_sessions": top_rows,
-        "by_model": [dict(r) for r in by_model_rows],
+        "by_model": by_model_rows,
     }
 
 
