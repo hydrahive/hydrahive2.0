@@ -4,8 +4,9 @@ Kern-Bug (Subagent-Zombies): ein delegierter Task, der länger läuft als der
 Worker lebt (Crash/Reload/Kill) oder der hängt, hinterließ einen permanenten
 `in_progress`-State ohne jede Antwort. handoff_receiver muss IMMER einen
 terminalen State erzeugen:
-  - Run-Timeout      → Fehler-Antwort (kein 600s-Hänger beim Auftraggeber)
-  - Cancel/Shutdown  → best-effort Fehler-Antwort, dann re-raise
+  - Run-Timeout      → Checkpoint statt Totalverlust (reason="timeout",
+                       Task f17deedd), kein in_progress-Zombie
+  - Cancel/Shutdown  → best-effort Checkpoint-Antwort, dann re-raise
   - Start            → verwaiste 'running'-Handoffs auf 'error' reconcilen
 """
 from __future__ import annotations
@@ -61,11 +62,42 @@ def test_reconcile_noop_when_none_running(monkeypatch):
     assert hr.reconcile_orphaned_handoffs() == 0
 
 
-# --- Run-Timeout: kein stiller Zombie --------------------------------------
+# --- Run-Timeout: Checkpoint statt stillem Zombie (Task f17deedd) ----------
+# Bisher: rein textuelle Fehler-Antwort, bereits geleistete Arbeit des
+# Spezialisten war komplett weg. Jetzt derselbe Checkpoint-Mechanismus wie
+# beim Shutdown-Zweig, nur reason="timeout" — Zwischenstand bleibt über das
+# Resume-Token nutzbar.
 
-def test_run_timeout_posts_error_reply(monkeypatch):
+def test_run_timeout_posts_paused_checkpoint_with_partial_output(monkeypatch):
     captured = _capture_reply(monkeypatch)
     monkeypatch.setattr(hr.settings, "agentlink_run_timeout", 0.05, raising=False)
+
+    async def _hang(session_id, user_input, output_parts, **_kw):
+        output_parts.append("Teilweise erledigt.")
+        await asyncio.sleep(5)
+        return None
+
+    monkeypatch.setattr(hr, "_consume_run", _hang)
+
+    asyncio.run(hr._run_and_reply(_state(), "sess-1", "hdb-1-abcdefgh"))
+
+    assert captured["status"] == "paused"
+    assert captured["db_status"] == "paused"
+    assert captured["checkpoint"].startswith("HH_CHECKPOINT_V1:")
+    assert '"reason":"timeout"' in captured["checkpoint"]
+    assert "Zeitüberschreitung nach 0.05s" in captured["output"]
+    assert "Teilweise erledigt" in captured["output"]
+
+
+def test_timeout_ruft_cancel_children_auf_auch_ohne_offene_kette(monkeypatch):
+    """Befund B1: close_chain() liefert beim Timeout im ERSTEN Lauf None (die
+    Kette entsteht erst in hold_reply, NACH diesem Lauf). cancel_children muss
+    trotzdem laufen, sonst laufen per ask_agent vergebene Kind-Aufträge im
+    Hintergrund verwaist weiter — main brach sie über hold_reply immer ab."""
+    _capture_reply(monkeypatch)
+    monkeypatch.setattr(hr.settings, "agentlink_run_timeout", 0.05, raising=False)
+    cancelled: list[str] = []
+    monkeypatch.setattr(hr.handoff_session, "cancel_children", lambda sid: cancelled.append(sid))
 
     async def _hang(session_id, user_input, output_parts, **_kw):
         await asyncio.sleep(5)
@@ -73,11 +105,34 @@ def test_run_timeout_posts_error_reply(monkeypatch):
 
     monkeypatch.setattr(hr, "_consume_run", _hang)
 
-    asyncio.run(hr._run_and_reply(_state(), "sess-1", "hdb-1"))
+    asyncio.run(hr._run_and_reply(_state(), "sess-timeout-children", "hdb-timeout-children"))
 
-    assert captured["status"] == "error"
-    assert "Timeout" in captured["output"]
-    assert captured["db_status"] == "error"
+    assert cancelled == ["sess-timeout-children"]
+
+
+def test_run_timeout_checkpoint_delivery_failure_falls_back_to_error(monkeypatch):
+    """Wie beim Shutdown-/max_iterations-Checkpoint: kommt der Checkpoint beim
+    Auftraggeber nicht an, bleibt kein unerreichbares Resume-Token übrig."""
+    updates: list[str] = []
+
+    async def _hang(session_id, user_input, output_parts, **_kw):
+        await asyncio.sleep(5)
+        return None
+
+    async def _fail_post(_state, *_a, **_kw):
+        raise RuntimeError("agentlink offline")
+
+    monkeypatch.setattr(hr, "_consume_run", _hang)
+    monkeypatch.setattr(hr, "_post_reply", _fail_post)
+    monkeypatch.setattr(
+        hr.db_agent_handoffs, "update_status",
+        lambda _handoff_id, status: updates.append(status),
+    )
+    monkeypatch.setattr(hr.settings, "agentlink_run_timeout", 0.05, raising=False)
+
+    asyncio.run(hr._run_and_reply(_state(), "sess-1b", "hdb-1b-abcdefgh"))
+
+    assert updates == ["paused", "error"]
 
 
 # --- Cancel/Shutdown: Checkpoint statt Totalverlust ------------------------
@@ -103,6 +158,25 @@ def test_cancelled_run_posts_paused_checkpoint_reply_and_reraises(monkeypatch):
     assert captured["checkpoint"].startswith("HH_CHECKPOINT_V1:")
     assert '"reason":"shutdown"' in captured["checkpoint"]
     assert "Teilweise erledigt" in captured["output"]
+
+
+def test_cancel_ruft_cancel_children_auf_auch_ohne_offene_kette(monkeypatch):
+    """Analog B1 für den CancelledError-Zweig: auch hier muss cancel_children
+    laufen, auch wenn (ohne Kette) close_chain() None liefert."""
+    _capture_reply(monkeypatch)
+    monkeypatch.setattr(hr.settings, "agentlink_run_timeout", 30, raising=False)
+    cancelled: list[str] = []
+    monkeypatch.setattr(hr.handoff_session, "cancel_children", lambda sid: cancelled.append(sid))
+
+    async def _cancel(session_id, user_input, output_parts, **_kw):
+        raise asyncio.CancelledError()
+
+    monkeypatch.setattr(hr, "_consume_run", _cancel)
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(hr._run_and_reply(_state(), "sess-cancel-children", "hdb-cancel-children"))
+
+    assert cancelled == ["sess-cancel-children"]
 
 
 def test_cancelled_run_checkpoint_delivery_failure_falls_back_to_error(monkeypatch):
