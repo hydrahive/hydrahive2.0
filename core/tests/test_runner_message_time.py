@@ -28,7 +28,7 @@ def test_append_stamp_text_und_bloecke():
     assert _message_time.append_stamp("hi", "X") == "hi\n\n[Zeit: X]"
     blocks = [{"type": "text", "text": "hi"}]
     out = _message_time.append_stamp(blocks, "X")
-    assert out == [*blocks, {"type": "text", "text": "[Zeit: X]"}]
+    assert out == [*blocks, {"type": "text", "text": "\n\n[Zeit: X]"}]
     assert blocks == [{"type": "text", "text": "hi"}]   # Eingabe nicht verändert
 
 
@@ -98,3 +98,13 @@ def test_tool_ergebnis_bekommt_keinen_stempel():
     blocks = [{"type": "tool_result", "tool_use_id": "t1", "content": "x"}]
     m = Message(id="1", session_id="s", role="user", content=blocks, created_at="x", token_count=None, metadata={})
     assert to_anthropic_messages([m])[0]["content"] == blocks
+
+
+def test_blockliste_im_openai_konverter_mit_trenner():
+    """Befund Review #866: Konverter fügen Textblöcke ohne Trenner zusammen – der Anhang braucht seinen eigenen Umbruch."""
+    from hydrahive.db.messages import Message
+    from hydrahive.runner._litellm_convert import messages_to_openai
+    m = Message(id="1", session_id="s", role="user", content=[{"type": "text", "text": "Hallo"}],
+                created_at="x", token_count=None, metadata={"zeit": "2026-12-02 14:31 CET"})
+    out = messages_to_openai(to_anthropic_messages([m]))
+    assert out[0]["content"] == "Hallo\n\n[Zeit: 2026-12-02 14:31 CET]"

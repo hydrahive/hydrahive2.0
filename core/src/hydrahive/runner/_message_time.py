@@ -32,5 +32,5 @@ def append_stamp(content: Any, stamp: str) -> Any:
     if isinstance(content, str):
         return f"{content}\n\n{tag}"
     if isinstance(content, list):
-        return [*content, {"type": "text", "text": tag}]
+        return [*content, {"type": "text", "text": f"\n\n{tag}"}]
     return content
