@@ -12,7 +12,21 @@ als tool_errors, nicht zusätzlich in errors.
 """
 from __future__ import annotations
 
+from datetime import datetime
+
 from hydrahive.db.errors_log import CRASH_SOURCES
+
+
+def month_start_iso(now: datetime | None = None) -> str:
+    """Beginn der letzten 30 deutschen Kalendertage (heute eingeschlossen).
+
+    Dünner Wrapper um _dashboard_helpers._local_midnight (gleiche Logik wie
+    today_start_iso/week_start_iso), nur mit days_back=30 für den
+    30-Tage-Zeitraum von usage_report (Task 8b76b327).
+    """
+    from hydrahive.api.routes._dashboard_helpers import _local_midnight
+
+    return _local_midnight(now, days_back=30)
 
 
 def _where(since: str, username: str | None, col: str = "created_at",
