@@ -12,6 +12,7 @@ from pathlib import Path
 
 from hydrahive.db.connection import db
 from hydrahive.harness_bench.tasks import TASKS, BenchTask
+from hydrahive.llm._pricing import micros_to_usd
 
 BENCH_AGENT_NAME = "Harness-Benchmark"
 BENCH_PROJECT_NAME = "harness-bench"
@@ -67,7 +68,7 @@ def _metrics(session_id: str) -> dict:
     return {
         "llm_calls": llm["calls"], "prompt_tokens": llm["prompt"], "cache_read_tokens": llm["cache"],
         "cache_creation_tokens": llm["cache_creation"], "completion_tokens": llm["completion"],
-        "cost_usd": round(llm["cost"] / 1e6, 4) if llm["cost"] is not None else None,
+        "cost_usd": round(micros_to_usd(llm["cost"]), 4) if llm["cost"] is not None else None,
         "tool_calls": tools["total"] or 0, "tool_errors": tools["errors"] or 0,
     }
 
