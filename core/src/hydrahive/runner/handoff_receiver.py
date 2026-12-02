@@ -224,6 +224,25 @@ def _shorten(output: str, session_id: str, handoff_db_id: str, caller: str | Non
         return output
 
 
+async def _pause_after_abort(
+    state: State, session_id: str, handoff_db_id: str, output_parts: list[str],
+    chain: handoff_session.ChainState | None,
+    *, label: str, remaining_work: str, reason: str,
+) -> None:
+    """Gemeinsamer Abschluss für Timeout-/CancelledError-Zweig (Kette vom
+    Aufrufer schon per close_chain() geschlossen). Kind-Aufträge IMMER
+    abbrechen, auch ohne offene Kette (Befund B1)."""
+    handoff_session.cancel_children(session_id)
+    partial_raw = "".join(output_parts) or (chain.last_output if chain else "")
+    partial_output = _shorten(partial_raw, session_id, handoff_db_id, state.agent_id)
+    await _post_pause(
+        state, session_id, handoff_db_id,
+        label=label, remaining_work=remaining_work, reason=reason, partial_output=partial_output,
+        post_reply=_post_reply,
+        checkpoint_finding=checkpoint_finding, record_delegation_result=record_delegation_result,
+    )
+
+
 async def _run_and_reply(
     state: State,
     session_id: str,
@@ -250,26 +269,16 @@ async def _run_and_reply(
         async with asyncio.timeout(effective_timeout):
             failure = await _consume_run(session_id, user_input, output_parts, origin=origin)
     except TimeoutError:
-        # Run lief länger als der Worker tolerieren soll → Checkpoint statt
-        # Totalverlust (gleicher Mechanismus wie beim Shutdown-Zweig, nur
-        # reason="timeout"): der bisherige Zwischenstand bleibt über das
-        # Resume-Token nutzbar statt mit einer rein textuellen Fehler-Antwort
-        # verworfen zu werden (Task f17deedd).
-        logger.warning(
-            "handoff_receiver: Run-Timeout für Session %s nach %ss — poste Checkpoint",
-            session_id, effective_timeout,
-        )
+        # Checkpoint statt Totalverlust (gleicher Mechanismus wie beim
+        # Shutdown-Zweig, nur reason="timeout", Task f17deedd).
+        logger.warning("handoff_receiver: Run-Timeout für Session %s nach %ss — poste Checkpoint",
+                       session_id, effective_timeout)
         chain = handoff_session.close_chain(session_id)
-        if chain is not None:
-            handoff_session.cancel_children(session_id)
-        partial_raw = "".join(output_parts) or (chain.last_output if chain else "")
-        partial_output = _shorten(partial_raw, session_id, handoff_db_id, state.agent_id)
-        await _post_pause(
-            state, session_id, handoff_db_id,
+        await _pause_after_abort(
+            state, session_id, handoff_db_id, output_parts, chain,
             label=f"Zeitüberschreitung nach {effective_timeout}s",
             remaining_work="Begonnenen Auftrag fortsetzen und Ergebnis verifizieren.",
-            reason="timeout", partial_output=partial_output, post_reply=_post_reply,
-            checkpoint_finding=checkpoint_finding, record_delegation_result=record_delegation_result,
+            reason="timeout",
         )
         return
     except SessionAlreadyRunning:
@@ -277,27 +286,14 @@ async def _run_and_reply(
         logger.warning("handoff_receiver: Session %s läuft bereits — skip", session_id)
     except asyncio.CancelledError:
         # Worker-Shutdown/Reload: Checkpoint statt Totalverlust (Spec
-        # delegation-reliability.md 3.2). Bisher terminale Fehler-Antwort — die
-        # bereits geleistete Arbeit des Spezialisten war komplett weg, und ohne
-        # Resume-Token musste der Auftraggeber den Auftrag neu formulieren.
-        # Gleicher Mechanismus wie bei max_iterations, nur reason="shutdown".
-        logger.warning(
-            "handoff_receiver: Run für Session %s abgebrochen (Stopp/Shutdown) — poste Checkpoint",
-            session_id,
-        )
+        # delegation-reliability.md 3.2), nur reason="shutdown".
+        logger.warning("handoff_receiver: Run für Session %s abgebrochen (Stopp/Shutdown) — poste Checkpoint",
+                       session_id)
         chain = handoff_session.close_chain(session_id)
-        if chain is not None:
-            handoff_session.cancel_children(session_id)
-        # Kinder werden abgebrochen; ein späteres Fortsetzen (resume_token) läuft
-        # ohne sie weiter und schreibt den Bericht aus dem bisherigen Stand.
-        partial_raw = "".join(output_parts) or (chain.last_output if chain else "")
-        partial_output = _shorten(partial_raw, session_id, handoff_db_id, state.agent_id)
         label, remaining, reason = handoff_chain.cancel_cause(chain)
-        await _post_pause(
-            state, session_id, handoff_db_id,
-            label=label, remaining_work=remaining, reason=reason, partial_output=partial_output,
-            post_reply=_post_reply,
-            checkpoint_finding=checkpoint_finding, record_delegation_result=record_delegation_result,
+        await _pause_after_abort(
+            state, session_id, handoff_db_id, output_parts, chain,
+            label=label, remaining_work=remaining, reason=reason,
         )
         raise
     except Exception as e:

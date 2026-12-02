@@ -89,6 +89,27 @@ def test_run_timeout_posts_paused_checkpoint_with_partial_output(monkeypatch):
     assert "Teilweise erledigt" in captured["output"]
 
 
+def test_timeout_ruft_cancel_children_auf_auch_ohne_offene_kette(monkeypatch):
+    """Befund B1: close_chain() liefert beim Timeout im ERSTEN Lauf None (die
+    Kette entsteht erst in hold_reply, NACH diesem Lauf). cancel_children muss
+    trotzdem laufen, sonst laufen per ask_agent vergebene Kind-Aufträge im
+    Hintergrund verwaist weiter — main brach sie über hold_reply immer ab."""
+    captured = _capture_reply(monkeypatch)
+    monkeypatch.setattr(hr.settings, "agentlink_run_timeout", 0.05, raising=False)
+    cancelled: list[str] = []
+    monkeypatch.setattr(hr.handoff_session, "cancel_children", lambda sid: cancelled.append(sid))
+
+    async def _hang(session_id, user_input, output_parts, **_kw):
+        await asyncio.sleep(5)
+        return None
+
+    monkeypatch.setattr(hr, "_consume_run", _hang)
+
+    asyncio.run(hr._run_and_reply(_state(), "sess-timeout-children", "hdb-timeout-children"))
+
+    assert cancelled == ["sess-timeout-children"]
+
+
 def test_run_timeout_checkpoint_delivery_failure_falls_back_to_error(monkeypatch):
     """Wie beim Shutdown-/max_iterations-Checkpoint: kommt der Checkpoint beim
     Auftraggeber nicht an, bleibt kein unerreichbares Resume-Token übrig."""
@@ -137,6 +158,25 @@ def test_cancelled_run_posts_paused_checkpoint_reply_and_reraises(monkeypatch):
     assert captured["checkpoint"].startswith("HH_CHECKPOINT_V1:")
     assert '"reason":"shutdown"' in captured["checkpoint"]
     assert "Teilweise erledigt" in captured["output"]
+
+
+def test_cancel_ruft_cancel_children_auf_auch_ohne_offene_kette(monkeypatch):
+    """Analog B1 für den CancelledError-Zweig: auch hier muss cancel_children
+    laufen, auch wenn (ohne Kette) close_chain() None liefert."""
+    captured = _capture_reply(monkeypatch)
+    monkeypatch.setattr(hr.settings, "agentlink_run_timeout", 30, raising=False)
+    cancelled: list[str] = []
+    monkeypatch.setattr(hr.handoff_session, "cancel_children", lambda sid: cancelled.append(sid))
+
+    async def _cancel(session_id, user_input, output_parts, **_kw):
+        raise asyncio.CancelledError()
+
+    monkeypatch.setattr(hr, "_consume_run", _cancel)
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(hr._run_and_reply(_state(), "sess-cancel-children", "hdb-cancel-children"))
+
+    assert cancelled == ["sess-cancel-children"]
 
 
 def test_cancelled_run_checkpoint_delivery_failure_falls_back_to_error(monkeypatch):
