@@ -45,7 +45,7 @@ class Tool:
 ### Multimodal (OpenRouter APIs, neu 2026-06)
 - **Vision:** `analyze_image.py` — Bild mit Vision-Modell analysieren (Gemini, GPT-4o, Claude)
   - Input: lokaler Dateipfad (Base64) oder http(s)-URL
-  - Modell: konfigurierbar über `media_models.vision` (Einstellungen → Medien-Modelle), Fallback siehe `llm/media_models.py:DEFAULTS["vision"]`
+  - Modell: konfigurierbar über `media_models.vision` (llm.json; Auswahl in den Einstellungen folgt), Fallback siehe `llm/media_models.py:DEFAULTS["vision"]`
   - Output: Textantwort auf Frage
   
 - **Video:** `generate_video.py` — Text→Video über OpenRouter async Jobs-API

@@ -8,7 +8,7 @@ Das Bild wird als `image_url`-Block in einer chat/completions-Anfrage verpackt.
 Base64 für lokale Dateien (≤5 MB), direkte URL für http(s).
 
 Modell-Wahl: Pflicht-Parameter `model` optional. Default kommt aus
-`media_models.vision` (konfigurierbar unter Einstellungen → Medien-Modelle,
+`media_models.vision` (in llm.json; eine Auswahl in den Einstellungen gibt es noch nicht,
 Fallback siehe `llm/media_models.py:DEFAULTS["vision"]`). Der Caller kann z.B.
 auf gpt-4o oder claude-3-5-sonnet wechseln wenn er will.
 """
@@ -53,8 +53,7 @@ _SCHEMA = {
             "type": "string",
             "description": (
                 "Vision-fähiges OpenRouter-Modell. "
-                "Default: konfiguriertes Modell unter Einstellungen → Medien-Modelle "
-                "(media_models.vision). Weitere: openai/gpt-4o, anthropic/claude-3-5-sonnet"
+                "Default: media_models.vision aus llm.json. Weitere: openai/gpt-4o, anthropic/claude-3-5-sonnet"
             ),
         },
     },
@@ -109,10 +108,10 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
                         "Vision-fähiges Modell wählen (z.B. openai/gpt-4o, "
                         "anthropic/claude-3-5-sonnet)"
                     )
-                if resp.status_code == 404 and "model" in body.lower() and "not found" in body.lower():
+                if resp.status_code == 404:
                     return ToolResult.fail(
                         f"Modell '{model}' nicht verfügbar — "
-                        "unter Einstellungen → Medien-Modelle ein anderes wählen"
+                        "Parameter `model` angeben oder `media_models.vision` in llm.json auf ein anderes Modell setzen"
                     )
                 return ToolResult.fail(f"OpenRouter API-Fehler {resp.status_code}: {body}")
             data = resp.json()

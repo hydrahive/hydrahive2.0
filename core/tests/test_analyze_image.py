@@ -332,4 +332,29 @@ async def test_execute_404_modell_nicht_gefunden_gibt_klare_meldung(ctx):
     assert not result.success
     msg = result.error or result.output
     assert "nicht verfügbar" in msg
-    assert "Medien-Modelle" in msg
+    assert "media_models.vision" in msg
+
+
+@pytest.mark.asyncio
+async def test_execute_404_ohne_endpunkte_gibt_klare_meldung(ctx):
+    """OpenRouter antwortet bei Modellen ohne Endpunkte mit anderem Text — jede 404 bekommt die klare Meldung."""
+    from hydrahive.tools import analyze_image
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 404
+    mock_resp.text = '{"error": {"message": "No endpoints found for google/gemini-2.5-flash."}}'
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with (
+        patch("hydrahive.tools.analyze_image.httpx.AsyncClient", return_value=mock_client),
+        patch("hydrahive.tools.analyze_image.openrouter_key", return_value="sk-test"),
+    ):
+        result = await analyze_image._execute(
+            {"image": "https://x.test/a.jpg", "question": "Test", "model": "google/gemini-2.5-flash"},
+            ctx,
+        )
+    assert not result.success
+    assert "nicht verfügbar" in (result.error or "")

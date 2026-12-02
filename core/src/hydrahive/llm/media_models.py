@@ -1,7 +1,7 @@
 """Zentrale Media-Modell-Verwaltung — ein Modell pro Media-Kategorie.
 
 Erweitert das `default_model`/`embed_model`-Muster aus `llm.json`: das aktive
-Modell pro Kategorie steht unter `media_models.{image,music,tts,transcribe,video}`.
+Modell pro Kategorie steht unter `media_models.{image,music,tts,transcribe,video,vision}`.
 Tools lesen es über `get_media_model(cat)`; der Tool-Parameter `model`
 überschreibt weiterhin pro Aufruf.
 
