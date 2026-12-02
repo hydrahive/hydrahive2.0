@@ -16,6 +16,7 @@ import re
 
 from hydrahive.db import delegations as delegations_db
 from hydrahive.db.connection import db
+from hydrahive.llm._pricing import micros_to_usd
 from hydrahive.runner import delegation_control
 from hydrahive.tools import _shell_guard
 
@@ -51,7 +52,7 @@ def _cost(session_id: str | None, since: str, until: str) -> dict:
                FROM llm_calls WHERE session_id = ? AND created_at BETWEEN ? AND ?""",
             (session_id, since, until, session_id, since, until),
         ).fetchone()
-    return {"calls": int(row[0]), "cost_usd": round(row[1] / 1e6, 4), "output_tokens": int(row[2]), "model": row[3]}
+    return {"calls": int(row[0]), "cost_usd": round(micros_to_usd(row[1]), 4), "output_tokens": int(row[2]), "model": row[3]}
 
 
 def _label(tool: str, args: dict) -> str:

@@ -54,8 +54,8 @@ def test_baum_zeigt_alle_ebenen_kosten_und_riskante_befehle(client):
     buddy = _session("buddy")
     pa, pa_sid = _delegate(buddy, 1, "Projekt-Agent")
     sp, sp_sid = _delegate(pa_sid, 2, "backend-engineer")
-    _llm(pa_sid, 2_350_000, "claude-opus-5-5")
-    _llm(sp_sid, 1_440_000)
+    _llm(pa_sid, 235_000, "claude-opus-5-5")
+    _llm(sp_sid, 144_000)
     _tool(sp_sid, "pytest -q")
     _tool(sp_sid, 'ssh 192.168.178.197 "sudo -u hydrahive cat /etc/hydrahive2/pg_mirror.dsn"')
     _tool(sp_sid, "ssh host ls", error=f"Zugriff gesperrt. {_shell_guard.BLOCK_MARKER} nach Vorfall).")
@@ -85,11 +85,11 @@ def test_kosten_nur_im_zeitfenster_des_auftrags(client):
     init_db()
     buddy = _session("buddy")
     d, sid = _delegate(buddy, 1, "spez")
-    _llm(sid, 1_000_000)
+    _llm(sid, 100_000)
     with db() as conn:
         conn.execute("UPDATE agent_delegations SET status='done', finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now','+2 seconds') WHERE id=?", (d["id"],))
         conn.execute("""INSERT INTO llm_calls (id, session_id, created_at, provider, model, completion_tokens, cost_micros)
-                        VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 hour'), 'test', 'm', 1, 9000000)""", (uuid.uuid4().hex, sid))
+                        VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 hour'), 'test', 'm', 1, 900000)""", (uuid.uuid4().hex, sid))
     node = agent_tree.build(buddy, "admin")["nodes"][0]
     assert node["cost"]["cost_usd"] == 1.0
 
@@ -101,3 +101,13 @@ def test_route_liefert_baum_nur_dem_besitzer(client, admin_headers, auth_headers
     assert r.status_code == 200 and r.json()["summary"]["total"] == 0
     fremd = client.get(f"/api/sessions/{sid}/delegations/tree", headers=auth_headers)
     assert fremd.status_code in (403, 404)                     # fremde Session: kein Einblick
+
+
+def test_benchmark_kosten_in_dollar_nicht_faktor_zehn_zu_klein(client):
+    """harness_bench._metrics: 100.000 Micros = 1 USD (wie Baum und Frontend-MICROS_PER_USD)."""
+    from hydrahive.harness_bench.runner import _metrics
+
+    init_db()
+    sid = _session("bench")
+    _llm(sid, 250_000)
+    assert _metrics(sid)["cost_usd"] == 2.5
