@@ -7,9 +7,10 @@ Deckt den Fall: Agent analysiert ein Bild, das entweder
 Das Bild wird als `image_url`-Block in einer chat/completions-Anfrage verpackt.
 Base64 für lokale Dateien (≤5 MB), direkte URL für http(s).
 
-Modell-Wahl: Pflicht-Parameter `model` optional. Default = google/gemini-2.5-flash
-(günstig, schnell, 169 Vision-Modelle auf OpenRouter). Der Caller kann z.B. auf
-gpt-4o oder claude-3-5-sonnet wechseln wenn er will.
+Modell-Wahl: Pflicht-Parameter `model` optional. Default kommt aus
+`media_models.vision` (in llm.json; eine Auswahl in den Einstellungen gibt es noch nicht,
+Fallback siehe `llm/media_models.py:DEFAULTS["vision"]`). Der Caller kann z.B.
+auf gpt-4o oder claude-3-5-sonnet wechseln wenn er will.
 """
 from __future__ import annotations
 
@@ -17,13 +18,13 @@ import logging
 
 import httpx
 
+from hydrahive.llm.media_models import get_media_model
 from hydrahive.tools._openrouter_media import image_to_content_block, openrouter_key
 from hydrahive.tools.base import Tool, ToolContext, ToolResult
 
 logger = logging.getLogger(__name__)
 
 _OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
-_DEFAULT_MODEL = "google/gemini-2.5-flash"
 _TIMEOUT = 60.0
 
 _DESCRIPTION = (
@@ -52,10 +53,8 @@ _SCHEMA = {
             "type": "string",
             "description": (
                 "Vision-fähiges OpenRouter-Modell. "
-                "Default: google/gemini-2.5-flash. "
-                "Weitere: openai/gpt-4o, anthropic/claude-3-5-sonnet, google/gemini-2.5-pro"
+                "Default: media_models.vision aus llm.json. Weitere: openai/gpt-4o, anthropic/claude-3-5-sonnet"
             ),
-            "default": _DEFAULT_MODEL,
         },
     },
     "required": ["image", "question"],
@@ -76,7 +75,7 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
             "Kein OpenRouter API-Key konfiguriert — unter Einstellungen → Anbieter hinterlegen"
         )
 
-    model = (args.get("model") or _DEFAULT_MODEL).strip()
+    model = (args.get("model") or get_media_model("vision")).strip()
 
     image_block = image_to_content_block(image, workspace=ctx.workspace)
     if isinstance(image_block, str):
@@ -106,7 +105,13 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
                 if resp.status_code == 400 and "vision" in body.lower():
                     return ToolResult.fail(
                         f"Modell '{model}' unterstützt keine Bilder — "
-                        "Vision-fähiges Modell wählen (z.B. google/gemini-2.5-flash, openai/gpt-4o)"
+                        "Vision-fähiges Modell wählen (z.B. openai/gpt-4o, "
+                        "anthropic/claude-3-5-sonnet)"
+                    )
+                if resp.status_code == 404:
+                    return ToolResult.fail(
+                        f"Modell '{model}' nicht verfügbar — "
+                        "Parameter `model` angeben oder `media_models.vision` in llm.json auf ein anderes Modell setzen"
                     )
                 return ToolResult.fail(f"OpenRouter API-Fehler {resp.status_code}: {body}")
             data = resp.json()
