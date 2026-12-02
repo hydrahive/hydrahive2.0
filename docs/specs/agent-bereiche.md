@@ -62,6 +62,7 @@ Till (27.11.): „keine Ahnung, was am besten und vor allem logischsten ist“. 
 | | Haus steuern | Geräte im Haus schalten | ⚠️ | ha_call_service |
 | | Filme & Musik laden | Medien suchen und herunterladen | ⚠️ | mediacenter_* |
 | **Privates** | Gesundheit | Patientenakte und Gesundheitsdaten lesen | 🔒 | query_fhir_data, query_health_data |
+| | Verbrauch & Kosten | Eigene Token-Nutzung und Kosten ansehen (Admin: aller Nutzer) | 🔒 | usage_report |
 | | Finanzen & Krypto | Kurse, Analysen und das eigene Portfolio ansehen | 🔒 | query_crypto_*, query_portfolio |
 | | Recht | Rechtsfälle, Normen, Fristen und Briefentwürfe | 🔒 | legal_* |
 | **Server** | Befehle ausführen | Programme und Befehle direkt auf dem Server starten | ⚠️ | shell_exec |

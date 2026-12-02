@@ -59,6 +59,16 @@ def test_leere_daten(tmp_path):
     assert res.output["top_sessions"] == []
 
 
+def test_kosteneinheit_micros_sind_tausendstel_cent(tmp_path):
+    """1 USD = 100_000 micros (MICROS_PER_USD, nicht 1e6) — pricing.ts/MICROS_PER_USD."""
+    uid = f"uc-{uuid.uuid4().hex[:8]}"
+    sid = _session(uid)
+    _llm(sid, uid, cost=450)
+    res = _run({"period": "7d"}, user=uid, session_id=sid, tmp_path=tmp_path)
+    assert res.success, res.error
+    assert res.output["cost_usd"] == 0.0045
+
+
 def test_summen_und_modell_aufschluesselung(tmp_path):
     uid = f"ur-{uuid.uuid4().hex[:8]}"
     sid = _session(uid)
@@ -71,7 +81,7 @@ def test_summen_und_modell_aufschluesselung(tmp_path):
     assert out["llm_calls"] == 2
     assert out["input_tokens"] == 150 and out["output_tokens"] == 15
     assert out["cost_micros"] == 1_500_000
-    assert out["cost_usd"] == 1.5
+    assert out["cost_usd"] == 15.0  # 1 USD = 100_000 micros (Tausendstel Cent)
     models = {m["model"] for m in out["by_model"]}
     assert {"modell-a", "modell-b"} <= models
     assert len(out["by_model"]) <= 5

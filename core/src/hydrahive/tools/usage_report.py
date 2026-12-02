@@ -6,9 +6,10 @@ ctx.user_id → aktueller Nutzer+Rolle (api/middleware/users.get_by_id); nichts
 aus den Argumenten fließt in die Rechteprüfung ein (fail-closed: unbekannter
 Nutzer = keine Admin-Rechte, scope=overview zeigt dann nur eigene Zeilen).
 
-Kosten: cost_micros ist Mikro-Cent/Token (hydrahive.llm._pricing). Ausgabe als
-cost_usd = cost_micros / 1e6 (gleiche Umrechnung wie runner/agent_tree.py und
-harness_bench/runner.py), nur wenn mindestens ein Call eine Kosten-Zahl hat.
+Kosten: cost_micros ist Tausendstel Cent (1 USD = 100.000 micros, belegt:
+frontend/src/features/chat/pricing.ts MICROS_PER_USD und llm/_pricing.py
+Docstring "1 Cent = 1000 Micros"). Ausgabe als cost_usd = cost_micros /
+MICROS_PER_USD, nur wenn mindestens ein Call eine Kosten-Zahl hat.
 """
 from __future__ import annotations
 
@@ -16,6 +17,9 @@ from hydrahive.db import usage_window
 from hydrahive.db.connection import db
 from hydrahive.db.usage_by_model import by_model as db_by_model
 from hydrahive.tools.base import Tool, ToolContext, ToolResult
+
+#: 1 USD = 100.000 Mikro-Cent (cost_micros ist Tausendstel Cent, nicht Mikro-Dollar).
+MICROS_PER_USD = 100_000
 
 _PERIODS = ("today", "7d", "30d")
 _SCOPES = ("overview", "session")
@@ -76,7 +80,7 @@ def _is_admin(user: dict | None) -> bool:
 def _cost_usd(cost_micros: int | float | None) -> float | None:
     if cost_micros is None:
         return None
-    return round(cost_micros / 1e6, 4)
+    return round(cost_micros / MICROS_PER_USD, 4)
 
 
 def _short_title(title: str | None) -> str:
