@@ -241,6 +241,36 @@
       "confirm_button": "Download now"
     }
   },
+  "blender": {
+    "title": "3D / Blender",
+    "subtitle": "Headless Blender: agents build 3D scenes and render images on your own NVIDIA graphics card.",
+    "installed": "installed",
+    "not_installed": "not installed",
+    "gpu": "Graphics card: {{name}} · {{vram}} GB memory",
+    "gpu_none": "No NVIDIA graphics card detected",
+    "gpu_share": "Blender and local image/video generation share the graphics card: one render waits while the other runs.",
+    "install": "Install ({{size}} download)",
+    "uninstall": "Remove",
+    "blocked_title": "Not possible on this hardware",
+    "busy_title": "An installation is already running.",
+    "blocked": {
+      "no_gpu": "Blocked: no NVIDIA graphics card found.",
+      "vram_too_small": "Blocked: the graphics card has too little memory. At least {{min}} GB are required.",
+      "disk_too_small": "Blocked: not enough free disk space ({{free}} free, {{need}} needed)."
+    },
+    "confirm_install": "Install Blender now? About {{size}} will be downloaded and {{disk}} used ({{free}} free).",
+    "confirm_install_hint": "The download is verified by checksum. With little graphics memory, large scenes may fail.",
+    "confirm_install_button": "Install now",
+    "confirm_uninstall": "Really remove Blender?",
+    "confirm_uninstall_hint": "The program is deleted. Updates will not install it again.",
+    "confirm_uninstall_button": "Remove permanently",
+    "running_install": "Installing… the log follows along.",
+    "running_uninstall": "Removing…",
+    "done_install": "Installed. Agents can now use the blender_run tool.",
+    "done_uninstall": "Removed.",
+    "failed": "Failed — see the log for details",
+    "log_empty": "Waiting for start (up to 5 seconds)…"
+  },
   "addons": {
     "title": "Add-on modules",
     "subtitle": "Anything outside the core can be installed here. Updates will then maintain these modules as well.",

@@ -40,6 +40,16 @@ The System tab is your **diagnostics center**. Here you see at a glance whether 
 
 In the **Extensions** tab, the local image and video card (once installed) lists **Extra models**, for example Hunyuan3D 2.1 for the 3D workshop. Each model shows its size and licence text. Tick **Licence read** and click **Download**. After you confirm the size, HydraHive downloads exactly this model and verifies its checksum. Nothing is downloaded without your click. Only admins can do this.
 
+### Turn on Blender for 3D and rendering
+
+The **Extensions** tab has a **3D / Blender** card. It lets agents build 3D scenes and render images with no interface and no cloud. The card shows your graphics card and whether installation is possible.
+
+- **Requirements:** an NVIDIA graphics card with at least 5 GB of graphics memory and about 6 GB of free disk space. Otherwise the button is **locked** and the card tells you why. With little graphics memory, large scenes can still fail.
+- **Install:** click **Install** and confirm. HydraHive downloads Blender 4.5 LTS from blender.org (about 380 MB), verifies the checksum and starts it once as a test. The log follows along.
+- **Afterwards:** agents with the “Images, music, video” area get the `blender_run` tool. It runs in a sandbox without network access and writes only to the agent's workspace.
+- **One graphics card for both:** Blender and local image/video generation (ComfyUI) never run at the same time. A render waits until the other job is done.
+- **Remove:** click **Remove**. The program is deleted and updates will not install it again. While it is switched on, updates keep it current. Admins only.
+
 ### Watch storage usage
 
 - **DB size** — grows with every message. Slow at thousands of messages (DB VACUUM coming later).
