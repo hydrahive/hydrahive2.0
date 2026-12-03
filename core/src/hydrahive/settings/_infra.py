@@ -92,3 +92,12 @@ class _ButlerMixin:
     @cached_property
     def butler_dir(self) -> Path:
         return self.config_dir / "butler"
+
+
+class _Context7Mixin:
+    @cached_property
+    def context7_credential(self) -> str:
+        """Credential-Profilname für Context7 Bearer-Auth (default: 'context7_api').
+        Ohne passendes Credential arbeitet context7_search/context7_docs anonym weiter
+        (strengeres Rate-Limit), siehe docs/specs (Tool context7)."""
+        return os.environ.get("HH_CONTEXT7_CREDENTIAL", "context7_api").strip()

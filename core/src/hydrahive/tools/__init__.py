@@ -13,6 +13,7 @@ Public API:
 from hydrahive.tools import (
     ask_agent,
     code_graph_tools,
+    context7,
     datamining,
     discord_admin,
     discord_moderate,
@@ -73,6 +74,8 @@ def _build_registry() -> dict[str, Tool]:
         file_patch.TOOL,
         web_search.TOOL,
         fetch_url.TOOL,
+        context7.TOOL_SEARCH,
+        context7.TOOL_DOCS,
         read_memory.TOOL,
         write_memory.TOOL,
         search_memory.TOOL,

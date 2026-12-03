@@ -162,6 +162,8 @@ async def test_file_write_creates_file():
 | `file_delete` | File | Pfad | Success | — | nein |
 | `shell` | System | Befehl | stdout/stderr | — | nein |
 | `fetch_url` | HTTP | URL | Inhalt | — | nein |
+| `context7_search` | HTTP (context7.com) | Bibliotheksname + Frage | Treffer-Liste | optional Credential `context7_api` | **ja, 2026-12** |
+| `context7_docs` | HTTP (context7.com) | library_id + Frage | Doku-Text | optional Credential `context7_api` | **ja, 2026-12** |
 | `datamining_search` | Memory | Query | Results | Embed-Modell | nein |
 | `datamining_timeline` | Memory | Filter | Events | — | nein |
 | `analyze_image` | Vision | Bild + Query | Text | OpenRouter | **ja, 2026-06** |

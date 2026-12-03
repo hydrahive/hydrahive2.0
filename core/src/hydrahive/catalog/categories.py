@@ -23,7 +23,7 @@ PREFIX = "kategorie:"
 #: suggerieren – bestätigt werden kann darin nichts (kein Tool hat category ``skills``).
 CATEGORY_MAP: dict[str, tuple[str, ...]] = {
     "files": ("file_read", "file_write", "file_patch", "read_document"),
-    "web": ("web_search",),
+    "web": ("web_search", "context7_search", "context7_docs"),
     "memory": ("read_memory", "write_memory", "search_memory", "datamining_search", "datamining_semantic",
                     "datamining_timeline", "datamining_today"),
     "tasks": ("todo_write",),
