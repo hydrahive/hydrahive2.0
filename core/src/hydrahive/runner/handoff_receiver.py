@@ -22,6 +22,7 @@ from hydrahive.agentlink.protocol import State, WSEvent
 from hydrahive.db import agent_handoffs as db_agent_handoffs
 from hydrahive.db import errors_log
 from hydrahive.runner._delegation_record import record_delegation_result
+from hydrahive.runner._handoff_pause import post_pause as _post_pause
 from hydrahive.runner._handoff_reply import (
     post_error_reply as _post_error_reply,
     post_reply as _post_reply,
@@ -31,7 +32,7 @@ from hydrahive.runner._handoff_setup import (
     prepare_handoff,
     rollback_prepared,
 )
-from hydrahive.runner import _handoff_acceptance
+from hydrahive.runner import _handoff_acceptance, _time_hint
 from hydrahive.runner import handoff_chain, handoff_session
 from hydrahive.runner._run_origin import RunOrigin, handoff as handoff_origin
 from hydrahive.settings import settings
@@ -223,6 +224,25 @@ def _shorten(output: str, session_id: str, handoff_db_id: str, caller: str | Non
         return output
 
 
+async def _pause_after_abort(
+    state: State, session_id: str, handoff_db_id: str, output_parts: list[str],
+    chain: handoff_session.ChainState | None,
+    *, label: str, remaining_work: str, reason: str,
+) -> None:
+    """Gemeinsamer Abschluss für Timeout-/CancelledError-Zweig (Kette vom
+    Aufrufer schon per close_chain() geschlossen). Kind-Aufträge IMMER
+    abbrechen, auch ohne offene Kette (Befund B1)."""
+    handoff_session.cancel_children(session_id)
+    partial_raw = "".join(output_parts) or (chain.last_output if chain else "")
+    partial_output = _shorten(partial_raw, session_id, handoff_db_id, state.agent_id)
+    await _post_pause(
+        state, session_id, handoff_db_id,
+        label=label, remaining_work=remaining_work, reason=reason, partial_output=partial_output,
+        post_reply=_post_reply,
+        checkpoint_finding=checkpoint_finding, record_delegation_result=record_delegation_result,
+    )
+
+
 async def _run_and_reply(
     state: State,
     session_id: str,
@@ -247,53 +267,38 @@ async def _run_and_reply(
     effective_timeout = run_timeout or settings.agentlink_run_timeout
     try:
         async with asyncio.timeout(effective_timeout):
-            failure = await _consume_run(session_id, user_input, output_parts, origin=origin)
+            hint_window = _time_hint.open_window(session_id, effective_timeout)  # 80-%-Hinweis (f17deedd, B)
+            try:
+                failure = await _consume_run(session_id, user_input, output_parts, origin=origin)
+            finally:
+                _time_hint.close_window(session_id, hint_window)
     except TimeoutError:
-        # Run lief länger als der Worker tolerieren soll → terminale Fehler-Antwort,
-        # damit der Auftraggeber nicht ins Caller-Timeout läuft und kein in_progress-
-        # Zombie zurückbleibt.
-        failure = RunFailure(
-            f"Timeout nach {effective_timeout}s — Aufgabe nicht abgeschlossen",
+        # Checkpoint statt Totalverlust (gleicher Mechanismus wie beim
+        # Shutdown-Zweig, nur reason="timeout", Task f17deedd).
+        logger.warning("handoff_receiver: Run-Timeout für Session %s nach %ss — poste Checkpoint",
+                       session_id, effective_timeout)
+        chain = handoff_session.close_chain(session_id)
+        await _pause_after_abort(
+            state, session_id, handoff_db_id, output_parts, chain,
+            label=f"Zeitüberschreitung nach {effective_timeout}s",
+            remaining_work="Begonnenen Auftrag fortsetzen und Ergebnis verifizieren.",
+            reason="timeout",
         )
-        logger.warning("handoff_receiver: Run-Timeout für Session %s", session_id)
+        return
     except SessionAlreadyRunning:
         failure = RunFailure("Session läuft bereits — handoff ignoriert")
         logger.warning("handoff_receiver: Session %s läuft bereits — skip", session_id)
     except asyncio.CancelledError:
         # Worker-Shutdown/Reload: Checkpoint statt Totalverlust (Spec
-        # delegation-reliability.md 3.2). Bisher terminale Fehler-Antwort — die
-        # bereits geleistete Arbeit des Spezialisten war komplett weg, und ohne
-        # Resume-Token musste der Auftraggeber den Auftrag neu formulieren.
-        # Gleicher Mechanismus wie bei max_iterations, nur reason="shutdown".
-        logger.warning(
-            "handoff_receiver: Run für Session %s abgebrochen (Stopp/Shutdown) — poste Checkpoint",
-            session_id,
-        )
+        # delegation-reliability.md 3.2), nur reason="shutdown".
+        logger.warning("handoff_receiver: Run für Session %s abgebrochen (Stopp/Shutdown) — poste Checkpoint",
+                       session_id)
         chain = handoff_session.close_chain(session_id)
-        if chain is not None:
-            handoff_session.cancel_children(session_id)
-        # Kinder werden abgebrochen; ein späteres Fortsetzen (resume_token) läuft
-        # ohne sie weiter und schreibt den Bericht aus dem bisherigen Stand.
-        partial_raw = "".join(output_parts) or (chain.last_output if chain else "")
-        partial_output = _shorten(partial_raw, session_id, handoff_db_id, state.agent_id)
         label, remaining, reason = handoff_chain.cancel_cause(chain)
-        text = f"{partial_output}\n\nPausiert: {label}" if partial_output else f"Pausiert: {label}"
-        checkpoint = checkpoint_finding(
-            resume_token=handoff_db_id, session_id=session_id, remaining_work=remaining, reason=reason,
+        await _pause_after_abort(
+            state, session_id, handoff_db_id, output_parts, chain,
+            label=label, remaining_work=remaining, reason=reason,
         )
-        try:
-            db_agent_handoffs.update_status(handoff_db_id, "paused")
-            record_delegation_result(state, "paused", text, checkpoint)
-            delivered = await asyncio.shield(
-                _post_reply(state, text, "paused", checkpoint=checkpoint))
-            if delivered is False:
-                db_agent_handoffs.update_status(handoff_db_id, "error")
-        except Exception:
-            logger.exception("handoff_receiver: Checkpoint-Antwort bei Cancel fehlgeschlagen")
-            try:
-                db_agent_handoffs.update_status(handoff_db_id, "error")
-            except Exception:
-                logger.exception("handoff_receiver: Fehler-Status bei Cancel nicht gesetzt")
         raise
     except Exception as e:
         failure = RunFailure(str(e))

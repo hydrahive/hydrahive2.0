@@ -9,7 +9,9 @@ import pytest
 
 def test_26_bereiche_9_gruppen():
     from hydrahive.agents.areas import CORE_AREAS, GROUPS
-    assert len(CORE_AREAS) == 28 and len(GROUPS) == 9
+    # 29 statt urspruenglich 28: Task 8b76b327 Teil 2 ergaenzt den Bereich "usage"
+    # (Verbrauch & Kosten, Gruppe "private", die vorher nur 3 von 4 Schaltern hatte).
+    assert len(CORE_AREAS) == 29 and len(GROUPS) == 9
     assert {a.group for a in CORE_AREAS} == set(GROUPS)
     for g in GROUPS:
         n = sum(1 for a in CORE_AREAS if a.group == g)
@@ -24,8 +26,8 @@ def test_ids_wie_im_plan_und_eindeutig():
     assert set(ids) == {
         "files_read", "files_write", "code", "web_search", "web_open", "memory", "tasks", "tickets", "diagrams", "media",
         "atelier", "books", "delegate", "helpers", "mail_read", "mail_write", "home_view", "home_control", "downloads",
-        "health", "finance", "legal", "shell", "server_admin", "game_server", "security_research", "discord_read",
-        "discord_write"}
+        "health", "finance", "legal", "usage", "shell", "server_admin", "game_server", "security_research",
+        "discord_read", "discord_write"}
 
 
 def test_texte_de_en_wörtlich_aus_der_spec():
@@ -49,7 +51,7 @@ def test_markierungen_wie_spec():
     for i in ("home_control", "shell", "files_write", "mail_write", "web_open", "helpers", "downloads", "server_admin",
               "game_server", "security_research", "discord_write"):
         assert "risky" in marks[i], i
-    for i in ("health", "memory", "mail_read", "mail_write", "finance", "legal"):
+    for i in ("health", "memory", "mail_read", "mail_write", "finance", "legal", "usage"):
         assert "private" in marks[i], i
     for i in ("web_search", "media", "delegate"):
         assert "costly" in marks[i], i

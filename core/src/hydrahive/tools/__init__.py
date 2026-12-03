@@ -51,6 +51,7 @@ from hydrahive.tools import (
     send_mail,
     shell,
     todo,
+    usage_report,
     web_browser,
     web_search,
     webmin_call,
@@ -124,6 +125,7 @@ def _build_registry() -> dict[str, Tool]:
     tools.append(find_skills.TOOL)  # nur registriert; in keiner Agenten-Config (Katalog-Modus schaltet es frei)
     tools.append(find_tools.TOOL)   # nur registriert; in keiner Agenten-Config (Katalog-Modus schaltet es frei)
     tools.append(run_tool.TOOL)     # nur registriert; in keiner Agenten-Config (Katalog-Modus schaltet es frei)
+    tools.append(usage_report.TOOL)  # Task 8b76b327: Verbrauch/Kosten, Bereich siehe agents/areas.py
     return {t.name: t for t in tools}
 
 

@@ -130,6 +130,53 @@ def test_resume_reuses_caller_bound_specialist_session(monkeypatch):
     assert captured["resumed"] is True
 
 
+def test_resume_akzeptiert_checkpoint_egal_welcher_reason(tmp_path, monkeypatch):
+    """Task f17deedd (S1, echte Test-DB statt Mock): resume_token funktioniert
+    unabhängig davon, ob der Checkpoint durch max_iterations, shutdown oder
+    timeout entstand. Statt get_resumable/claim_resumable zu moken (das
+    belegt gar nichts zum reason), wird hier über den echten _handoff_pause.
+    post_pause(reason="timeout") ein Handoff wirklich auf 'paused' gesetzt —
+    danach müssen get_resumable/claim_resumable ihn finden, denn beide
+    filtern laut agent_handoffs.py nur auf status='paused', nie auf reason."""
+    from hydrahive.db import agent_handoffs as real_handoffs
+    from hydrahive.db import init_db
+    from hydrahive.db import sessions as real_sessions
+    from hydrahive.runner._handoff_pause import post_pause
+    from hydrahive.settings import settings
+
+    monkeypatch.setattr(settings, "sessions_db", tmp_path / "sessions.db")
+    init_db()
+    session = real_sessions.create(agent_id="spec-1", user_id="u")
+    handoff = real_handoffs.create(
+        incoming_state_id="state-timeout-resume",
+        from_agent="hydrahive/project-a",
+        agent_id="spec-1",
+        session_id=session.id,
+    )
+
+    async def _noop_post_reply(*_a, **_kw):
+        return True
+
+    asyncio.run(post_pause(
+        State(agent_id="hydrahive/project-a",
+              task=TaskBlock(type="feature", description="continue", status="in_progress")),
+        session.id, handoff["id"],
+        label="Zeitüberschreitung", remaining_work="weiter", reason="timeout", partial_output="",
+        post_reply=_noop_post_reply,
+        checkpoint_finding=lambda **_kw: "marker",
+        record_delegation_result=lambda *_a, **_kw: None,
+    ))
+
+    assert real_handoffs.get_resumable(
+        handoff["id"], from_agent="hydrahive/project-a", agent_id="spec-1",
+    ) is not None
+    claimed = real_handoffs.claim_resumable(
+        handoff["id"], from_agent="hydrahive/project-a", agent_id="spec-1",
+    )
+    assert claimed is not None
+    assert claimed["session_id"] == session.id
+
+
 def test_resume_claim_is_restored_when_setup_fails(monkeypatch):
     async def _get_state(_sid):
         return signing.sign(State(

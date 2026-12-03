@@ -1,4 +1,4 @@
-"""Agenten-Bereiche (docs/specs/agent-bereiche.md 3.1/3.2): 28 Schalter in 9 Gruppen statt Tool-Listen.
+"""Agenten-Bereiche (docs/specs/agent-bereiche.md 3.1/3.2): 29 Schalter in 9 Gruppen statt Tool-Listen.
 
 Ein Bereich ist nur eine SICHT auf ``agent.tools`` (E1): Er ordnet Tool-Namen einem Schalter in Alltagssprache zu. Gespeichert
 wird nie ``bereich:x``, Rechteprüfungen ändern sich nicht. Schnittregeln: ein Bereich ist eine Sache aus dem Alltag; Lesen und
@@ -135,6 +135,9 @@ CORE_AREAS: tuple[Area, ...] = (
        "View prices, analyses and your own portfolio", (P,), "query_crypto_*", "query_portfolio"),
     _a("legal", "private", "Recht", "Legal", "Rechtsfälle, Normen, Fristen und Briefentwürfe",
        "Legal cases, statutes, deadlines and letter drafts", (P,), "legal_*"),
+    _a("usage", "private", "Verbrauch & Kosten", "Usage & costs",
+       "Eigene Token-Nutzung und Kosten ansehen (Admin: aller Nutzer)",
+       "View your own token usage and costs (admin: of all users)", (P,), "usage_report"),
     _a("shell", "server", "Befehle ausführen", "Run commands", "Programme und Befehle direkt auf dem Server starten",
        "Start programs and commands directly on the server", (R,), "shell_exec"),
     _a("server_admin", "server", "Server verwalten", "Manage the server", "Webmin: Systemstatus und Einstellungen",

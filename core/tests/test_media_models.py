@@ -20,11 +20,18 @@ def test_default_wenn_nicht_konfiguriert():
     assert mm.get_media_model("music", {}) == "google/lyria-3-pro-preview"
     # TTS-Default ist ein ECHTES Speech-Modell (/audio/speech), nicht gpt-audio (Konversation)
     assert mm.get_media_model("tts", {}) == "hexgrad/kokoro-82m"
+    # vision = analyze_image-Default (#b321b967: google/gemini-2.5-flash wurde abgeschaltet)
+    assert mm.get_media_model("vision", {}) == "google/gemini-4-hydrogen"
 
 
 def test_config_wert_hat_vorrang():
     cfg = {"media_models": {"image": "google/gemini-3-pro-image-preview"}}
     assert mm.get_media_model("image", cfg) == "google/gemini-3-pro-image-preview"
+
+
+def test_vision_config_wert_hat_vorrang():
+    cfg = {"media_models": {"vision": "openai/gpt-4o"}}
+    assert mm.get_media_model("vision", cfg) == "openai/gpt-4o"
 
 
 def test_leerer_config_wert_faellt_auf_default():
@@ -71,6 +78,14 @@ def test_candidates_music_nur_audio_output():
 
 def test_candidates_unbekannte_kategorie_leer():
     assert mm.candidates("voodoo", _CATALOG) == []
+
+
+def test_candidates_vision_nur_input_image():
+    # vision = input:image (Vision-Modelle fuer analyze_image, nicht nur Bild-Generatoren)
+    ids = {e["id"] for e in mm.candidates("vision", _CATALOG)}
+    assert "openrouter/openai/gpt-5-image-mini" in ids
+    assert "openrouter/anthropic/claude-sonnet-4-6" in ids
+    assert "openrouter/google/lyria-3-pro-preview" not in ids
 
 
 # ---------------------------------------------------------------- Speech-Modelle (/audio/speech)

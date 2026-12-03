@@ -21,6 +21,18 @@ def test_shutdown_reason_wird_transportiert_und_erkannt():
     assert payload["resume_token"] == "tok_abcdefgh12"
 
 
+def test_timeout_reason_wird_transportiert_und_erkannt():
+    """Task f17deedd: Einzel-Lauf-Timeout pausiert jetzt genau wie shutdown/
+    max_iterations, nur mit reason='timeout'."""
+    cp = checkpoint_finding(resume_token="tok_abcdefgh12", session_id="s1",
+                            remaining_work="rest", reason="timeout")
+    assert '"reason":"timeout"' in cp or '"reason": "timeout"' in cp
+    _visible, payload = split_checkpoint_findings([cp])
+    assert payload is not None
+    assert payload["reason"] == "timeout"
+    assert payload["resume_token"] == "tok_abcdefgh12"
+
+
 def test_unbekannter_reason_wird_trotzdem_akzeptiert_wenn_gueltig():
     """split_checkpoint_findings validiert Format, nicht eine feste Werteliste —
     neue Gründe müssen ohne Code-Änderung an dieser Stelle funktionieren."""
