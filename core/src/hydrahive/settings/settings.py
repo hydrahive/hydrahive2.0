@@ -19,6 +19,7 @@ from hydrahive.settings._archive import _ArchiveMixin
 from hydrahive.settings._compute import _ComputeMixin
 from hydrahive.settings._infra import (
     _ButlerMixin,
+    _Context7Mixin,
     _ExtensionsMixin,
     _SambaMixin,
     _VmsMixin,
@@ -47,6 +48,7 @@ class Settings(
     _VmsMixin,
     _ExtensionsMixin,
     _WebminMixin,
+    _Context7Mixin,
     _ButlerMixin,
     _ArchiveMixin,
 ):
