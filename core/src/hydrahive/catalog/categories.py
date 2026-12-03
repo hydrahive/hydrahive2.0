@@ -28,7 +28,7 @@ CATEGORY_MAP: dict[str, tuple[str, ...]] = {
                     "datamining_timeline", "datamining_today"),
     "tasks": ("todo_write",),
     "media": ("analyze_image", "generate_image", "generate_music", "generate_speech", "generate_video",
-               "transcribe_audio"),
+               "transcribe_audio", "blender_run"),
     "code": ("graph_query", "graph_explain", "graph_path", "graph_affected", "graph_refresh"),
     "help": ("help_search", "help_read", "error_report_prepare"),
     "prompts": ("list_prompts", "get_prompt", "save_prompt"),

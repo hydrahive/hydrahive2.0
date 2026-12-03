@@ -43,6 +43,16 @@ Der System-Tab ist deine **Diagnose-Zentrale**. Hier siehst du auf einen Blick o
 
 Im Reiter **Erweiterungen** zeigt die Karte der lokalen Bild- und Videoerzeugung (sobald sie installiert ist) die Liste **Zusatzmodelle**, zum Beispiel Hunyuan3D 2.1 für die 3D-Werkstatt. Zu jedem Modell stehen Größe und Lizenztext. Setze das Häkchen **Lizenz gelesen** und klicke **Laden**. Nach der Bestätigung der Größe lädt HydraHive genau dieses Modell und prüft die Prüfsumme. Ohne deinen Klick wird nichts heruntergeladen. Nur Admins können das.
 
+### Blender für 3D und Rendern einschalten
+
+Im Reiter **Erweiterungen** gibt es die Karte **3D / Blender**. Damit können Agenten 3D-Szenen bauen und Bilder rendern, ganz ohne Oberfläche und ohne Cloud. Die Karte zeigt deine Grafikkarte und ob die Installation möglich ist.
+
+- **Voraussetzung:** eine NVIDIA-Grafikkarte mit mindestens 5 GB Grafikspeicher und rund 6 GB freiem Platz. Sonst ist der Knopf **gesperrt**, und die Karte nennt den Grund. Bei wenig Grafikspeicher können große Szenen trotzdem scheitern.
+- **Installieren:** Klicke **Installieren** und bestätige. HydraHive lädt Blender 4.5 LTS von blender.org (etwa 380 MB), prüft die Prüfsumme und startet es einmal zur Probe. Das Log läuft mit.
+- **Danach:** Agenten mit dem Bereich „Bilder, Musik, Video“ haben das Werkzeug `blender_run`. Es läuft in einer Sandbox ohne Netz und schreibt nur in den Workspace des Agenten.
+- **Eine Grafikkarte für beides:** Blender und die lokale Bild-/Videogenerierung (ComfyUI) laufen nie gleichzeitig. Ein Render wartet, bis der andere Job fertig ist.
+- **Entfernen:** Klicke **Entfernen**. Das Programm wird gelöscht, und Updates installieren es nicht erneut. Solange es eingeschaltet ist, hält das Update es aktuell. Nur Admins können das.
+
 ### Speicher-Verbrauch im Auge behalten
 
 - **DB-Größe** — wächst mit jeder Message. Bei mehreren Tausend Messages langsam (DB-VACUUM kommt später).

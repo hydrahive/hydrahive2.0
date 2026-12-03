@@ -13,6 +13,7 @@ import { TailscaleCard } from "@/features/system/TailscaleCard"
 import { BackupCard } from "@/features/system/BackupCard"
 import { MigrationCard } from "@/features/system/MigrationCard"
 import { HealthBar } from "@/features/system/HealthBar"
+import { BlenderCard } from "@/features/system/BlenderCard"
 import { LocalMediaCard } from "@/features/system/LocalMediaCard"
 import { AddonsCard } from "@/features/system/AddonsCard"
 import { PathRow } from "@/features/system/_systemHelpers"
@@ -131,6 +132,7 @@ export function SystemOverlay({ onClose }: { onClose: () => void }) {
             <div className="space-y-6">
               <AddonsCard />
               <LocalMediaCard />
+              <BlenderCard />
             </div>
           )}
           {tab === "sicherung" && isAdmin && (

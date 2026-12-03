@@ -159,6 +159,11 @@ class _PathsMixin:
         return self.log_dir / "hydrahive2-local-media.log"
 
     @cached_property
+    def blender_dir(self) -> Path:
+        """Blender (headless) aus dem Zusatz-Modul — Ordner ``current/`` zeigt auf die gepinnte Version."""
+        return Path(os.environ.get("HH_BLENDER_DIR", str(self.data_dir / "blender")))
+
+    @cached_property
     def samba_log_path(self) -> Path:
         return Path(os.environ.get("HH_SAMBA_LOG", "/var/log/hydrahive2-samba.log"))
 

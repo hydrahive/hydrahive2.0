@@ -144,6 +144,8 @@
   "addon_installed": "„{{addon}}“ ist bereits installiert.",
   "addon_unavailable_mac": "„{{addon}}“ gibt es auf dem Mac nicht.",
   "local_media_not_installed": "Die lokale Bild-/Videogenerierung ist nicht installiert.",
+  "blender_blocked": "Blender-Installation gesperrt ({{reason}}).",
+  "blender_not_installed": "Blender ist nicht installiert.",
   "group_exists": "Eine Gruppe mit diesem Namen gibt es schon",
   "group_not_found": "Gruppe nicht gefunden",
   "capability_unknown": "Unbekannte Funktion: {{capability}}",

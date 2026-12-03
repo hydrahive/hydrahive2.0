@@ -241,6 +241,36 @@
       "confirm_button": "Jetzt laden"
     }
   },
+  "blender": {
+    "title": "3D / Blender",
+    "subtitle": "Blender ohne Oberfläche: Agenten bauen 3D-Szenen und rendern Bilder auf der eigenen NVIDIA-Grafikkarte.",
+    "installed": "installiert",
+    "not_installed": "nicht installiert",
+    "gpu": "Grafikkarte: {{name}} · {{vram}} GB Grafikspeicher",
+    "gpu_none": "Keine NVIDIA-Grafikkarte erkannt",
+    "gpu_share": "Blender und die lokale Bild-/Videogenerierung teilen sich die Grafikkarte: Ein Render wartet, solange der andere läuft.",
+    "install": "Installieren ({{size}} Download)",
+    "uninstall": "Entfernen",
+    "blocked_title": "Auf dieser Hardware nicht möglich",
+    "busy_title": "Es läuft bereits eine Installation.",
+    "blocked": {
+      "no_gpu": "Gesperrt: Es wurde keine NVIDIA-Grafikkarte gefunden.",
+      "vram_too_small": "Gesperrt: Die Grafikkarte hat zu wenig Grafikspeicher. Nötig sind mindestens {{min}} GB.",
+      "disk_too_small": "Gesperrt: Zu wenig freier Speicherplatz ({{free}} frei, nötig {{need}})."
+    },
+    "confirm_install": "Blender jetzt installieren? Es werden etwa {{size}} geladen und {{disk}} belegt ({{free}} frei).",
+    "confirm_install_hint": "Der Download wird per Prüfsumme geprüft. Bei Grafikkarten mit wenig Speicher können große Szenen scheitern.",
+    "confirm_install_button": "Jetzt installieren",
+    "confirm_uninstall": "Blender wirklich entfernen?",
+    "confirm_uninstall_hint": "Das Programm wird gelöscht. Das Update installiert es nicht erneut.",
+    "confirm_uninstall_button": "Endgültig entfernen",
+    "running_install": "Wird installiert… das Log läuft mit.",
+    "running_uninstall": "Wird entfernt…",
+    "done_install": "Installiert. Agenten können jetzt das Werkzeug blender_run nutzen.",
+    "done_uninstall": "Entfernt.",
+    "failed": "Fehlgeschlagen — Details im Log",
+    "log_empty": "Warte auf den Start (bis zu 5 Sekunden)…"
+  },
   "addons": {
     "title": "Zusatz-Module",
     "subtitle": "Was nicht zum Kern gehört, lässt sich hier nachinstallieren. Updates pflegen danach auch diese Module.",

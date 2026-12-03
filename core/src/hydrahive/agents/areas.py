@@ -99,7 +99,7 @@ CORE_AREAS: tuple[Area, ...] = (
        "diagramm_*", "blueprint_*"),
     _a("media", "creative", "Bilder, Musik, Video", "Images, music, video",
        "Medien erzeugen, Bilder beschreiben, Audio abtippen", "Generate media, describe images, transcribe audio", (C,),
-       "generate_*", "analyze_image", "transcribe_audio", "plugin__minimax-creator__*"),
+       "generate_*", "analyze_image", "transcribe_audio", "blender_run", "plugin__minimax-creator__*"),
     _a("atelier", "creative", "Atelier", "Atelier", "Figuren, Stil und Drehbuch im Atelier vorbereiten",
        "Prepare characters, style and screenplay in the atelier", (), "atelier_*"),
     _a("books", "creative", "Bücher schreiben", "Write books", "Im Storyteller lesen und Vorschläge ablegen",

@@ -17,6 +17,7 @@ vi.mock("@/features/system/BridgeCard", () => ({ BridgeCard: h.teil("bridge") })
 vi.mock("@/features/system/SambaCard", () => ({ SambaCard: h.teil("samba") }))
 vi.mock("@/features/system/AddonsCard", () => ({ AddonsCard: h.teil("addons") }))
 vi.mock("@/features/system/LocalMediaCard", () => ({ LocalMediaCard: h.teil("media") }))
+vi.mock("@/features/system/BlenderCard", () => ({ BlenderCard: h.teil("blender") }))
 vi.mock("@/features/system/BackupCard", () => ({ BackupCard: h.teil("backup") }))
 vi.mock("@/features/system/MigrationCard", () => ({ MigrationCard: h.teil("migration") }))
 vi.mock("@/features/system/HealthBar", () => ({ HealthBar: h.teil("health") }))
@@ -34,7 +35,7 @@ describe("Admin-Fenster System", () => {
   })
   it("Netzwerk, Erweiterungen, Sicherung zeigen je ihre Bereiche", () => {
     expect(teile(render("/admin?section=system&tab=netzwerk"))).toEqual(["agentlink", "tailscale", "bridge", "samba"])
-    expect(teile(render("/admin?section=system&tab=erweiterungen"))).toEqual(["addons", "media"])
+    expect(teile(render("/admin?section=system&tab=erweiterungen"))).toEqual(["addons", "media", "blender"])
     expect(teile(render("/admin?section=system&tab=sicherung"))).toEqual(["backup", "migration"])
   })
   it("Nicht-Admin: zwei Reiter, Netzwerk nur AgentLink, Admin-Reiter in der Adresse → Überblick", () => {
