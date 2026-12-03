@@ -61,10 +61,14 @@ def _nvidia_devices() -> list[str]:
     return sorted(p for p in glob.glob("/dev/nvidia*") if os.path.exists(p) and not os.path.isdir(p))
 
 
-def build_argv(workspace: Path, cwd: Path, blend: Path | None, script: Path, *, gpu: bool) -> list[str]:
-    """bwrap-Aufruf (reine Funktion). Netz aus, Blender nur lesbar, GPU-Geräte nur bei ``gpu``."""
+def build_argv(workspace: Path, cwd: Path, blend: Path | None, script: Path, *, gpu: bool,
+               read_only: list[Path] | None = None, script_args: list[str] | None = None) -> list[str]:
+    """bwrap-Aufruf (reine Funktion). Netz aus, Blender nur lesbar, GPU-Geräte nur bei ``gpu``.
+
+    ``read_only``: weitere Ordner, schreibgeschützt eingeblendet (für Modul-Skripte, siehe system/blender_api.py).
+    ``script_args``: landen hinter ``--`` und sind im Skript als ``sys.argv`` nach dem ``--`` lesbar."""
     ws = Path(os.path.realpath(workspace))
-    argv = sandbox.sandbox_args(ws, cwd)
+    argv = sandbox.sandbox_args(ws, cwd, read_only=read_only)
     argv += ["--unshare-net", "--ro-bind", str(Path(os.path.realpath(blender_exe().parent))), SANDBOX_BLENDER]
     if gpu:
         for dev in _nvidia_devices():
@@ -73,7 +77,8 @@ def build_argv(workspace: Path, cwd: Path, blend: Path | None, script: Path, *, 
     argv += [f"{SANDBOX_BLENDER}/blender", "--factory-startup", "-noaudio", "-b"]
     if blend:
         argv.append(str(blend))
-    return argv + ["--python-exit-code", "1", "--python-expr", boot, "--python", str(script)]
+    argv += ["--python-exit-code", "1", "--python-expr", boot, "--python", str(script)]
+    return argv + (["--", *script_args] if script_args else [])
 
 
 def _tail(text: str) -> str:

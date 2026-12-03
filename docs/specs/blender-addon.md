@@ -55,3 +55,16 @@ Grenze: Die Sperre gilt innerhalb eines HydraHive-Prozesses. Programme außerhal
 - Blender-MCP-Anbindung an eine laufende Instanz.
 - Container-Isolation statt bwrap: später möglich, weil `blender_run` nur über `build_argv` startet.
 - Neue Blender-Version: `DEFAULT_VERSION`/`DEFAULT_SHA256` in `73-blender.sh` ändern; das Update spielt sie bei eingeschaltetem Blender ein.
+
+## Aufruf aus Modulen
+
+Module (z. B. die 3D-Werkstatt) rufen Blender ohne Agenten auf: `hydrahive.system.blender_api.run_script(workspace=…,
+script=…, owner=…, args=[…], device="cpu"|"gpu", timeout=…, read_only_dirs=[…])`.
+
+- Gleiche Bausteine wie das Werkzeug `blender_run` (Sandbox ohne Netz, nur der Workspace beschreibbar, GPU-Sperre).
+- `script`: Code (Text) oder Pfad. Ein Pfad muss im Workspace liegen oder in einem Ordner aus `read_only_dirs`.
+- `read_only_dirs`: nur Ordner unter dem Modul-Verzeichnis, schreibgeschützt eingeblendet. So müssen Modul-Skripte
+  nicht in den Workspace kopiert werden.
+- `args` landen hinter `--` (im Skript: `sys.argv[sys.argv.index("--") + 1:]`).
+- Fehler: `BlenderUnavailable` (Blender oder bwrap fehlt), `BlenderInputError`, `gpu_lock.GpuBusy`.
+  Das Ergebnis `BlenderRunResult` hat `exit_code`, `stdout_tail`, `stderr_tail`, `timed_out`, `duration_s`, `ok`.
