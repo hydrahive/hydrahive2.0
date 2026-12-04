@@ -49,7 +49,7 @@ jobs:
           fi
           echo "$files" | sed 's/^/  /'
           # Gleiche Pfade wie der frühere paths-Filter.
-          if echo "$files" | grep -qE '^(core/src/|core/pyproject\.toml$|frontend/src/|frontend/package(-lock)?\.json$|frontend/tsconfig[^/]*\.json$|frontend/vite\.config\.ts$|frontend/scripts/gen-modules\.mjs$|scripts/ci/(module_tests\.sh|check_module_core_versions\.py)$|\.github/workflows/module-tests\.yml$)'; then
+          if echo "$files" | grep -qE '^(core/src/|core/pyproject\.toml$|frontend/src/|frontend/package(-lock)?\.json$|frontend/tsconfig[^/]*\.json$|frontend/vite\.config\.ts$|frontend/scripts/gen-modules\.mjs$|scripts/ci/(module_tests\.sh|check_module_core_versions\.py|check_module_sdk_imports\.py|module_sdk_[^/]+|test_module_sdk_[^/]+)$|\.github/workflows/module-tests\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "→ Modul-Tests laufen"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "→ keine modulrelevante Änderung, Modul-Tests übersprungen (grün)"
@@ -114,6 +114,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: needs.relevanz.outputs.run == 'true'
+        with:
+          fetch-depth: 0 # Baseline des PR-Zielcommits lesen.
       - name: Module holen (hydrahive2-modules@main)
         if: needs.relevanz.outputs.run == 'true'
         uses: actions/checkout@v4
@@ -133,6 +135,17 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node scripts/gen-emotes.mjs
+      - name: Modul-SDK-Scanner testen
+        if: needs.relevanz.outputs.run == 'true'
+        run: python3 -m unittest discover -s scripts/ci -p 'test_module_sdk*.py' -v
+      - name: Modul-SDK-Importe melden und Baseline prüfen
+        if: needs.relevanz.outputs.run == 'true'
+        env:
+          TARGET_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          args=()
+          if [ -n "$TARGET_SHA" ]; then args+=(--target-ref "$TARGET_SHA"); fi
+          python3 scripts/ci/check_module_sdk_imports.py "$MODS" "${args[@]}"
       - name: tsc (Kern + alle Module) und vitest je Modul
         if: needs.relevanz.outputs.run == 'true'
         run: scripts/ci/module_tests.sh frontend
