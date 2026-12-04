@@ -136,13 +136,16 @@ def _ts(monkeypatch, status: dict):
 
 
 def test_identity_suggests_tailscale_address(client, admin_headers, monkeypatch):
+    # Name kommt seit docs/specs/instance-identity.md (Etappe 1) aus settings.instance_name, nicht mehr aus
+    # dem rohen Tailscale-Hostnamen — der Admin kann den Instanznamen bewusst setzen (z.B. `hydrahome`).
+    monkeypatch.setenv("HH_INSTANCE_NAME", "hydrahome")
     _ts(monkeypatch, {"installed": True, "connected": True, "ip": "100.93.121.97",
                       "hostname": "iMac von admin"})
     r = client.get("/api/federation/peers/identity", headers=admin_headers)
     assert r.status_code == 200
     body = r.json()
     assert body["fingerprint"]
-    assert body["suggested"] == {"name": "iMac-von-admin", "url": "https://100.93.121.97"}
+    assert body["suggested"] == {"name": "hydrahome", "url": "https://100.93.121.97"}
 
 
 def test_identity_no_suggestion_without_tailscale(client, admin_headers, monkeypatch):
@@ -160,6 +163,11 @@ def test_identity_no_suggestion_without_tailscale(client, admin_headers, monkeyp
 
 
 def test_identity_suggestion_name_fallback(client, admin_headers, monkeypatch):
+    # Ohne HH_INSTANCE_NAME greift settings.instance_name (normalisierter *echter* Hostname dieser Maschine) —
+    # der (ggf. leere) Tailscale-Hostname im Status spielt für den Namen keine Rolle mehr (Etappe 1).
+    from hydrahive.settings import settings
+    monkeypatch.delenv("HH_INSTANCE_NAME", raising=False)
+    monkeypatch.setattr(type(settings), "hostname", property(lambda self: ""))
     _ts(monkeypatch, {"installed": True, "connected": True, "ip": "100.84.107.19", "hostname": ""})
     r = client.get("/api/federation/peers/identity", headers=admin_headers)
     assert r.json()["suggested"] == {"name": "hydrahive", "url": "https://100.84.107.19"}
