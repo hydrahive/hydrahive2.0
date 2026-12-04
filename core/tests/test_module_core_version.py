@@ -6,6 +6,7 @@ import sys
 
 import pytest
 
+from hydrahive._version import __version__
 from hydrahive.modules import loader
 from hydrahive.modules.manifest import ManifestError, ModuleManifest
 from hydrahive.modules.registry import REGISTRY
@@ -33,7 +34,7 @@ def test_too_new_core_requirement_skips_import_and_other_module_loads(mod_env, m
     rejected = REGISTRY["future"]
     assert rejected.manifest.min_core_version == "99.0.0"
     assert not rejected.loaded
-    assert "99.0.0" in rejected.error and "2.0.0" in rejected.error
+    assert "99.0.0" in rejected.error and f"installiert ist {__version__}." in rejected.error
     assert "benötigt" in rejected.error and "requires" in rejected.error
     assert "hhmod_future" not in sys.modules
     assert REGISTRY["matching"].loaded
@@ -86,4 +87,4 @@ def test_admin_module_list_includes_core_version_error(client, admin_headers, tm
     entry, = response.json()["modules"]
     assert entry["installed"] and not entry["loaded"]
     assert entry["error"] == rejected.error
-    assert "99.0.0" in entry["error"] and "2.0.0" in entry["error"]
+    assert "99.0.0" in entry["error"] and f"installiert ist {__version__}." in entry["error"]

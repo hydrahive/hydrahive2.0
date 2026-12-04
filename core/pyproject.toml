@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hydrahive-core"
-version = "2.0.0"
+version = "2.1.0"
 requires-python = ">=3.12"
 dependencies = [
     # Obergrenze <0.137: FastAPI 0.137.0 brachte einen Route-Tree-Refactor
