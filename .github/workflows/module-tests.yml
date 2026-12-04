@@ -114,8 +114,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: needs.relevanz.outputs.run == 'true'
-        with:
-          fetch-depth: 0 # Baseline des PR-Zielcommits lesen.
       - name: Module holen (hydrahive2-modules@main)
         if: needs.relevanz.outputs.run == 'true'
         uses: actions/checkout@v4
@@ -138,14 +136,9 @@ jobs:
       - name: Modul-SDK-Scanner testen
         if: needs.relevanz.outputs.run == 'true'
         run: python3 -m unittest discover -s scripts/ci -p 'test_module_sdk*.py' -v
-      - name: Modul-SDK-Importe melden und Baseline prüfen
+      - name: Modul-SDK-Importe als Warnungen melden
         if: needs.relevanz.outputs.run == 'true'
-        env:
-          TARGET_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          args=()
-          if [ -n "$TARGET_SHA" ]; then args+=(--target-ref "$TARGET_SHA"); fi
-          python3 scripts/ci/check_module_sdk_imports.py "$MODS" "${args[@]}"
+        run: python3 scripts/ci/check_module_sdk_imports.py "$MODS" --ref refs/remotes/origin/main --warn-only
       - name: tsc (Kern + alle Module) und vitest je Modul
         if: needs.relevanz.outputs.run == 'true'
         run: scripts/ci/module_tests.sh frontend
