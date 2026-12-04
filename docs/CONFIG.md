@@ -7,6 +7,8 @@ auf `HH_*` aus `core/src`, einschließlich der Settings-Wrapper. Namen, die
 nur in Kommentaren, Installationsskripten oder als Ausgaben an Kindprozesse
 vorkommen, sind keine Konfigurationszugriffe des Kerns. Namen aus der
 Shell-Sperrliste sind enthalten, weil der Kern sie zur Schwärzung einliest.
+Die Erstfassung bleibt auf Deutsch: Sie richtet sich an den deutschsprachigen
+Betrieb; eine englische Fassung folgt nach Ausbau der Beschreibungen.
 
 Die Defaults stammen ausschließlich aus Literalen an den Fundstellen. `—`
 bedeutet: kein explizites Literal gefunden. Mehrere Literale kommen von

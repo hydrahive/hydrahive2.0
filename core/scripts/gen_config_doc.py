@@ -24,6 +24,8 @@ auf `HH_*` aus `core/src`, einschließlich der Settings-Wrapper. Namen, die
 nur in Kommentaren, Installationsskripten oder als Ausgaben an Kindprozesse
 vorkommen, sind keine Konfigurationszugriffe des Kerns. Namen aus der
 Shell-Sperrliste sind enthalten, weil der Kern sie zur Schwärzung einliest.
+Die Erstfassung bleibt auf Deutsch: Sie richtet sich an den deutschsprachigen
+Betrieb; eine englische Fassung folgt nach Ausbau der Beschreibungen.
 
 Die Defaults stammen ausschließlich aus Literalen an den Fundstellen. `—`
 bedeutet: kein explizites Literal gefunden. Mehrere Literale kommen von
@@ -102,7 +104,8 @@ def main() -> int:
         sys.stderr.write(f"Neue Variablen ohne Beschreibung in {METADATA}: {', '.join(sorted(missing))}\n")
     if missing or not current:
         return 1
-    sys.stdout.write(f"{DOC} aktuell: {len(names)} Variablen, {len(names - {n for n in names if descriptions.get(n, '').strip()})} ohne Beschreibung.\n")
+    gaps = undocumented_new(names, descriptions, set())
+    sys.stdout.write(f"{DOC} aktuell: {len(names)} Variablen, {len(gaps)} ohne Beschreibung.\n")
     return 0
 
 
