@@ -26,6 +26,12 @@ def no_service(tmp_path, monkeypatch):
     return tmp_path
 
 
+def _create_backend_marker(no_service):
+    marker = no_service / "opt-hydralink" / "agentlink" / "backend" / "main.py"
+    marker.parent.mkdir(parents=True)
+    marker.touch()
+
+
 def _refused() -> BaseException:
     """Wie httpx es bei abgewiesener Verbindung liefert: ConnectError ← ConnectionRefusedError."""
     try:
@@ -50,15 +56,22 @@ def test_linux_systemd_dropin_counts_as_installed(no_service):
     assert install_state.service_installed() is True
 
 
+def test_gui_url_override_counts_as_installed(no_service, monkeypatch):
+    monkeypatch.setattr(
+        "hydrahive.settings.overrides.get_overrides",
+        lambda: {"agentlink_url": "http://127.0.0.1:9000"},
+    )
+    assert install_state.service_installed() is True
+
+
 def test_linux_env_from_dropin_counts_as_installed(no_service, monkeypatch):
     # Nach dem Neustart steht HH_AGENTLINK_URL aus dem Drop-in in der Umgebung des Dienstes.
     monkeypatch.setenv("HH_AGENTLINK_URL", "http://127.0.0.1:9000")
     assert install_state.service_installed() is True
 
 
-def test_macos_hl_dir_without_env_counts_as_installed(no_service):
-    # macOS: keine Env, nur das Installationsverzeichnis (Default /opt/hydralink, hier per HL_DIR umgebogen).
-    (no_service / "opt-hydralink").mkdir()
+def test_macos_backend_marker_without_url_counts_as_installed(no_service):
+    _create_backend_marker(no_service)
     assert install_state.service_installed() is True
 
 
@@ -69,19 +82,30 @@ def test_hl_dir_default_is_opt_hydralink(monkeypatch):
 
 # --- Einordnung nach Tills Definition --------------------------------------------------------------
 
-def test_refused_without_service_is_not_installed(no_service):
+def test_empty_hl_dir_does_not_count_as_installed(no_service):
+    (no_service / "opt-hydralink").mkdir()
+    assert install_state.service_installed() is False
+
+
+def test_directory_at_backend_marker_path_does_not_count_as_installed(no_service):
+    (no_service / "opt-hydralink" / "agentlink" / "backend" / "main.py").mkdir(parents=True)
+    assert install_state.service_installed() is False
+
+
+def test_refused_with_empty_hl_dir_is_not_installed(no_service):
+    (no_service / "opt-hydralink").mkdir()
     state = install_state.classify(connected=False, probe_error=_refused(), answered=False)
     assert state == install_state.NOT_INSTALLED
 
 
 def test_refused_with_service_is_disconnected(no_service):
-    (no_service / "opt-hydralink").mkdir()
+    _create_backend_marker(no_service)
     state = install_state.classify(connected=False, probe_error=_refused(), answered=False)
     assert state == install_state.DISCONNECTED
 
 
 def test_timeout_with_service_is_disconnected(no_service):
-    (no_service / "opt-hydralink").mkdir()
+    _create_backend_marker(no_service)
     state = install_state.classify(connected=False, probe_error=httpx.ConnectTimeout("t"), answered=False)
     assert state == install_state.DISCONNECTED
 
@@ -92,7 +116,7 @@ def test_other_failure_without_service_is_error(no_service):
 
 
 def test_answer_without_200_is_error(no_service):
-    (no_service / "opt-hydralink").mkdir()
+    _create_backend_marker(no_service)
     assert install_state.classify(connected=False, probe_error=None, answered=True) == install_state.ERROR
 
 
@@ -111,6 +135,7 @@ def test_multiple_refused_addresses_are_refused():
 
 def test_status_route_reports_not_installed(client, auth_headers, no_service, monkeypatch):
     from hydrahive.settings import settings
+    (no_service / "opt-hydralink").mkdir()
     # Port 9 (discard) ist lokal zu: echte abgewiesene Verbindung, kein Mock.
     monkeypatch.setattr(settings, "agentlink_url", "http://127.0.0.1:9", raising=False)
     data = client.get("/api/agentlink/status", headers=auth_headers).json()
@@ -120,7 +145,7 @@ def test_status_route_reports_not_installed(client, auth_headers, no_service, mo
 
 def test_status_route_reports_disconnected_on_macos_install(client, auth_headers, no_service, monkeypatch):
     from hydrahive.settings import settings
-    (no_service / "opt-hydralink").mkdir()
+    _create_backend_marker(no_service)
     monkeypatch.setattr(settings, "agentlink_url", "http://127.0.0.1:9", raising=False)
     data = client.get("/api/agentlink/status", headers=auth_headers).json()
     assert data["state"] == "disconnected"
@@ -174,7 +199,7 @@ async def test_not_installed_reconnect_logs_debug_after_three_warnings(no_servic
 
 
 async def test_installed_reconnect_keeps_warning(no_service, monkeypatch, caplog):
-    (no_service / "opt-hydralink").mkdir()
+    _create_backend_marker(no_service)
     caplog.set_level(logging.DEBUG, logger=_ws_listener.logger.name)
     await _run_listener(monkeypatch, lambda: ConnectionRefusedError(errno.ECONNREFUSED, "refused"), 6)
     assert [r.levelno for r in _disconnect_records(caplog)] == [logging.WARNING] * 6

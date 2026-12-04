@@ -14,6 +14,9 @@
 //    index.tsx). Die blueprint-Tests mocken @/shared/module-icon, daher gehört
 //    diese Prüfung in den Kern.
 //
+// 3. Manifest-Icons müssen echte lucide-Exporte sein; der historische Fallback
+//    auf Boxes ist hier kein gültiges Ergebnis.
+//
 // Hier wird absichtlich das ganze lucide-react importiert – nur im Test, nicht im
 // Bundle.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
@@ -29,7 +32,7 @@ const OLD = Icons as unknown as Record<string, AnyIcon>
 
 /** Was der alte Resolver als Icon zurückgegeben hätte (undefined → Boxes-Fallback). */
 function oldResolve(name: string): AnyIcon | undefined {
-  const v = OLD[name]
+  const v = Object.hasOwn(OLD, name) ? OLD[name] : undefined
   const isIcon = typeof v === "object" && v !== null && "$$typeof" in v && name !== "Icon"
   return isIcon ? v : undefined
 }
@@ -55,18 +58,29 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
+function* moduleManifests(modsDir: string) {
+  // Modul-Manifeste liegen direkt unter <modul>/, nicht in eingebetteten Paketen.
+  for (const mod of readdirSync(modsDir).sort()) {
+    const path = join(modsDir, mod, "manifest.json")
+    if (existsSync(path)) {
+      yield {
+        location: `${mod}/manifest.json`,
+        manifest: JSON.parse(readFileSync(path, "utf8")) as { icon?: unknown },
+      }
+    }
+  }
+}
+
 /** Von Modulen genutzte Iconnamen → Fundstellen. */
 export function collectModuleIconNames(modsDir: string): Map<string, string[]> {
   const names = new Map<string, string[]>()
   const add = (n: string, where: string) => names.set(n, [...(names.get(n) ?? []), where])
+  for (const { location, manifest: { icon } } of moduleManifests(modsDir)) {
+    if (typeof icon === "string" && icon) add(icon, location)
+  }
   for (const mod of readdirSync(modsDir).sort()) {
     const root = join(modsDir, mod)
     if (!statSync(root).isDirectory()) continue
-    const manifest = join(root, "manifest.json")
-    if (existsSync(manifest)) {
-      const icon = (JSON.parse(readFileSync(manifest, "utf8")) as { icon?: unknown }).icon
-      if (typeof icon === "string" && icon) add(icon, `${mod}/manifest.json`)
-    }
     const fe = join(root, "frontend")
     if (!existsSync(fe)) continue
     for (const file of walk(fe)) {
@@ -96,6 +110,21 @@ describe("moduleIcon-Resolver (ohne Mock)", () => {
   })
 
   const modsDir = process.env.HH_MODULES_DIR
+  it.runIf(Boolean(modsDir))("akzeptiert in Modul-Manifesten nur echte lucide-react-Icon-Exporte", () => {
+    const manifests = [...moduleManifests(modsDir!)]
+    expect(manifests.length, "Keine Modul-Manifeste gefunden / no module manifests found").toBeGreaterThan(0)
+    const invalid: string[] = []
+    for (const { location, manifest } of manifests) {
+      if (!Object.hasOwn(manifest, "icon")) continue // Kern-Default: Boxes
+      const { icon } = manifest
+      if (typeof icon !== "string" || oldResolve(icon) === undefined) {
+        invalid.push(`${location}: ${JSON.stringify(icon)}`)
+      }
+    }
+    expect(invalid, "Ungültige Manifest-Icons / invalid manifest icons").toEqual([])
+    console.log(`[module-icons] ${manifests.length} Modul-Manifeste geprüft`)
+  })
+
   it.runIf(Boolean(modsDir))("löst alle von Modulen genutzten Namen auf (HH_MODULES_DIR)", async () => {
     expect(existsSync(modsDir!)).toBe(true)
     const names = collectModuleIconNames(modsDir!)
@@ -110,7 +139,7 @@ describe("moduleIcon-Resolver (ohne Mock)", () => {
     }
     console.log(`[module-icons] ${names.size} Namen aus ${modsDir} geprüft, verloren: ${lost.length}`)
     // Namen, die lucide gar nicht kennt, fielen schon vorher still auf Boxes zurück.
-    // Kein Verlust durch den Kern, aber im Modul-Repo zu korrigieren.
+    // Kein Resolver-Verlust. Für Manifeste prüft der separate Export-Test strikt.
     if (unknownToLucide.length) console.warn(`[module-icons] lucide kennt nicht: ${unknownToLucide.join("; ")}`)
     expect(lost).toEqual([])
   }, 60_000)
