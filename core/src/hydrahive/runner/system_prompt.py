@@ -66,6 +66,14 @@ def compose(
 
 # ── private section builders ──────────────────────────────────────────────────
 
+def _instance_sentence() -> str:
+    """Satz aus docs/specs/instance-identity.md (Etappe 1): macht für den Agenten sichtbar, auf welchem
+    HydraHive-Server er läuft — bei mehreren gekoppelten Servern (server-peering.md) sonst nicht unterscheidbar."""
+    from hydrahive.settings import settings
+
+    return f"Du läufst auf dem HydraHive-Server `{settings.instance_name}` (Host `{settings.hostname}`)."
+
+
 def _stable_section(
     base: str,
     *,
@@ -77,7 +85,7 @@ def _stable_section(
     if extra_system:
         parts = [extra_system, base]
     stable = "\n\n".join(parts)
-    stable = f"{stable}\n\nWorkspace: {workspace}"
+    stable = f"{stable}\n\n{_instance_sentence()}\n\nWorkspace: {workspace}"
     if skills:
         rows = "\n".join(
             f"| `{s.name}` | {s.when_to_use or s.description} |"
