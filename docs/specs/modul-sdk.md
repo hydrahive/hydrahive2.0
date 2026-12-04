@@ -142,9 +142,35 @@ Ein expliziter Einstieg `frontend/src/sdk/index.ts` mit benannten Komponenten-, 
 ### Versionierung und Rückwärtskompatibilität
 
 - **Eine Versionsnummer für den Vertrag:** vorgeschlagen ist die Kern-Release-Version, keine parallele SDK-SemVer. Jeder öffentliche Export erhält eine dokumentierte „seit Kern-Version“-Angabe. Änderungen in kompatiblen Releases sind additiv; Signatur-, Prop- und Verhaltensbrüche kommen erst nach dokumentierter Ablösung in eine von Till festgelegte inkompatible Release-Grenze. Alte private Pfade bleiben während der Migration unverändert importierbar; daraus entsteht keine dauerhafte öffentliche Garantie für private APIs.
-- **Heute vs. W4a:** [`manifest.py`](../../core/src/hydrahive/modules/manifest.py#L53) liest `min_core_version` mit Default `2.0.0`, [`_load_one`](../../core/src/hydrahive/modules/loader.py#L143-L157) prüft den Wert auf der Kernbasis noch nicht. W4a soll gegen die einzige Kernversion **nach** Manifest-Laden und **vor** Backend-Import numerisch je Segment prüfen. Zu neu: nur das betroffene Modul wird mit `LoadedModule.error` abgewiesen, Fehlermeldung nennt benötigte und installierte Version; ungültig: Manifest-Fehler. W4a und diese Spec vergeben keine neue Versionsnummer.
+- **Stand W4a (gemergt, #870):** [`manifest.py`](../../core/src/hydrahive/modules/manifest.py) liest `min_core_version` (Default `2.0.0`, nur Format `X.Y.Z`), [`_load_one`](../../core/src/hydrahive/modules/loader.py) vergleicht numerisch je Segment **nach** Manifest-Laden und **vor** Backend-Import. Zu neu: nur das betroffene Modul wird mit `LoadedModule.error` abgewiesen, die Meldung nennt benötigte und installierte Version; ungültiger Wert: Manifest-Fehler. Die Kern-Version steht nur in `core/pyproject.toml` (#876); `hydrahive/_version.py` liest sie und enthält keine Zahl.
 - **Veröffentlichungsreihenfolge:** Zuerst W4a plus SDK im verwendbaren Kern-Release; erst dann migrierte Module veröffentlichen. Ein Modul setzt `min_core_version` auf das niedrigste tatsächlich getestete Release, das alle seine verwendeten Backend- **und** Frontend-SDK-Exporte enthält. Die Modulversion folgt separat den Modul-Repo-Regeln. Ohne eindeutig höheres Release, falls alte Kerne dieselbe Version melden, keine Umstellung veröffentlichen: Der Loader kann solche Kerne sonst nicht unterscheiden.
 - **Frontend gesondert absichern:** W4a schützt den Python-Import, nicht den Frontend-Build. Vor der ersten Frontend-Migration muss derselbe Mindestversionsvergleich auch verhindern, dass ein inkompatibles Modul in den Vite-Build gelangt; Installations-/Update-Pfade (u. a. [`_frontend_build`](../../core/src/hydrahive/modules/installer.py#L242)) und Neuaufbau bereits vorhandener Module berücksichtigen. Nachweis: Altmodul auf neuem Kern läuft, SDK-Modul auf Mindestkern läuft, SDK-Modul auf älterem Kern wird ohne Backend-Import bzw. ohne Einbeziehung seines Frontends mit klarer Diagnose abgewiesen. Auf Kernständen vor W4a müssen Release-/Update-Reihenfolge und Angebot kompatibler Modulversionen verhindern, dass ein zu neues Modul überhaupt angeboten wird; W4a kann diese Altstände nicht rückwirkend schützen.
+
+### Versionsregel für den Kern (Entscheidung Till 04.12.2026, Task 69e3d0d6)
+
+Die Kern-Version ist ein **Vertrag mit den Modulen**, kein Release-Zähler. Heute werden Installationen per `git pull` auf `main`
+aktualisiert; die Zahl dient allein dazu, dass ein Modul „ich brauche mindestens Kern X“ sagen kann und der Loader es sonst abweist.
+
+| Änderung am Kern | Version |
+|---|---|
+| Neue Schnittstelle, die Module nutzen können (z. B. die SDK-Erstfreigabe, ein neuer Export) | **Minor** anheben (`2.0.0` → `2.1.0`) |
+| Eine Schnittstelle für Module bricht oder fällt weg | **Major** anheben, erst nach dokumentierter Ablösefrist |
+| Alles andere (Fehlerbehebung, Oberfläche, Interna, Aufräumen) | **nicht anheben** |
+
+- **Wo die Zahl steht:** ausschließlich `version` in `core/pyproject.toml`. Kein Code, kein Test, kein Frontend-Feld trägt eine
+  zweite Zahl (Test `test_core_version_has_single_source_in_pyproject`, #876; Frontend-Feld entfernt, #877).
+- **Wer hebt an:** der PR, der die neue Modul-Schnittstelle einführt, im selben PR und nur in `core/pyproject.toml`.
+  Ein späterer Folge-PR ist zu spät: Dann tragen alter und neuer Kern dieselbe Nummer, und der Loader kann sie nicht unterscheiden
+  (siehe „Veröffentlichungsreihenfolge“).
+- **Wer setzt `min_core_version`:** das Modul, das die neue Schnittstelle nutzt, auf die niedrigste getestete Kern-Version, die sie
+  enthält. Ohne Nutzung neuer Schnittstellen bleibt der Wert unverändert. Nicht „auf Verdacht“ erhöhen: Jede Erhöhung sperrt das Modul
+  auf allen älteren Kernen.
+- **Warum nicht bei jedem Release oder Commit:** Seit `v2.0.0` (13.07.2026) liegen rund 1.860 Commits auf `main` ohne Versionswechsel;
+  jede dieser Zahlen würde Module ohne Grund sperren. **Warum nicht aus dem Git-Tag:** Installationen ziehen `main` ohne Release-Pakete,
+  die Version hinge davon ab, ob ein Tag mitkam. **Warum keine Kalenderversion:** Sie sagt einem Modul nicht, ob eine Schnittstelle da ist.
+- **Noch nicht umgesetzt:** eine CI-Prüfung „ändert ein PR die öffentliche SDK-Schicht, muss er die Version erhöhen“. Sie braucht das
+  SDK (Etappe „SDK und Versionsgrenze“) und kommt mit ihm. Bis dahin entscheidet der Reviewer.
+- **Die Zahl bleibt `2.0.0`**, bis der erste PR eine neue Modul-Schnittstelle einführt.
 
 ## D2 – Umstellung in Etappen mit Ratsche
 
@@ -157,7 +183,7 @@ Ein expliziter Einstieg `frontend/src/sdk/index.ts` mit benannten Komponenten-, 
 ## D3 – Entscheidungen für Till
 
 1. **Namen und Umfang:** `hydrahive.sdk.{projects,ids,time,llm,tools}` und `@/sdk` wie vorgeschlagen? Alternativ eine flache Python-Oberfläche; die fachliche Aufteilung hält das Wachsen überschaubar. Bestätigen, ob Credential-/Raw-Config-Zugriffe und Store-Mutationen außerhalb des stabilen Vertrags bleiben sollen; Empfehlung: ja, betroffene Verbraucher gezielt umbauen.
-2. **Release-Vertrag:** Welche Kern-Version trägt die SDK-Erstfreigabe, und wie lange werden alte Importe nach angekündigter Ablösung gestützt? Empfehlung: Kern-Version ohne separate SDK-Nummer, nachvollziehbare Ablösefrist mit mindestens einem unterstützten Release als Übergang und keine Freigabe migrierter Module vor kompatiblem Kern.
+2. **Release-Vertrag** (Regel siehe „Versionsregel für den Kern“, entschieden 04.12.2026; offen bleibt die Nummer der SDK-Erstfreigabe, nach der Regel eine Minor-Anhebung): Welche Kern-Version trägt die SDK-Erstfreigabe, und wie lange werden alte Importe nach angekündigter Ablösung gestützt? Empfehlung: Kern-Version ohne separate SDK-Nummer, nachvollziehbare Ablösefrist mit mindestens einem unterstützten Release als Übergang und keine Freigabe migrierter Module vor kompatiblem Kern.
 3. **Strenge der Ratsche:** Wie lange soll die Lint-Regel nur warnen, und wann wird sie Pflicht? Empfehlung: Warnmodus bis nach dem Pilot; Baseline-Wachstum von Anfang an verbieten, dann neue Funde in beiden Repos blockieren.
 4. **Zuschnitt der Modul-PRs:** Pro Modul oder nach Importfamilie bündeln? Empfehlung: mechanische, gleichartige Änderungen in kleinen Gruppen bündeln, fachliche Projekt-/Medienumbauten einzeln reviewen.
 
