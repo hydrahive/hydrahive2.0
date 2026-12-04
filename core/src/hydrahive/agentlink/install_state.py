@@ -10,9 +10,9 @@ Review 29.11.2026, Welle 1, F2/F3. Tills Definition der Anzeige:
      (installer/modules/75-agentlink.sh) schreibt sie per systemd-Drop-in in die Umgebung des Dienstes.
   2. Das Drop-in selbst liegt da (/etc/systemd/system/hydrahive2.service.d/agentlink.conf). Deckt den Fall ab,
      dass der Dienst nach der Einrichtung noch nicht neu gestartet wurde.
-  3. Das Installationsverzeichnis ``HL_DIR`` (Default /opt/hydralink, per Umgebung überschreibbar) existiert.
-     Das ist der gemeinsame Anker beider Plattformen: Linux und macOS (installer/modules-mac/75-agentlink.sh)
-     klonen hydralink dorthin. macOS setzt KEINE Umgebung für den Kern und nutzt den Default 127.0.0.1:9000,
+  3. Die Backend-Datei ``agentlink/backend/main.py`` liegt unter ``HL_DIR`` (Default /opt/hydralink, per
+     Umgebung überschreibbar). Linux und macOS klonen hydralink dorthin; ein leeres Verzeichnis genügt nicht.
+     macOS setzt KEINE AgentLink-URL für den Kern und nutzt den Default 127.0.0.1:9000,
      eine reine Env-Prüfung wäre dort falsch.
 """
 from __future__ import annotations
@@ -49,7 +49,7 @@ def service_installed() -> bool:
     if _url_explicitly_set():
         return True
     try:
-        return SYSTEMD_DROPIN.is_file() or hl_dir().is_dir()
+        return SYSTEMD_DROPIN.is_file() or (hl_dir() / "agentlink/backend/main.py").is_file()
     except OSError:
         return False
 
