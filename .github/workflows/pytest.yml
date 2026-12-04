@@ -136,6 +136,10 @@ jobs:
         # sichtbar, brechen den Build aber nicht.
         run: npx eslint .
 
+      - name: Admin-Visual-System prüfen
+        working-directory: frontend
+        run: npm run check:admin-visual
+
       - name: Unit-Tests (vitest)
         working-directory: frontend
         run: npx vitest run
