@@ -16,7 +16,7 @@ class Hit(NamedTuple):
     line: int
 
     @property
-    def key(self):
+    def fingerprint(self):
         return self.path, self.target, self.names, self.kind
 
 
