@@ -56,5 +56,13 @@ const s = "import '@/string'";
         ])
 
 
+    def test_frontend_type_query_fingerprint_ignores_formatting(self):
+        path = 'mod/frontend/example.ts'
+        before, = frontend_hits({path: "type T = import('@/types').Outer.Inner"}, TS)
+        after, = frontend_hits({path: "\n\ntype T = import('@/types').Outer.\n    Inner"}, TS)
+        self.assertEqual((before.line, after.line), (1, 3))
+        self.assertEqual(before.fingerprint, after.fingerprint)
+
+
 if __name__ == '__main__':
     unittest.main()

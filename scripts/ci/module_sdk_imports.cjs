@@ -9,6 +9,10 @@ function bindingNames(bindings) {
   return bindings.elements.map(element => (element.propertyName ?? element.name).text);
 }
 
+function entityName(name) {
+  return ts.isQualifiedName(name) ? `${entityName(name.left)}.${name.right.text}` : name.text;
+}
+
 for (const [path, text] of Object.entries(sources)) {
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   for (const diagnostic of source.parseDiagnostics) {
@@ -35,7 +39,7 @@ for (const [path, text] of Object.entries(sources)) {
     } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
       target = node.argument.literal;
       kind = 'type-query';
-      if (node.qualifier) names = [node.qualifier.getText(source)];
+      if (node.qualifier) names = [entityName(node.qualifier)];
     } else if (ts.isCallExpression(node)) {
       if (node.expression.kind === ts.SyntaxKind.ImportKeyword) kind = 'import()';
       if (ts.isIdentifier(node.expression) && node.expression.text === 'require') kind = 'require()';
