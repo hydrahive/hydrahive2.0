@@ -9,9 +9,26 @@ from hydrahive.modules._manifest_sensitive import parse_sensitive_tools
 from hydrahive.modules._manifest_templates import parse_templates
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_CORE_VERSION_RE = re.compile(r"([0-9]+)\.([0-9]+)\.([0-9]+)")
+# Feste Rückfallanforderung für alte Manifeste, nicht die laufende Core-Version.
+_LEGACY_MIN_CORE_VERSION = "2.0.0"
 
 
 class ManifestError(Exception): ...
+
+
+def _core_version_segments(value: object) -> tuple[int, int, int]:
+    match = _CORE_VERSION_RE.fullmatch(value) if isinstance(value, str) else None
+    if match:
+        major, minor, patch = match.groups()
+        try:
+            return int(major), int(minor), int(patch)
+        except ValueError:
+            pass  # Auch überlange Ziffernfolgen sind Manifestfehler.
+    raise ManifestError(
+        "manifest.json: ungültiges min_core_version; erwartet: X.Y.Z (drei ganze Zahlen) / "
+        "invalid min_core_version; expected X.Y.Z (three integers)"
+    )
 
 
 def _persistent_paths(value: object) -> tuple[str, ...]:
@@ -50,7 +67,7 @@ class ModuleManifest:
     permissions: tuple[str, ...] = ()
     has_service: bool = False
     default_agent_tools: bool = False
-    min_core_version: str = "2.0.0"
+    min_core_version: str = _LEGACY_MIN_CORE_VERSION
     dependencies: tuple[str, ...] = ()
     persistent_paths: tuple[str, ...] = ()
     capabilities: tuple[CapabilitySpec, ...] = ()
@@ -63,6 +80,9 @@ class ModuleManifest:
     # Bereiche für den Agenten-Editor (docs/specs/agent-bereiche.md 4.1): Zuordnung oder neuer Bereich
     agent_areas: tuple[dict, ...] = ()
 
+    def requires_newer_core(self, installed: str) -> bool:
+        return _core_version_segments(self.min_core_version) > _core_version_segments(installed)
+
     @classmethod
     def load(cls, path: Path) -> "ModuleManifest":
         try:
@@ -74,6 +94,8 @@ class ModuleManifest:
                 raise ManifestError(f"manifest.json: Pflichtfeld '{key}' fehlt")
         if not _ID_RE.match(d["id"]):
             raise ManifestError(f"manifest.json: ungültige id {d['id']!r} (nur a-z0-9-)")
+        min_core_version = d.get("min_core_version", _LEGACY_MIN_CORE_VERSION)
+        _core_version_segments(min_core_version)
         return cls(
             id=d["id"], name=d["name"], version=str(d["version"]),
             description=str(d.get("description", "")),
@@ -81,7 +103,7 @@ class ModuleManifest:
             permissions=tuple(d.get("permissions", [])),
             has_service=bool(d.get("has_service", False)),
             default_agent_tools=bool(d.get("default_agent_tools", False)),
-            min_core_version=d.get("min_core_version", "2.0.0"),
+            min_core_version=min_core_version,
             dependencies=tuple(d.get("dependencies", [])),
             persistent_paths=_persistent_paths(d.get("persistent_paths", [])),
             capabilities=parse_capabilities(d["id"], d.get("capabilities"), ManifestError),
