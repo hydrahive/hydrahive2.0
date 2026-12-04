@@ -8,6 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
+from hydrahive._version import __version__
 from hydrahive.api.middleware.auth import require_auth
 from hydrahive.api.routes._system_checks import (
     check_db_writable,
@@ -38,7 +39,7 @@ def info(_: Annotated[tuple[str, str], Depends(require_auth)]) -> dict:
     db_path = settings.sessions_db
     db_size = db_path.stat().st_size if db_path.exists() else 0
     return {
-        "version": "2.0.0",
+        "version": __version__,
         "started_at": _start_time,
         "uptime_seconds": max(0.0, time.time() - _start_time),
         "python": sys.version.split()[0],

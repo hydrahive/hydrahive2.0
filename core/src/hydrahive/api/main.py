@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from hydrahive._version import __version__
 from hydrahive.api.lifespan import lifespan
 from hydrahive.api.middleware.upload_limit import ChatUploadLimitMiddleware
 from hydrahive.api.routes._agentlink_dashboard import router as agentlink_dashboard_router
@@ -132,7 +133,7 @@ _DOCS_ENABLED = os.environ.get("HH_ENABLE_DOCS", "").lower() in ("1", "true", "y
 
 app = FastAPI(
     title="HydraHive2",
-    version="2.0.0",
+    version=__version__,
     lifespan=lifespan,
     docs_url="/api/docs" if _DOCS_ENABLED else None,
     redoc_url=None,
@@ -309,7 +310,7 @@ def health() -> dict:
     commit, behind = current_status()
     return {
         "status": "ok",
-        "version": "2.0.0",
+        "version": __version__,
         "commit": commit,
         "update_behind": behind,
     }

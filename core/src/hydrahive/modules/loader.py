@@ -13,6 +13,7 @@ import sys
 import types
 from pathlib import Path
 
+from hydrahive._version import __version__
 from hydrahive.modules._manifest_templates import ensure_module_templates
 from hydrahive.modules.manifest import ManifestError, ModuleManifest
 from hydrahive.modules.context import ModuleContext
@@ -146,6 +147,14 @@ def _load_one(module_dir: Path) -> LoadedModule:
         manifest = ModuleManifest.load(module_dir / "manifest.json")
     except ManifestError as e:
         return LoadedModule(name=name, manifest=None, path=module_dir, error=str(e))
+
+    if manifest.requires_newer_core(__version__):
+        required = manifest.min_core_version
+        return LoadedModule(
+            name=name, manifest=manifest, path=module_dir,
+            error=f"Modul benötigt Core {required}, installiert ist {__version__}. / "
+                  f"Module requires Core {required}, installed: {__version__}.",
+        )
 
     if name.replace("-", "_") != manifest.id.replace("-", "_"):
         logger.warning("Modul-Verzeichnis %r weicht von manifest.id %r ab", name, manifest.id)
