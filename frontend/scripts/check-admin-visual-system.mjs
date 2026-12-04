@@ -69,7 +69,8 @@ const migratedFiles = [
 ]
 
 const forbidden = [
-  { label: "legacy box class", pattern: /className=(?:"|\{`)[^"`]*\bbox(?:\s|\b|-)/g },
+  // Match legacy class tokens, not the `box` suffix in approved tokens such as `bg-s-box`.
+  { label: "legacy box class", pattern: /className=(?:"|\{`)[^"`]*?(?<=["`\s:])box(?:-h|-b|-static)?(?=["`\s])/g },
   { label: "dynamic route color", pattern: /\brgbFor\s*\(/g },
   { label: "legacy --c accent", pattern: /["']--c["']|var\(--c\)/g },
   { label: "decorative gradient", pattern: /\b(?:bg-gradient|from-(?:violet|indigo|fuchsia|cyan|yellow|teal|purple|pink|orange|sky|red|green|blue|lime)-|to-(?:violet|indigo|fuchsia|cyan|yellow|teal|purple|pink|orange|sky|red|green|blue|lime)-)/g },
