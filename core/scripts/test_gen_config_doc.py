@@ -53,8 +53,10 @@ y = env_or_override("unregistered", "HH_OTHER", 12)
         self.assertIn("| `HH_VISIBLE` | `'code'`<br>`'gui'` |", doc)
         self.assertIn("| `visible` | Beschreibung fehlt |", doc)
         self.assertNotIn("unregistered", doc)
-        self.assertIn("core/src/example.py:2", doc)
-        self.assertIn("core/src/hydrahive/settings/editable.py:2", doc)
+        # Fundstellen sind nur Dateipfade; Zeilennummern verrutschen bei jeder Änderung und würden die CI grundlos röten.
+        self.assertIn("`core/src/example.py`", doc)
+        self.assertIn("`core/src/hydrahive/settings/editable.py`", doc)
+        self.assertNotRegex(doc, r"\.py:[0-9]+")
 
     def test_geheimnisse_unterdruecken_env_und_literal(self):
         names = {"HH_JWT_SECRET", "HH_MASTER_KEY", "HH_DATABASE_URL", "HH_API_TOKEN",
