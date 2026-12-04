@@ -13,6 +13,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
+from hydrahive._version import __version__
 from hydrahive.api.middleware.auth import AuthPrincipal, require_principal, require_session_principal
 from hydrahive.api.middleware.client_ip import client_ip
 from hydrahive.api.middleware.errors import coded
@@ -81,7 +82,7 @@ def remove_browser_key(key_id: str, principal: Annotated[AuthPrincipal, Depends(
 def browser_status(identity: Annotated[keys.BrowserIdentity, Depends(require_browser_key)]) -> dict:
     commit, _behind = current_status()
     return {"ok": True, "username": identity.username, "device_name": identity.device_name,
-            "version": "2.0.0", "commit": commit}
+            "version": __version__, "commit": commit}
 
 
 @router.get("/extension.zip")
