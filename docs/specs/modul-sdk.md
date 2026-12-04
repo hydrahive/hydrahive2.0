@@ -180,12 +180,19 @@ aktualisiert; die Zahl dient allein dazu, dass ein Modul „ich brauche mindeste
 4. **In kleinen Modul-PRs migrieren.** Pilot mit `uuid7`/`now_iso`, Workspace-Aufrufen und einem einfachen Frontend; dann weitere Module in fachlich zusammenhängenden Gruppen. Projektzugriffe und Medien-Provider in eigenen PRs mit Verhaltenstests; kein blindes Suchen/Ersetzen. Je PR: `min_core_version` und Modulversion prüfen, Tests/Build auf Mindest- und aktuellem Kern nachweisen, Allowlist-Einträge entfernen. Die vorbestehenden Kompatibilitätstests im Kern müssen weiter Modul-Main prüfen. Bis der Pilot freigegeben ist, keine breite Umstellung.
 5. **Altpfade erst separat bewerten.** Interne Dateien dürfen im Kern weiterhin Verwendung finden. Etwaige spätere Umbenennungen oder Löschungen brauchen eigenes Review, Ablösefrist, belegten Grep gegen Kern, `hydrahive2-modules@main` und `hydralink-work` sowie Prüfung der noch unterstützten Modulreleases. Eine leere Allowlist allein beweist nicht, dass Drittmodule keine Altpfade nutzen.
 
-## D3 – Entscheidungen für Till
+## D3 – Entscheidungen (Till, 04.12.2026: „alles wie empfohlen“)
 
-1. **Namen und Umfang:** `hydrahive.sdk.{projects,ids,time,llm,tools}` und `@/sdk` wie vorgeschlagen? Alternativ eine flache Python-Oberfläche; die fachliche Aufteilung hält das Wachsen überschaubar. Bestätigen, ob Credential-/Raw-Config-Zugriffe und Store-Mutationen außerhalb des stabilen Vertrags bleiben sollen; Empfehlung: ja, betroffene Verbraucher gezielt umbauen.
-2. **Release-Vertrag** (Regel siehe „Versionsregel für den Kern“, entschieden 04.12.2026; offen bleibt die Nummer der SDK-Erstfreigabe, nach der Regel eine Minor-Anhebung): Welche Kern-Version trägt die SDK-Erstfreigabe, und wie lange werden alte Importe nach angekündigter Ablösung gestützt? Empfehlung: Kern-Version ohne separate SDK-Nummer, nachvollziehbare Ablösefrist mit mindestens einem unterstützten Release als Übergang und keine Freigabe migrierter Module vor kompatiblem Kern.
-3. **Strenge der Ratsche:** Wie lange soll die Lint-Regel nur warnen, und wann wird sie Pflicht? Empfehlung: Warnmodus bis nach dem Pilot; Baseline-Wachstum von Anfang an verbieten, dann neue Funde in beiden Repos blockieren.
-4. **Zuschnitt der Modul-PRs:** Pro Modul oder nach Importfamilie bündeln? Empfehlung: mechanische, gleichartige Änderungen in kleinen Gruppen bündeln, fachliche Projekt-/Medienumbauten einzeln reviewen.
+1. **Namen und Umfang: entschieden.** `hydrahive.sdk.{projects,ids,time,llm,tools}` und `@/sdk`. Credential-/Raw-Config-Zugriffe und
+   Store-Mutationen bleiben außerhalb des stabilen Vertrags; betroffene Verbraucher werden gezielt umgebaut.
+2. **Release-Vertrag: entschieden.** Kern-Version ohne separate SDK-Nummer. Die SDK-Erstfreigabe ist nach der Versionsregel
+   (siehe oben) eine Minor-Anhebung (`2.0.0` → `2.1.0`), gesetzt im selben PR, der das SDK einführt. Alte Importe bleiben nach
+   angekündigter Ablösung mindestens ein Release als Übergang gestützt. Keine Freigabe migrierter Module vor kompatiblem Kern.
+3. **Strenge der Ratsche: entschieden.** Lint-Regel zuerst nur als Warnung, bis nach dem Pilot-Modul. Baseline-Wachstum ist von Anfang
+   an verboten. Danach werden neue Funde in beiden Repos blockiert.
+4. **Zuschnitt der Modul-PRs: entschieden.** Mechanische, gleichartige Änderungen in kleinen Gruppen bündeln; fachliche Projekt-/
+   Medienumbauten einzeln reviewen.
+
+Es gibt keine offenen Entscheidungen mehr; der Bau beginnt mit der Etappe „SDK und Versionsgrenze“ (siehe D4).
 
 ## D4 – Aufwand je Etappe
 
