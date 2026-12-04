@@ -24,6 +24,9 @@ def snapshot(call: dict) -> dict:
     """Was beim Modell ankommt, ohne Laufzeit-Zufälle (Arbeitsordner, Agent-ID/-Name im Prompt)."""
     import re
     stable = re.sub(r"Workspace: .*", "Workspace: <WS>", call["stable"])
+    # Instanz-Satz (docs/specs/instance-identity.md, Etappe 1) hängt vom Server ab – für den Vergleich mit dem
+    # Snapshot (vor dem Satz erzeugt) herausnehmen; dass er da ist, prüft test_instance_identity.py.
+    stable = re.sub(r"\n\nDu läufst auf dem HydraHive-Server `[^`]*` \(Host `[^`]*`\)\.", "", stable)
     return {"tools": [t["name"] for t in call["tools"]], "schemas": call["tools"], "stable": stable}
 
 

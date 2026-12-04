@@ -2,10 +2,31 @@
 from __future__ import annotations
 
 import os
+import re
+import socket
 from functools import cached_property
 from pathlib import Path
 
 from hydrahive.settings.overrides import env_or_override
+
+#: Zulässiges Muster für instance_name (docs/specs/instance-identity.md): kurz, lesbar in URLs/E-Mails/Prompts.
+INSTANCE_NAME_PATTERN = r"[a-z0-9-]{1,32}"
+_INSTANCE_NAME_RE = re.compile(rf"^{INSTANCE_NAME_PATTERN}$")
+_INSTANCE_NAME_FALLBACK = "hydrahive"
+
+
+def normalize_instance_name(raw: str) -> str:
+    """Beliebigen Text (z.B. `socket.gethostname()`) auf `[a-z0-9-]{1,32}` bringen.
+
+    Kleinschreibung, alles außer a-z0-9- wird zu `-`, mehrfache/führende/
+    nachgestellte `-` zusammengefasst, auf 32 Zeichen gekürzt. Leeres Ergebnis
+    (z.B. Hostname nur aus Sonderzeichen) fällt auf `hydrahive` zurück — nie
+    einen leeren instance_name liefern.
+    """
+    lowered = (raw or "").strip().lower()
+    collapsed = re.sub(r"[^a-z0-9-]+", "-", lowered).strip("-")
+    collapsed = re.sub(r"-{2,}", "-", collapsed)[:32].strip("-")
+    return collapsed or _INSTANCE_NAME_FALLBACK
 
 
 def _limit_seconds(env: str, default: float) -> float | None:
@@ -26,6 +47,24 @@ class _ServerMixin:
     @cached_property
     def port(self) -> int:
         return int(os.environ.get("HH_PORT", "8765"))
+
+    @cached_property
+    def hostname(self) -> str:
+        """Echter Hostname der Maschine (nicht normalisiert) — für den Systemprompt-Satz."""
+        try:
+            return socket.gethostname()
+        except OSError:
+            return ""
+
+    @property
+    def instance_name(self) -> str:
+        """Name dieses HydraHive-Servers (docs/specs/instance-identity.md). GUI-editierbar (Admin → System),
+        Standard = normalisierter Hostname. Kein cached_property: ein GUI-Override muss sofort greifen, ohne
+        Neustart — und `env_or_override` liest sowieso jedes Mal frisch aus overrides.json."""
+        raw = env_or_override("instance_name", "HH_INSTANCE_NAME", "").strip()
+        if raw and _INSTANCE_NAME_RE.fullmatch(raw):
+            return raw
+        return normalize_instance_name(raw or self.hostname)
 
     @cached_property
     def secret_key(self) -> str:

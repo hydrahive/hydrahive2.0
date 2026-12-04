@@ -12,6 +12,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+#: Muster für instance_name (docs/specs/instance-identity.md). Eigenständig hier definiert (nicht aus
+#: settings._services importiert), um den Zirkelimport editable → _services → overrides → editable zu vermeiden;
+#: `settings._services.INSTANCE_NAME_PATTERN` muss mit diesem String identisch bleiben.
+_INSTANCE_NAME_PATTERN = "[a-z0-9-]{1,32}"
+
 
 @dataclass(frozen=True)
 class EditableSetting:
@@ -22,6 +27,7 @@ class EditableSetting:
     label: str
     default: str = ""
     help: str = ""
+    pattern: str = ""   # optional: regex (re.fullmatch), vom PUT-Endpoint geprüft (leer = keine Prüfung)
 
 
 EDITABLE_SETTINGS: list[EditableSetting] = [
@@ -64,6 +70,10 @@ EDITABLE_SETTINGS: list[EditableSetting] = [
                     "true", help="Der Hilfe-Assistent kann Fehler mit den echten Fehlerdaten an issue@hydrahive.org "
                     "melden – immer erst nach Vorschau und Klick des Nutzers, über das Mailkonto oben."),
     EditableSetting("update_check_enabled", "HH_UPDATE_CHECK_ENABLED", "bool", "System", "Update-Check aktiv", "true"),
+    EditableSetting("instance_name", "HH_INSTANCE_NAME", "string", "System", "Instanzname",
+                    help="Name dieses Servers (nur a-z0-9-, bis 32 Zeichen). Erscheint im Systemprompt jedes "
+                    "Agenten, als Vorschlag im Kopplungscode für die Server-Kopplung und im Commit-Autor von "
+                    "shell_exec. Leer = Hostname, automatisch passend normalisiert.", pattern=_INSTANCE_NAME_PATTERN),
     EditableSetting("agent_goal_required", "HH_AGENT_GOAL_REQUIRED", "bool", "Agenten",
                     "Projektarbeit nur mit Zieldokument", "0",
                     help="Wenn an: Ein Agent darf einen Projekt-Agenten nur dann mit Bauen, Reparieren oder Umbauen "

@@ -154,7 +154,8 @@ def test_integrity_observation_veraendert_stable_prompt_nicht():
 
     assert first == second
     assert "integrity" not in first.lower()
-    assert len(first) == len("CACHE_BASELINE\n\nWorkspace: /var/lib/hydrahive2/workspaces/test")
+    from hydrahive.runner.system_prompt import _instance_sentence
+    assert first == f"CACHE_BASELINE\n\n{_instance_sentence()}\n\nWorkspace: /var/lib/hydrahive2/workspaces/test"
 
 
 def test_integrity_metadata_wird_nicht_ans_llm_gesendet():

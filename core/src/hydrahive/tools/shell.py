@@ -2,11 +2,16 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 
 from hydrahive.tools import _launcher_container, _shell_guard
 from hydrahive.tools.base import Tool, ToolContext, ToolResult
 
 logger = logging.getLogger(__name__)
+
+#: Steuerzeichen (inkl. Zeilenumbrüche) und spitze Klammern raus — Git interpretiert `<>` als Anfang/Ende der
+#: E-Mail-Adresse im Autor-Header; ein Agent-Name mit `<...>` könnte sonst eine andere Adresse einschleusen.
+_UNSAFE_AUTHOR_CHARS = re.compile(r"[\x00-\x1f\x7f<>]")
 
 
 _DESCRIPTION = (
@@ -145,6 +150,39 @@ def _resolve_gitea_token(ctx: ToolContext) -> str | None:
     return None
 
 
+def _clean_author_name(raw: str) -> str:
+    """Steuerzeichen/Spitzklammern raus (siehe `_UNSAFE_AUTHOR_CHARS`), auf einen vernünftigen Fallback,
+    wenn danach nichts Brauchbares übrig bleibt."""
+    cleaned = _UNSAFE_AUTHOR_CHARS.sub("", raw).strip()
+    return cleaned or "HydraHive-Agent"
+
+
+def _git_author_env(ctx: ToolContext) -> dict:
+    """GIT_AUTHOR/COMMITTER_NAME/EMAIL für diesen Lauf (docs/specs/instance-identity.md, Etappe 2).
+
+    Name: `<Agent-Name> (<instance_name>)` — menschenlesbar, auch bei mehreren gleichnamigen Agenten auf
+    verschiedenen Servern unterscheidbar. E-Mail bewusst NUR mit der Agent-ID (nicht dem -Namen): die ID ist
+    stabil und eindeutig, auch wenn zwei Agenten umbenannt werden oder gleich heißen; die Adresse ist ohnehin
+    keinem echten Konto zugeordnet (siehe Spec — keine GitHub-Benachrichtigungen).
+    Fehlt der Agent (z.B. Agent-zu-Agent-Testlauf ohne persistierte Config), bleibt es beim bisherigen
+    Verhalten: kein Eintrag, Git nimmt die repo-lokale/globale Config.
+    """
+    from hydrahive.agents import config as agent_config
+    from hydrahive.settings import settings
+
+    agent = agent_config.get(ctx.agent_id)
+    if not agent:
+        return {}
+    agent_name = _clean_author_name(str(agent.get("name") or ctx.agent_id))
+    instance = settings.instance_name
+    author_name = f"{agent_name} ({instance})"
+    author_email = f"{ctx.agent_id}@{instance}.hydrahive.local"
+    return {
+        "GIT_AUTHOR_NAME": author_name, "GIT_AUTHOR_EMAIL": author_email,
+        "GIT_COMMITTER_NAME": author_name, "GIT_COMMITTER_EMAIL": author_email,
+    }
+
+
 def _build_env(ctx: ToolContext) -> dict:
     denylist = _env_denylist()
     env = {k: v for k, v in os.environ.items() if k not in denylist}
@@ -162,6 +200,9 @@ def _build_env(ctx: ToolContext) -> dict:
     port = preview_port.for_shell(ctx.project_id)
     if port is not None:
         env["HH_PREVIEW_PORT"] = str(port)
+    # Commit-Autor pro Agent (docs/specs/instance-identity.md, Etappe 2): Env hat bei Git Vorrang vor
+    # repo-lokaler `git config user.*` — überstimmt damit die feste „Hydrahive DEV Agent“-Einstellung.
+    env.update(_git_author_env(ctx))
     return env
 
 

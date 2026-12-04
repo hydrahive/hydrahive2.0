@@ -6,6 +6,7 @@
     "HH_DATABASE_URL": "Der Kern führt den Namen in der Shell-Sperrliste und liest ihn zur Schwärzung. Ein direkter Zugriff zur Konfiguration der Kern-Datenbank ist nicht vorhanden.",
     "HH_DATA_DIR": "Basisverzeichnis für persistente Daten des Kerns, unter anderem Projekt-Workspaces und lokale Datenbanken.",
     "HH_INITIAL_ADMIN_PASSWORD": "Passwort für das beim ersten Start angelegte Administratorkonto. Es ändert kein bestehendes Konto.",
+    "HH_INSTANCE_NAME": "Name dieses HydraHive-Servers (a-z0-9-, bis 32 Zeichen). Erscheint im Systemprompt der Agenten, als Namensvorschlag im Kopplungscode und im Commit-Autor von shell_exec. Leer = normalisierter Hostname. Auch unter Admin → System einstellbar.",
     "HH_JWT_SECRET": "Der Kern führt den Namen in der Shell-Sperrliste und liest ihn zur Schwärzung. Für die JWT-Signatur nutzt der Kern stattdessen `HH_SECRET_KEY`.",
     "HH_MASTER_KEY": "Schlüssel für die Verschlüsselung gespeicherter Zugangsdaten. Die Umgebungsvariable erwartet 32 hexadezimal kodierte Bytes.",
     "HH_PG_MIRROR_DSN": "Verbindungsangabe für den optionalen PostgreSQL-Spiegel. Nur wenn sie gesetzt ist, initialisiert der Kern den Spiegel beim Start.",

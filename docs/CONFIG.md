@@ -69,6 +69,7 @@ den Namen beim Nachtragen aus der Bestandsliste entfernen.
 | `HH_HOMEASSISTANT_URL` | — | `core/src/hydrahive/settings/editable.py` | `homeassistant_url` | Beschreibung fehlt |
 | `HH_HOST` | `'127.0.0.1'` | `core/src/hydrahive/settings/_services.py` | — | Beschreibung fehlt |
 | `HH_INITIAL_ADMIN_PASSWORD` | Geheimnis | `core/src/hydrahive/api/lifespan.py` | — | Passwort für das beim ersten Start angelegte Administratorkonto. Es ändert kein bestehendes Konto. |
+| `HH_INSTANCE_NAME` | `''` | `core/src/hydrahive/settings/_services.py`<br>`core/src/hydrahive/settings/editable.py` | `instance_name` | Name dieses HydraHive-Servers (a-z0-9-, bis 32 Zeichen). Erscheint im Systemprompt der Agenten, als Namensvorschlag im Kopplungscode und im Commit-Autor von shell_exec. Leer = normalisierter Hostname. Auch unter Admin → System einstellbar. |
 | `HH_INTERNAL_URL` | — | `core/src/hydrahive/settings/_services.py` | — | Beschreibung fehlt |
 | `HH_JWT_EXPIRE_MINUTES` | `'1440'` | `core/src/hydrahive/settings/_services.py` | — | Beschreibung fehlt |
 | `HH_JWT_SECRET` | Geheimnis | `core/src/hydrahive/tools/shell.py` | — | Der Kern führt den Namen in der Shell-Sperrliste und liest ihn zur Schwärzung. Für die JWT-Signatur nutzt der Kern stattdessen `HH_SECRET_KEY`. |

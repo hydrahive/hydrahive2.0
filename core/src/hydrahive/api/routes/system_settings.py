@@ -2,9 +2,12 @@
 
 Schreibt Overrides in `config_dir/overrides.json` (Auflösung Override → Env →
 Default, siehe `settings.overrides`). Secrets werden maskiert ausgeliefert.
+Settings mit `pattern` (z.B. `instance_name`) werden vor dem Schreiben per
+`re.fullmatch` geprüft — ein ungültiger Wert landet nie im Override.
 """
 from __future__ import annotations
 
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -77,5 +80,7 @@ def update_setting(key: str, body: SettingUpdate) -> dict:
     if value == "":
         overrides.clear_override(key)  # zurück auf Env/Default
     else:
+        if s.pattern and not re.fullmatch(s.pattern, value):
+            raise coded(status.HTTP_400_BAD_REQUEST, "setting_invalid_value", key=key)
         overrides.set_override(key, value)
     return _serialize(key)
