@@ -49,7 +49,7 @@ jobs:
           fi
           echo "$files" | sed 's/^/  /'
           # Gleiche Pfade wie der frühere paths-Filter.
-          if echo "$files" | grep -qE '^(core/src/|core/pyproject\.toml$|frontend/src/|frontend/package(-lock)?\.json$|frontend/tsconfig[^/]*\.json$|frontend/vite\.config\.ts$|frontend/scripts/gen-modules\.mjs$|scripts/ci/(module_tests\.sh|check_module_core_versions\.py)$|\.github/workflows/module-tests\.yml$)'; then
+          if echo "$files" | grep -qE '^(core/src/|core/pyproject\.toml$|frontend/src/|frontend/package(-lock)?\.json$|frontend/tsconfig[^/]*\.json$|frontend/vite\.config\.ts$|frontend/scripts/gen-modules\.mjs$|scripts/ci/(module_tests\.sh|check_module_core_versions\.py|check_module_sdk_imports\.py|module_sdk_[^/]+|test_module_sdk_[^/]+)$|\.github/workflows/module-tests\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "→ Modul-Tests laufen"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "→ keine modulrelevante Änderung, Modul-Tests übersprungen (grün)"
@@ -133,6 +133,12 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node scripts/gen-emotes.mjs
+      - name: Modul-SDK-Scanner testen
+        if: needs.relevanz.outputs.run == 'true'
+        run: python3 -m unittest discover -s scripts/ci -p 'test_module_sdk*.py' -v
+      - name: Modul-SDK-Importe als Warnungen melden
+        if: needs.relevanz.outputs.run == 'true'
+        run: python3 scripts/ci/check_module_sdk_imports.py "$MODS" --ref refs/remotes/origin/main --warn-only
       - name: tsc (Kern + alle Module) und vitest je Modul
         if: needs.relevanz.outputs.run == 'true'
         run: scripts/ci/module_tests.sh frontend
