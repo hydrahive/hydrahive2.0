@@ -67,3 +67,23 @@ def test_missing_min_core_version_keeps_legacy_default(tmp_path):
     path = tmp_path / "manifest.json"
     path.write_text('{"id":"legacy","name":"Legacy","version":"1.0.0"}')
     assert ModuleManifest.load(path).min_core_version == "2.0.0"
+
+
+def test_admin_module_list_includes_core_version_error(client, admin_headers, tmp_path, monkeypatch):
+    from hydrahive.api.routes import modules
+
+    folder = tmp_path / "future-ui"
+    _write_manifest(folder, "99.0.0")
+    rejected = loader._load_one(folder)
+    monkeypatch.setattr(modules, "REGISTRY", {rejected.name: rejected})
+    monkeypatch.setattr(modules.hub_client, "refresh", lambda: None)
+    monkeypatch.setattr(modules.hub_client, "read_hub_index", lambda: {"modules": []})
+    monkeypatch.setattr(modules.installer, "available_version", lambda _: None)
+
+    response = client.get("/api/admin/modules", headers=admin_headers)
+
+    assert response.status_code == 200
+    entry, = response.json()["modules"]
+    assert entry["installed"] and not entry["loaded"]
+    assert entry["error"] == rejected.error
+    assert "99.0.0" in entry["error"] and "2.0.0" in entry["error"]

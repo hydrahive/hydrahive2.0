@@ -49,7 +49,7 @@ jobs:
           fi
           echo "$files" | sed 's/^/  /'
           # Gleiche Pfade wie der frühere paths-Filter.
-          if echo "$files" | grep -qE '^(core/src/|core/pyproject\.toml$|frontend/src/|frontend/package(-lock)?\.json$|frontend/tsconfig[^/]*\.json$|frontend/vite\.config\.ts$|frontend/scripts/gen-modules\.mjs$|scripts/ci/module_tests\.sh$|\.github/workflows/module-tests\.yml$)'; then
+          if echo "$files" | grep -qE '^(core/src/|core/pyproject\.toml$|frontend/src/|frontend/package(-lock)?\.json$|frontend/tsconfig[^/]*\.json$|frontend/vite\.config\.ts$|frontend/scripts/gen-modules\.mjs$|scripts/ci/(module_tests\.sh|check_module_core_versions\.py)$|\.github/workflows/module-tests\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"; echo "→ Modul-Tests laufen"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "→ keine modulrelevante Änderung, Modul-Tests übersprungen (grün)"
@@ -88,6 +88,9 @@ jobs:
           # [dev] bringt pytest-asyncio (und xdist) mit; bcrypt und ruff wie im Modul-Repo.
           pip install --quiet -e "core/[dev]"
           pip install --quiet bcrypt ruff
+      - name: Modul-Manifeste gegen Core-Version prüfen
+        if: needs.relevanz.outputs.run == 'true' && matrix.shard == 1
+        run: PYTHONPATH="$KERN/core/src" python scripts/ci/check_module_core_versions.py "$MODS"
       - name: ffmpeg (falls ein Modul des Teils es braucht)
         if: needs.relevanz.outputs.run == 'true'
         run: |
