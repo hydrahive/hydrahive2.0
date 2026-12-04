@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hydrahive-core"
-dynamic = ["version"]
+version = "2.0.0"
 requires-python = ">=3.12"
 dependencies = [
     # Obergrenze <0.137: FastAPI 0.137.0 brachte einen Route-Tree-Refactor
@@ -94,9 +94,6 @@ pythonpath = ["src"]
 
 [project.scripts]
 hydrahive = "hydrahive.api.main:run"
-
-[tool.hatch.version]
-path = "src/hydrahive/_version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/hydrahive"]

@@ -87,7 +87,8 @@ def _modules() -> str:
 def _version() -> str:
     from hydrahive.api.version import current_status
     commit, _ = current_status()
-    return f"2.0.0 (Commit {(commit or '?')[:8]})"
+    from hydrahive._version import __version__
+    return f"{__version__} (Commit {(commit or '?')[:8]})"
 
 
 def _system() -> str:
