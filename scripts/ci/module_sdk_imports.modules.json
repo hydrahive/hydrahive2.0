@@ -36,6 +36,7 @@
   ["bild3d/frontend/errors.ts", "@/i18n", ["default"], "frontend:import", 1],
   ["bild3d/frontend/studio/CreateTab.tsx", "@/features/cockpit/CockpitButton", ["CockpitButton"], "frontend:import", 1],
   ["bild3d/frontend/studio/PrepareTab.tsx", "@/features/cockpit/CockpitButton", ["CockpitButton"], "frontend:import", 1],
+  ["bild3d/frontend/studio/PrintBox.tsx", "@/features/cockpit/CockpitButton", ["CockpitButton"], "frontend:import", 1],
   ["bild3d/frontend/studio/PrinterTab.tsx", "@/features/cockpit/CockpitButton", ["CockpitButton"], "frontend:import", 1],
   ["bild3d/frontend/studio/StudioPage.tsx", "@/features/cockpit/CockpitShell", ["CockpitShell"], "frontend:import", 1],
   ["bild3d/frontend/studio/StudioPage.tsx", "@/features/cockpit/CockpitTopbar", ["CockpitTopbar"], "frontend:import", 1],

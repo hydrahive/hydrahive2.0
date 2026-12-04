@@ -7,7 +7,7 @@ from collections import Counter
 def load_baseline(text: str) -> Counter:
     rows = json.loads(text)
     if not isinstance(rows, list):
-        raise ValueError('Baseline muss eine Liste von Einträgen sein')
+        raise TypeError('Baseline muss eine Liste von Einträgen sein')
     baseline = Counter()
     for row in rows:
         if not isinstance(row, list) or len(row) != 5:

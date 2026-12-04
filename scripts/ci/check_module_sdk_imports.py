@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Modulimporte offline melden; nur die Baseline-Ratsche liefert Exit 1."""
 
 import argparse
@@ -120,7 +119,7 @@ def main() -> int:
             print(f'Baseline erzeugt: {len(actual)} Schlüssel, {sum(actual.values())} Treffer')
             return 0
         return check(args, actual)
-    except (OSError, ValueError, SyntaxError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, TypeError, SyntaxError, subprocess.CalledProcessError) as error:
         print(f'Scan nicht ausführbar: {error}', file=sys.stderr)
         return 2
 

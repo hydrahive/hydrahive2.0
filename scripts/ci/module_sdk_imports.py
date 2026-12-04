@@ -33,7 +33,7 @@ def python_hits(path: str, source: bytes) -> list[Hit]:
             kind = 'python:import'
             for alias in node.names:
                 if _private(alias.name):
-                    targets[alias.name]  # Ein Treffer pro Ziel und Anweisung.
+                    targets.setdefault(alias.name, [])  # Ein Treffer pro Ziel und Anweisung.
         elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
             kind = 'python:from'
             for alias in node.names:

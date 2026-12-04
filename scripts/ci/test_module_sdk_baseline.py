@@ -40,7 +40,7 @@ class BaselineTests(unittest.TestCase):
         self.git('commit', '-qm', 'Modulquellen für Test festhalten')
 
     def run_scan(self, *args):
-        return subprocess.run([sys.executable, SCAN, self.repo, *args], capture_output=True, text=True)
+        return subprocess.run([sys.executable, SCAN, self.repo, *args], check=False, capture_output=True, text=True)
 
     def check_scan(self, code, *messages):
         result = self.run_scan('--baseline', self.baseline)

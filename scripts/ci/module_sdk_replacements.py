@@ -7,10 +7,14 @@ PYTHON = {
         'WORKSPACE_DIR_MODE': 'projects.ensure_workspace (statt direkter Modusprüfung)',
     },
     'hydrahive.db._utils': {'uuid7': 'ids.uuid7', 'now_iso': 'time.now_iso'},
-    'hydrahive.llm._config': {'get_default_model': 'llm.get_default_model'},
-    'hydrahive.projects._config_io': {'get_project': 'projects.get_project', 'list_projects': 'projects.list_projects'},
+    'hydrahive.llm._config': {'get_default': 'llm.get_default_model'},
+    'hydrahive.projects._config_io': {
+        'get': 'projects.get_project (Principal und ProjectSummary beachten)',
+        'list_all': 'projects.list_projects (Sichtbarkeit über Principal)',
+        'list_for_user': 'projects.list_projects (Sichtbarkeit über Principal)',
+    },
     'hydrahive.runner._project_tool_scope': {
-        'scope_project_tools': 'tools.scope_project_tools',
+        'scope_tools': 'tools.scope_project_tools (ProjectSummary statt Rohkonfiguration)',
         'CONTAINER_ALLOWED': 'tools.scope_project_tools (statt Zugriff auf die interne Liste)',
     },
 }
@@ -24,15 +28,14 @@ FRONTEND = {
     '@/features/cockpit/CockpitShell': 'CockpitShell',
     '@/features/cockpit/admin/ui/AdminDialog': 'AdminDialog',
     '@/modules/types': 'benötigte Modultypen',
+    '@/i18n/HelpButton': 'HelpButton',
+    '@/shared/module-icon': 'moduleIcon',
 }
 
 
 def sdk_hint(hit) -> str:
     if hit.kind.startswith('frontend:'):
         feature = FRONTEND.get(hit.target)
-        component = hit.target.rsplit('/', 1)[-1]
-        if not feature and component in {'HelpButton', 'moduleIcon'}:
-            feature = component
         return f'SDK-Ersatz: @/sdk (geplant: {feature})' if feature else 'kein SDK-Ersatz'
     exports = PYTHON.get(hit.target, {})
     names = hit.names
