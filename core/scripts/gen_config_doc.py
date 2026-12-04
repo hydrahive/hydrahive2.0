@@ -68,7 +68,8 @@ def build(root: Path, descriptions: dict[str, str]) -> tuple[str, set[str]]:
         else:
             defaults = "<br>".join(_code(x) for x in sorted({e.default for e in entries if e.default is not None}))
         gui = "<br>".join(_code(x) for x in sorted({e.gui_key for e in entries if e.gui_key}))
-        locations = "<br>".join(_code(f"{path}:{line}") for path, line in sorted({(e.path, e.line) for e in entries}))
+        # Nur Dateipfade, keine Zeilennummern: sie verrutschen bei jeder harmlosen Änderung und machen die Prüfung rot.
+        locations = "<br>".join(_code(str(path)) for path in sorted({str(e.path) for e in entries}))
         description = _cell(descriptions.get(name, "").strip() or "Beschreibung fehlt")
         lines.append(f"| `{name}` | {defaults or '—'} | {locations} | {gui or '—'} | {description} |\n")
     return "".join(lines), set(by_name)
