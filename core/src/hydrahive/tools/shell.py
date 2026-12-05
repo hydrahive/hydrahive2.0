@@ -4,7 +4,7 @@ import logging
 import os
 import re
 
-from hydrahive.tools import _launcher_container, _shell_guard
+from hydrahive.tools import _launcher_container, _shell_guard, _shell_output_file
 from hydrahive.tools.base import Tool, ToolContext, ToolResult
 
 logger = logging.getLogger(__name__)
@@ -222,6 +222,13 @@ def _rewrite_cmd(cmd: str) -> str:
     return cmd
 
 
+def _secrets_for(ctx: ToolContext) -> set[str]:
+    """Wie runner/dispatcher.execute_tool: System + Agent + Nutzer (lazy, nur wenn eine Datei geschrieben wird)."""
+    from hydrahive.credentials import redaction
+    return (redaction.secret_values() | redaction.agent_secret_values(ctx.agent_id)
+            | redaction.user_secret_values(ctx.user_id))
+
+
 async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
     cmd = args.get("cmd", "").strip()
     if not cmd:
@@ -244,11 +251,15 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
             "lange Jobs im Hintergrund mit `befehl > log 2>&1 &` und lies danach das Log."
         )
 
+    # Volle Ausgabe (Datei im Workspace) mit denselben Secret-Werten schwärzen wie das Tool-Ergebnis im Dispatcher
+    token = _shell_output_file.use_secrets(lambda: _secrets_for(ctx))
     try:
         launcher = _launcher_container.launcher_for(ctx)
         res = await launcher.run(cmd, cwd=ctx.workspace, timeout=timeout, env=_build_env(ctx))
     except _launcher_container.ExecutionUnavailable as e:
         return ToolResult.fail(f"{e.code}: Befehl nicht ausgeführt – Ausführungsort des Projekts nicht verfügbar.")
+    finally:
+        _shell_output_file.reset_secrets(token)
 
     output = {
         "exit_code": res.exit_code,
