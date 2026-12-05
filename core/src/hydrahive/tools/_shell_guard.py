@@ -170,7 +170,8 @@ def _pipeline_words(seg: str) -> list[str]:
             # `sudo -u x curl …` / `runuser -u x sh`: ab dem ersten Lader/Interpreter zählt der Befehl; ohne einen
             # (`su postgres` liest Befehle von stdin) gilt das Stück wie `sudo` als Empfänger (Review #886).
             j = next((k for k, w in enumerate(inner) if k and _base(w) in _dl._FETCHERS | _dl._INTERPRETERS), None)
-            return inner[j:] if j else ["sudo"]
+            # Interpreter allein: dessen Argumente sind oft der Benutzername (`su -s /bin/bash postgres`) → stdin-Leser.
+            return (inner[j:] if _base(inner[j]) in _dl._FETCHERS else [inner[j]]) if j else ["sudo"]
         return inner
     return ws
 
