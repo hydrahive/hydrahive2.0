@@ -15,6 +15,8 @@ import shutil
 import struct
 import termios
 
+from hydrahive._tasks import spawn
+
 logger = logging.getLogger(__name__)
 
 
@@ -51,7 +53,7 @@ class ConsoleSession:
 
         self._loop.add_reader(master, self._on_master_readable)
         # Hintergrund-Task der auf den Prozess-Exit wartet
-        asyncio.create_task(self._watch_exit())
+        spawn(self._watch_exit())
 
     def _on_master_readable(self) -> None:
         if self._master_fd is None:
@@ -65,7 +67,7 @@ class ConsoleSession:
             self._cleanup_reader()
             return
         if self._on_output:
-            asyncio.create_task(self._on_output(data))
+            spawn(self._on_output(data))
 
     def _cleanup_reader(self) -> None:
         if self._master_fd is not None:

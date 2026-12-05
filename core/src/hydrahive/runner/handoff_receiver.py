@@ -15,6 +15,8 @@ import asyncio
 import logging
 from dataclasses import dataclass
 
+from hydrahive._tasks import spawn
+
 from hydrahive.agentlink import signing
 from hydrahive.agentlink.checkpoints import checkpoint_finding
 from hydrahive.agentlink.client import get_state
@@ -106,7 +108,7 @@ async def handle(event: WSEvent) -> None:
         from hydrahive.agentlink.runtime_profiles import depth_from_reason
         caller_depth = depth_from_reason(reason)
         handoff_session.mark_started(prepared.session_id)
-        asyncio.create_task(
+        spawn(
             _run_and_reply(
                 state, prepared.session_id, prepared.handoff_id,
                 run_timeout=prepared.timeout_seconds, resumed=prepared.resumed,

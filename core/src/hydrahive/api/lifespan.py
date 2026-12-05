@@ -12,6 +12,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from hydrahive._tasks import spawn
+
 from hydrahive.agents import bootstrap as agent_bootstrap
 from hydrahive.agentlink import client as agentlink_client
 from hydrahive.runner import handoff_receiver
@@ -164,13 +166,13 @@ async def lifespan(app: FastAPI):
     # Shares einmalig wieder hochziehen. Im Executor, damit ein träger
     # Fileserver den Start nicht blockiert.
     from hydrahive.smbmounts.reconcile import reconcile_mounts_on_start
-    asyncio.create_task(asyncio.to_thread(reconcile_mounts_on_start))
+    spawn(asyncio.to_thread(reconcile_mounts_on_start))
     # System-Archiv + Samba-Freigabe einrichten – ohne Installer, auf jedem Server (archiv-system.md).
     from hydrahive.archive import jobs as archive_jobs
     async def _archive_start() -> None:
         await archive_jobs.on_start()                # halben Umzug + Lösch-Auftrag nach Neustart (Etappe 1b/2)
         await asyncio.to_thread(archive_jobs.after_start)   # Ordner + Freigabe, dann Kopie aufs NAS (Etappe 1/3)
-    asyncio.create_task(_archive_start())
+    spawn(_archive_start())
     if settings.pg_mirror_dsn:
         await pg_mirror.init()
     from hydrahive.skills.loader import install_system_defaults
@@ -221,11 +223,11 @@ async def lifespan(app: FastAPI):
     agent_bootstrap.migrate_tools(include_module_defaults=True)
     # Tool-Katalog (docs/specs/tool-skill-katalog.md): nach allen Tool-Registrierungen, im Hintergrund.
     from hydrahive.catalog.index import warm_catalog
-    asyncio.create_task(warm_catalog(), name="catalog-warm")
+    spawn(warm_catalog(), name="catalog-warm")
     from hydrahive.llm import registry as llm_registry
     # Hintergrund-Warm: blockiert den Start nicht (Provider-Fetch-Timeouts);
     # validate ist failopen während des kurzen kalten Fensters.
-    asyncio.create_task(llm_registry.awarm())
+    spawn(llm_registry.awarm())
     load_butler_builtins()
     from hydrahive.modules.butler_bridge import register_module_butler_subtypes
     register_module_butler_subtypes()
@@ -288,7 +290,7 @@ async def lifespan(app: FastAPI):
     if settings.discord_enabled:
         discord_adapter = DiscordAdapter()
         register_channel(discord_adapter)
-        asyncio.create_task(discord_adapter.auto_reconnect_all())
+        spawn(discord_adapter.auto_reconnect_all())
 
     wa_bridge: BridgeProcess | None = None
     wa_adapter: WhatsAppAdapter | None = None
@@ -303,7 +305,7 @@ async def lifespan(app: FastAPI):
         if await wa_bridge.start():
             wa_adapter = WhatsAppAdapter(settings.whatsapp_bridge_url, wa_secret)
             register_channel(wa_adapter)
-            asyncio.create_task(_whatsapp_auto_reconnect(wa_adapter))
+            spawn(_whatsapp_auto_reconnect(wa_adapter))
         else:
             wa_bridge = None
 

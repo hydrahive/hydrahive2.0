@@ -5,6 +5,8 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 
+from hydrahive._tasks import spawn
+
 logger = logging.getLogger(__name__)
 
 
@@ -36,7 +38,7 @@ async def run_loop(stop: asyncio.Event) -> None:
                 if is_run_hour(cfg.run_hour) and last_run_date != today:
                     logger.info("zahnfee: tageszeit erreicht, starte runner")
                     last_run_date = today
-                    asyncio.create_task(runner.run_all(), name="zahnfee-runner")
+                    spawn(runner.run_all(), name="zahnfee-runner")
                     # Proaktiver Recall (L2): Cards aus den Sessions des Tages
                     # konsolidieren — Schlaf-Batch, reuse des Zahnfee-Tages-Ticks.
                     # Nur mit konfiguriertem Modell (sonst kein LLM-Verdichten).
@@ -46,7 +48,7 @@ async def run_loop(stop: asyncio.Event) -> None:
                     card_chain = system_chain("lehren", cfg.model or None)
                     if card_chain:
                         from hydrahive.cards.consolidate import consolidate_recent
-                        asyncio.create_task(
+                        spawn(
                             consolidate_recent(cfg.lookback_hours, card_chain[0]),
                             name="cards-consolidate",
                         )
@@ -54,7 +56,7 @@ async def run_loop(stop: asyncio.Event) -> None:
                     # Gesamtindex event_docs – docs/specs/datamining-volltext-werkzeuge.md, datamining-gesamtindex.md
                     from hydrahive.db import mirror
                     if mirror._pool is not None:
-                        asyncio.create_task(_nightly_index(mirror._pool), name="mirror-fulltext")
+                        spawn(_nightly_index(mirror._pool), name="mirror-fulltext")
         except Exception as e:
             logger.warning("zahnfee scheduler fehler: %s", e)
 
