@@ -122,10 +122,13 @@ def test_spaete_ausgabe_eines_hintergrundprozesses_blockiert_nicht(loop, tmp_pat
 
 @pytest.mark.parametrize("loop", LOOPS)
 def test_grosse_ausgabe_kommt_vollstaendig_an(loop, tmp_path):
+    """Über der Lesegrenze (2 MB) kommt nur das Ende in den Speicher, die volle Ausgabe als Datei im Workspace
+    (Ziel review-dez-2026.md, Auftrag 3 G4)."""
     res = _run(loop, "head -c 3000000 /dev/zero | tr '\\0' a; echo; echo fehler >&2", tmp_path)
     assert res.exit_code == 0
-    assert res.stdout.count("a") == 3_000_000
-    assert res.stderr.strip() == "fehler"
+    assert res.stdout.split(" …]\n", 1)[1].count("a") == 2 * 1024 * 1024 - 1   # Ende: 2 MB minus \n
+    assert Path(res.stdout_file).read_bytes().count(b"a") == 3_000_000
+    assert res.stderr.strip() == "fehler" and res.stderr_file is None
 
 
 @pytest.mark.parametrize("loop", LOOPS)

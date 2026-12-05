@@ -11,6 +11,7 @@ import json
 from typing import Any
 
 from hydrahive.llm import client as llm_client
+from hydrahive.llm._anthropic_client_cache import get_client
 from hydrahive.runner._anthropic_sanitize import strip_foreign_blocks
 
 
@@ -96,17 +97,16 @@ def build_anthropic_kwargs(
     letzten Tool. apply_effort wird mit angewendet. Die Aufrufer unterscheiden
     sich danach nur in .create() vs .stream() + dem temperature-Retry.
     """
-    import anthropic as _anthropic
     from hydrahive.llm._anthropic import apply_effort
 
     is_oauth = key.startswith("sk-ant-oat")
     if is_oauth:
-        client = _anthropic.AsyncAnthropic(
-            api_key="", auth_token=key, timeout=300.0,
+        client = get_client(
+            auth_token=key, timeout=300.0,
             default_headers=llm_client._ANTHROPIC_OAUTH_HEADERS,
         )
     else:
-        client = _anthropic.AsyncAnthropic(api_key=key, timeout=300.0)
+        client = get_client(api_key=key, timeout=300.0)
 
     system_blocks: list[dict[str, Any]] = []
     if is_oauth:
@@ -149,10 +149,9 @@ def build_minimax_kwargs(
     """Baut (AsyncAnthropic-Client gegen MiniMax, kwargs). Single-Source für
     Stream + Non-Stream. cache_control wird entfernt (MiniMax → HTTP 500), system
     als EIN String (Array mit mehreren Blöcken bricht nach Compaction)."""
-    import anthropic as _anthropic
     from hydrahive.llm._anthropic import apply_effort
 
-    client = _anthropic.AsyncAnthropic(
+    client = get_client(
         base_url=llm_client.MINIMAX_BASE_URL, api_key=api_key, timeout=300.0,
         default_headers={"Authorization": f"Bearer {api_key}"},
     )

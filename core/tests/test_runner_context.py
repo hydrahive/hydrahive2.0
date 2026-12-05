@@ -60,11 +60,14 @@ def test_tool_result_block_max_chars_groesser_als_content():
 
 
 def test_tool_result_block_max_chars_kuerzer_truncated():
-    long = "x" * 100
+    # Kopf+Ende-Kürzung (Ziel review-dez-2026.md, Auftrag 3b): 30 % Anfang, 70 % Ende.
+    long = "A" * 50 + "E" * 50
     block = to_tool_result_block("tu1", ToolResult.ok(long), max_chars=20)
-    assert block["content"].startswith("x" * 20)
-    assert "abgeschnitten" in block["content"]
-    assert "tool_result_max_chars=20" in block["content"]
+    content = block["content"]
+    assert content.startswith("A" * 6) and not content.startswith("A" * 7)
+    assert content.endswith("E" * 14)
+    assert "80 Zeichen in der Mitte abgeschnitten" in content
+    assert "tool_result_max_chars=20" in content
 
 
 # --- _sanitize_block -----------------------------------------------------

@@ -255,15 +255,19 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
         "stdout": res.stdout,
         "stderr": res.stderr,
     }
+    # Volle Ausgabe über der Lesegrenze liegt als Datei im Workspace (_launcher.READ_LIMIT)
+    for key in ("stdout_file", "stderr_file"):
+        if getattr(res, key, None):
+            output[key] = getattr(res, key)
     if res.timed_out:
         output["timed_out"] = True
         return ToolResult(
             success=False,
             output=output,
             error=f"Timeout nach {timeout}s",
-            metadata={"exit_code": res.exit_code},
+            metadata={"exit_code": res.exit_code, "llm_format": "shell"},
         )
-    return ToolResult.ok(output, exit_code=res.exit_code)
+    return ToolResult.ok(output, exit_code=res.exit_code, llm_format="shell")
 
 
 TOOL = Tool(name="shell_exec", description=_DESCRIPTION, schema=_SCHEMA, execute=_execute, category="shell")
