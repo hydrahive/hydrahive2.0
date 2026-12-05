@@ -92,6 +92,9 @@ def test_e1_system_text_gleich_trotz_anderer_lehren_und_treffer(world):
     last = c2["anth_messages"][-1]["content"]
     assert last.startswith("zweite Frage") and "WENN LEHRE-B" in last and "TREFFER-B" in last
     assert last.endswith("[Zeit: 2026-12-05 10:05 CET]") and "LEHRE-A" not in last
+    assert last.count(HEADER) == 1 and last.index(HEADER) < last.index("TREFFER-B") < last.index("WENN LEHRE-B")
+    for c in (c1, c2):
+        assert HEADER not in c["stable_system"] + (c["volatile_system"] or "") + (c["summary_system"] or "")
     # ältere Nachricht byte-gleich wie im ersten Aufruf (Cache-Präfix bleibt)
     assert c1["anth_messages"][0] == c2["anth_messages"][0]
     assert "WENN LEHRE-A" in c2["anth_messages"][0]["content"]
@@ -103,6 +106,7 @@ def test_e3_gespeicherter_verlauf_ohne_lehren_im_nutzertext(world):
     turn("kurz", [], [], "2026-12-05 10:05 CET")
     users = [m for m in messages_db.list_for_session(s.id) if m.role == "user"]
     assert [m.content for m in users] == ["erste Frage mit genug Wörtern", "kurz"]
+    assert all(HEADER not in str(m.content) for m in messages_db.list_for_session(s.id))   # nie im gespeicherten content
     assert "WENN LEHRE-A" in users[0].metadata["kontext"] and "TREFFER-A" in users[0].metadata["kontext"]
     assert "kontext" not in users[1].metadata                    # ohne Lehren/Treffer kein Eintrag
     assert users[0].metadata["zeit"] == "2026-12-05 10:00 CET"   # vorhandene Metadaten bleiben
@@ -115,11 +119,16 @@ def _history() -> list[Message]:
                     metadata=dict(meta))]
 
 
+HEADER = "[Automatisch von HydraHive angefügt, nicht vom Nutzer geschrieben]"
+
+
 def test_e2_anhang_reihenfolge_text_und_bloecke():
     out = to_anthropic_messages(_history()[:1])
-    assert out[0]["content"] == "Frage\n\nLehren aus früheren Aufgaben:\n- WENN X → Y\n\n[Zeit: 2026-12-05 10:00 CET]"
+    assert out[0]["content"] == (f"Frage\n\n{HEADER}\nLehren aus früheren Aufgaben:\n- WENN X → Y"
+                                 "\n\n[Zeit: 2026-12-05 10:00 CET]")
     blocks = to_anthropic_messages(_history()[1:])[0]["content"]
-    assert blocks[0] == {"type": "text", "text": "Bild-Frage"} and "WENN X → Y" in blocks[1]["text"]
+    assert blocks[0] == {"type": "text", "text": "Bild-Frage"}
+    assert blocks[1]["text"] == f"\n\n{HEADER}\nLehren aus früheren Aufgaben:\n- WENN X → Y"
 
 
 def test_e2_alle_provider_pfade_sehen_die_lehren():
@@ -136,15 +145,19 @@ def test_e2_alle_provider_pfade_sehen_die_lehren():
             "litellm": str(messages_to_openai(msgs, "SYS")[1:]), "codex": str(codex_items)}
     for path, text in seen.items():
         assert text.count("WENN X → Y") == 2, path
+        # Review Dez. 2026 Punkt 3 (M1): Kopfzeile direkt vor dem Anhang, damit er nicht als Nutzeraussage gilt
+        assert text.count(HEADER + "\\nLehren aus früheren Aufgaben") == 2, path
+    assert HEADER not in str(ak["system"]) and HEADER not in mk["system"]
     assert "WENN" not in str(ak["system"]) and "WENN" not in mk["system"]
 
 
 def test_append_setzt_trenner_auch_ohne_fuehrende_leerzeile():
     """Review #890 N4: der Anhang klebt nie am Nutzertext, auch wenn ein künftiger Block ohne Leerzeile beginnt."""
     from hydrahive.runner import _turn_context
-    assert _turn_context.append("Frage", "Lehre") == "Frage\n\nLehre"
-    assert _turn_context.append("Frage", "\n\nLehre") == "Frage\n\nLehre"
-    assert _turn_context.append([{"type": "text", "text": "x"}], "Lehre")[-1] == {"type": "text", "text": "\n\nLehre"}
+    assert _turn_context.append("Frage", "Lehre") == f"Frage\n\n{HEADER}\nLehre"
+    assert _turn_context.append("Frage", "\n\nLehre") == f"Frage\n\n{HEADER}\nLehre"
+    assert _turn_context.append([{"type": "text", "text": "x"}], "Lehre")[-1] == {"type": "text",
+                                                                                 "text": f"\n\n{HEADER}\nLehre"}
     assert _turn_context.append("Frage", "") == "Frage"
 
 
