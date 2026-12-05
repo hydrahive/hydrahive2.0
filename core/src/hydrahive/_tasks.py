@@ -32,3 +32,20 @@ def spawn(coro: Coroutine[Any, Any, Any], name: str | None = None) -> asyncio.Ta
     _background.add(task)
     task.add_done_callback(_on_done)
     return task
+
+
+async def drain(timeout: float) -> int:
+    """Beim Herunterfahren: auf laufende spawn()-Tasks warten, gemeinsames Zeitlimit für alle.
+
+    Was danach noch läuft, wird abgebrochen. Gibt die Anzahl abgebrochener Tasks zurück.
+    """
+    tasks = [t for t in _background if not t.done()]
+    if not tasks:
+        return 0
+    _, pending = await asyncio.wait(tasks, timeout=timeout)
+    for task in pending:
+        task.cancel()
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+        logger.warning("%d Hintergrund-Task(s) beim Herunterfahren abgebrochen", len(pending))
+    return len(pending)
