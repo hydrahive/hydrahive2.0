@@ -13,6 +13,7 @@ from typing import Any
 from hydrahive.runner._prompt_blocks import render_lessons_block, render_search_block
 
 META_KEY = "kontext"
+INTERNAL_META_KEYS = frozenset({META_KEY, "zeit"})   # vom Runner gesetzt, für das Modell sichtbar, nicht von außen
 
 
 def render(recall_search: list[dict] | None, lessons: list[dict] | None) -> str:
@@ -22,9 +23,11 @@ def render(recall_search: list[dict] | None, lessons: list[dict] | None) -> str:
 
 
 def append(content: Any, text: str) -> Any:
-    """Hängt `text` an Text bzw. als letzten Text-Block an eine Block-Liste (Eingabe bleibt unverändert)."""
+    """Hängt `text` an Text bzw. als letzten Text-Block an eine Block-Liste (Eingabe bleibt unverändert).
+    Immer mit genau einer Leerzeile davor, damit der Anhang nie am Nutzertext klebt (Review #890)."""
     if not text:
         return content
+    text = "\n\n" + text.lstrip("\n")
     if isinstance(content, str):
         return f"{content}{text}"
     if isinstance(content, list):
