@@ -6,6 +6,10 @@ import subprocess
 
 from hydrahive.system import addons_status as st
 from tests.test_mac_containers_wiring import RUNNER, UPDATE, _exe, _run_install, runner  # noqa: F401  (Fixture)
+import pytest
+
+# Root-Lauf: Installer prüft absichtlich auf root; CI läuft als normaler Nutzer (Review Dez. 2026, Punkt 12).
+pytestmark = pytest.mark.skipif(os.geteuid() == 0, reason="als root nicht sinnvoll: Mac-Installer verweigert root („Bitte als normaler Mac-Nutzer starten, nicht als root“)")
 
 ALL = ["containers", "vms", "samba", "whatsapp", "voice", "tailscale"]
 

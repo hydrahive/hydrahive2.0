@@ -115,6 +115,10 @@ Hilfsfunktionen in `core/tests/conftest.py`: `error_code(response)`,
 Verantwortung. Wenn drüber: aufteilen, nicht weiterschreiben. Pattern für
 Splits siehe Phase-A-Commits (`refactor(...): X → 3 Files`).
 
+Der Dateigrößen-Wächter (`scripts/check_file_size.py`, Workflow „Dateigrößen-Wächter“) prüft `core/src` und
+`frontend/src`. Bereits zu große Dateien stehen in `scripts/file_size_baseline.json`; gemeldet werden nur neue
+Überschreitungen und Bestandsdateien, die weiter wachsen. Derzeit im Warnmodus (Check bleibt grün).
+
 ### Imports & Lazy-Loads
 
 Top-Level-Imports bevorzugen. Lazy-Import nur bei echten Zyklen oder bei
