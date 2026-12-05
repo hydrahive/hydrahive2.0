@@ -1,17 +1,12 @@
 /**
  * Strukturierte Card für shell_exec-Tool-Results.
- * Erwartet content als JSON-String mit {exit_code, stdout, stderr, timed_out?}.
- * Fallback: Pre-Block wenn JSON nicht parsebar.
+ * content ist entweder JSON {exit_code, stdout, stderr, timed_out?} (Live-Stream) oder der Klartext, den das Modell
+ * sieht (gespeicherter Verlauf, core tools/_shell_output.py): Kopfzeilen `exit_code: N`, dann `--- stdout ---` /
+ * `--- stderr ---`. Fallback: Pre-Block wenn beides nicht passt.
  */
 import { useState } from "react"
 import { ChevronDown, ChevronRight, Terminal } from "lucide-react"
-
-interface ShellOutput {
-  exit_code?: number
-  stdout?: string
-  stderr?: string
-  timed_out?: boolean
-}
+import { parsePlain, type ShellOutput } from "./shellPlain"
 
 function tryParse(content: string): ShellOutput | null {
   try {
@@ -20,7 +15,7 @@ function tryParse(content: string): ShellOutput | null {
   } catch {
     /* fall through */
   }
-  return null
+  return parsePlain(content)
 }
 
 export function ShellExecCard({ content, isError }: { content: string; isError?: boolean }) {

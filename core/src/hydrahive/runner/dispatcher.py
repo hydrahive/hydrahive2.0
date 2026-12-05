@@ -130,6 +130,19 @@ async def execute_tool(
     return result, record.id, duration_ms
 
 
+#: Anteil am Anfang bei der Kürzung; der Rest vom Ende – dort stehen Fehlermeldung, stderr, Zusammenfassung.
+HEAD_SHARE = 0.3
+
+
+def _head_tail(content: str, max_chars: int) -> str:
+    """Auf max_chars kürzen: 30 % Anfang + 70 % Ende, dazwischen ein Hinweis (Ziel review-dez-2026.md, Auftrag 3)."""
+    head = int(max_chars * HEAD_SHARE)
+    tail = max_chars - head
+    cut = len(content) - max_chars
+    return (content[:head] + f"\n\n[... {cut} Zeichen in der Mitte abgeschnitten — tool_result_max_chars={max_chars}]\n\n"
+            + content[-tail:])
+
+
 def to_tool_result_block(
     tool_use_id: str, result: ToolResult, ctx: ToolContext | None = None,
     tool_name: str | None = None, max_chars: int = 0,
@@ -148,8 +161,7 @@ def to_tool_result_block(
     """
     content = result.to_llm()
     if max_chars and len(content) > max_chars:
-        original_len = len(content)
-        content = content[:max_chars] + f"\n\n[... {original_len - max_chars} Zeichen abgeschnitten — tool_result_max_chars={max_chars}]"
+        content = _head_tail(content, max_chars)
         if record_id:
             try:
                 tools_db.mark_truncated(record_id, max_chars)
