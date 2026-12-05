@@ -248,3 +248,89 @@ in der DB → für `incus exec` nicht anwendbar, für ssh nur über Allowlist (F
 | Umschreibung | nach erfolgreicher Prüfung in `tools/shell.py:_rewrite_cmd`: `ssh -F <cfg> -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes <erlaubte opts> [user@]host [cmd]`. `-F` ⇒ weder System- noch Nutzer-ssh-Konfig werden gelesen; vorangestellte `-o` gewinnen (ssh nimmt den ersten Wert). `SSH_AUTH_SOCK` wird aus der Umgebung entfernt |
 | Eintragen (Admin, von Hand) | auf dem Ziel: eigener Nutzer **ohne sudo**; in dessen `authorized_keys`: `from="<IP von hydrahome>",restrict,pty ssh-ed25519 AAAA… hydrahive-agent@hydrahome`. Dann Ziel in Allowlist (`kind=host`) und Host-Key per Admin-Knopf „Host-Key übernehmen“ in `known_hosts` (zeigt Fingerprint zur Bestätigung) |
 | Nie | Schlüssel auf Tills Workstation oder Produktiv-Hosts (dort stehen sie im Hart-Verbot) |
+
+## 5. Tests (TDD: erst rot, dann Code)
+
+Neue Dateien: `core/tests/test_shell_targets.py` (Parser + `decide`, reine Funktion mit Attrappen),
+`test_agent_targets_store.py`, `test_tool_confirm_always.py` (Runner + Route), `test_shell_guard_targets.py`
+(Ende-zu-Ende über `shell._execute` mit Attrappen-Launcher). Frontend: `ToolConfirmBanner.test.tsx`.
+Bestehende `test_shell_guard.py`, `test_shell_guard_downloads.py`, `test_protected_paths*.py`,
+`test_tool_confirm*.py`, `test_project_container_exec.py` bleiben **unverändert grün**; einzige erlaubte
+Anpassung: die Liste `GESPERRT` bekommt keine neuen Ausnahmen, `incus exec hydrahive2-stt -- bash` bleibt drin.
+
+| # | Fall | Erwartung | A |
+|---|---|---|---|
+| T1 | `incus exec hh-test -- uname -a`, `hh-test` dem Projekt zugewiesen, project/chat | allow, kein Popup | A2 |
+| T2 | wie T1 als Spezialist, origin other | allow | A5 |
+| T3 | `incus exec hydrahive2-stt -- ls`, auch zugewiesen **und** in Allowlist | deny (Zeile 3) | A3 |
+| T4 | `lxc exec flowki -- ls`, auch nach `approve_always`-Versuch | deny; Route lehnt Eintrag mit `409` ab | A3 |
+| T5 | Eintrag im `hard_deny` + gleicher Wert in `allow` | deny | A3 |
+| T6 | unbekannt, project, origin chat | confirm, `reason` nennt Ziel, `kind=shell_target`, 3 Knöpfe | A4 |
+| T7 | T6 → `approve` | läuft; zweiter identischer Aufruf → wieder confirm | A4 |
+| T8 | T6 → `approve_always` (Admin) | Eintrag mit `added_by/added_at/source=popup`; zweiter Aufruf allow | A4, A8 |
+| T9 | T6 → `deny` | nicht ausgeführt, `_NOT_RUN["deny"]`, Launcher nicht aufgerufen | A4 |
+| T10 | unbekannt, project, origin `other` / `handoff`; Spezialist mit origin chat | deny ohne `ToolConfirmRequired` | A5 |
+| T11 | `incus exec $C -- ls`, `${C}`, `hh-*`, `hh-?`, `"$(echo x)"`, `` `x` ``, `{a,b}` als Ziel | deny | A6 |
+| T12 | `incus exec hh-test -- cat $(cat /etc/passwd)` (Host-Ersetzung außerhalb einfacher Quotes) | deny | A6 |
+| T13 | `incus exec remote:hh-test -- ls`, `incus --project x exec hh-test -- ls` | deny | A6 |
+| T14 | zugewiesener Container mit `security.privileged=true` / Host-Disk `/` / `unix-block` / `raw.lxc` / Abfrage-Fehler | deny | A6 |
+| T15 | Vorfall-Liste `test_shell_guard.VORFALL` + `sudo incus exec hh-test -- ls`, `nsenter -t 1 -m`, `chroot /`, `docker exec x ls`, `podman run …` | deny wie heute | A7 |
+| T16 | `incus exec hh-test -- ls` kombiniert mit Geheimnis-Pfad oder `curl -o` im selben Befehl | deny (bestehende Prüfung gewinnt) | A7 |
+| T17 | Nicht-Admin: `approve_always` an Route, `POST/DELETE /api/admin/agent-targets…` | 403, Datei unverändert | A8 |
+| T18 | Admin: GET zeigt Einträge mit Audit-Feldern; DELETE entfernt; Audit-Zeile in `errors_log` | ok | A8 |
+| T19 | defekte/fehlende `agent_targets.json` | Allowlist leer, Hart-Verbot eingebaut wirkt, kein Absturz | A8 |
+| T20 | E3: `ssh hh-test uptime` (Allowlist host) → umgeschrieben mit `-F <cfg> -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes`, `SSH_AUTH_SOCK` fehlt | ok | A9 |
+| T21 | E3: `ssh -F x h`, `-i k`, `-J j`, `-A`, `-o ProxyCommand=…`, `-oProxyJump=…`, `-o IdentityAgent=…`, `-L/-R/-D`, unbekannte Option | deny | A9 |
+| T22 | E3: Lesen des Agenten-Schlüssel-Verzeichnisses oder des Dienstnutzer-SSH-Ordners per `cat`/`ls` | deny (Geheimnis-Muster) | A9 |
+| T23 | `grep -E 'ssh\|incus' datei`, `echo "incus exec x"`, `git log --grep='incus exec'`, `incus list`, `incus info hh-test` | erlaubt (nicht als Ziel-Segment erkannt) | A10 |
+| T24 | zwei Segmente `incus exec ok -- a && incus exec fremd -- b` | confirm nennt nur `fremd`; mit Hart-Verbot in einem Segment → deny | A3, A4 |
+| T25 | GRANT-Bindung: Freigabe für Befehl A, Ausführung von Befehl B (anderer Hash) | deny | A4 |
+
+Mutanten (je muss mindestens ein Test rot werden): Hart-Verbot nach Allowlist statt davor (T3/T5) · `origin`-Prüfung
+entfernt (T10) · Agent-Typ-Prüfung Spezialist entfernt (T10) · `NAME_RE` durch „nicht leer“ ersetzt (T11) ·
+`_host_substitution` ausgelassen (T12) · Doppelpunkt-Prüfung entfernt (T13) · Privileg-Prüfung `return False` (T14) ·
+Admin-Check in Route entfernt (T17) · GRANT ohne Hash-Vergleich (T25) · Erkennung per Teilstring statt Befehlswort (T23).
+
+## 6. Etappen
+
+| Etappe | Inhalt | PR |
+|---|---|---|
+| E0 | diese Spec, Selbstprüfung; Till gibt frei | dieser Draft-PR |
+| E1 | `tools/_shell_targets.py`, `agent_targets/store.py` (lesen + `add`), `_shell_guard`/`shell.py` mit `ctx`, Runner-Popup mit `approve`/`deny`, Privileg-Prüfung; nur `incus\|lxc exec`; T1–T16, T19, T23–T25; echte Probe A2 erst auf hydratest | eigener PR |
+| E2 | `approve_always` (tool_confirmation, Route, Frontend de/en), Admin-Routen + Admin-Abschnitt; T8, T17, T18, Vitest | eigener PR |
+| E3 | SSH: Parser §2.3, Umschreibung, Schlüssel erzeugen/anzeigen, Host-Key übernehmen, Anleitung im Handbuch; T20–T22 | eigener PR |
+| E4 | Handbuch-Artikel, `shell_exec`-Beschreibung, Systemprompt-Hinweis für Projekt-Agenten | eigener PR |
+
+Jede Etappe: ruff, gezielte pytest-Läufe, tsc/vitest bei Frontend, CI grün, Review durch `hydrahive-reviewer` **und**
+`hydrahive-security-reviewer`. Kein Deploy/Neustart auf dem Hauptserver ohne Tills OK.
+
+## 7. Offene Fragen an Till
+
+| # | Frage | Vorschlag in dieser Spec |
+|---|---|---|
+| F1 | Darf nur ein Admin *Immer erlauben* klicken, oder jeder Session-Eigentümer? | nur Admin (Allowlist ist global, Ebene System) |
+| F2 | Erlaubte Host-Einhängungen und Geräte: nur Workspaces? GPU durchreichen erlaubt? | nur `settings.workspaces_dir` + Einstellung `agent_targets.mount_roots`; `gpu` ja, `unix-*`/`usb` nein |
+| F3 | Gesamttext-Prüfungen (Geheimnis-Muster, Download) auch auf den Befehl **im** Container anwenden? | ja vorerst (konservativ); lockern erst nach E1-Erfahrung |
+| F4 | Eigene Audit-Tabelle statt `errors_log`? | nein, `errors_log` + Felder im Eintrag |
+| F5 | Nur `ssh` öffnen oder auch `scp`/`rsync host:` auf Allowlist-Ziele? | nur `ssh` in E3; `scp/rsync` später mit gleichem Parser |
+| F6 | docker/podman/nerdctl exec: eigene Etappe oder dauerhaft gesperrt? | dauerhaft gesperrt bis Bedarf (Docker-Socket = root) |
+| F7 | Container/VMs auf anderen Nodes und QEMU-VMs (keine IP in DB): einbeziehen? | E1 nur `node_id == local`; QEMU-VMs nur per ssh + Allowlist |
+| F8 | Messenger mit Mensch am Kanal: später Popup im Messenger? | nein, deny (wie Zieldokument) |
+| F9 | Soll *Einmal erlauben* für den Rest der Session gelten statt nur für den einen Befehl? | nein, nur dieser Befehl (A4) |
+| F10 | Hart-Verbot-Startwerte: welche IPs/Namen (Workstation 192.168.178.197, hydrahome selbst, Produktiv)? | Till nennt Liste, wird als `source=seed` eingetragen |
+
+## 8. Selbstprüfung gegen das Zieldokument
+
+| Punkt | Abgedeckt in | Bemerkung |
+|---|---|---|
+| A1 | gesamte Spec, §8 | Freigabe durch Till steht aus |
+| A2 | §2.1 Zeile 5, §4.3, T1, E1 (Probe hydratest) | |
+| A3 | §2.1 Zeile 3, §3.2, T3–T5, T24 | Hart-Verbot vor Zuweisung/Allowlist |
+| A4 | §4.1, T6–T9, T24, T25 | Einmal = nur dieser Befehl |
+| A5 | §4.2, T2, T10 | Spezialist nach Typ, Hintergrund nach origin |
+| A6 | §2.2, §3.5, T11–T14 | |
+| A7 | §1.3, §2.1 Vorlauf, T15, T16, §5 Kopf | `_shell_guard` für diese Klassen unverändert |
+| A8 | §3.1, §3.3, §3.4, T8, T17–T19 | |
+| A9 | §2.3, §4.4, T20–T22 | E3 |
+| A10 | §2.2 Gegenprobe, T23 | |
+| A11 | §6 (Prüfungen je Etappe), §4.1 Schritt 8 (i18n) | gilt für E1–E4, nicht für diesen Doku-PR |
