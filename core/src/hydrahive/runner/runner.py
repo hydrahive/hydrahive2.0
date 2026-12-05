@@ -359,7 +359,7 @@ async def run(
                 cache_read_tokens=result.cache_read_tokens,
                 cache_creation_tokens=result.cache_creation_tokens,
                 stop_reason=result.stop_reason,
-                ttft_ms=None,
+                ttft_ms=result.ttft_ms,
                 total_ms=total_ms,
                 cost_micros=cost_micros(
                     _provider, result.used_model,
