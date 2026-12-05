@@ -105,3 +105,69 @@ def test_pro_event_loop_getrennt_und_ohne_loop_kein_cache():
     assert _anth("sk-ant-api03-a") is not _anth("sk-ant-api03-a")  # ohne Loop
     gc.collect()
     assert len(cache._CACHE) == 0  # beendete Loops halten keinen Cache-Eintrag
+
+
+# --- Nachreview #888 (N1): Keep-Alive 60 s statt SDK-Standard 5 s -------------------
+
+def _pool(http):
+    return http._transport._pool  # httpcore.AsyncConnectionPool hinter dem Standard-Transport
+
+
+async def test_n1_keepalive_60s_sonst_sdk_standard():
+    import anthropic
+    import httpx
+
+    for client in (_anth("sk-ant-api03-a"), _anth("sk-ant-oat01-a"), _mm("mm-a"),
+                   ac._client("sk-ant-api03-b")[0]):
+        http = client._client
+        assert isinstance(http, anthropic.DefaultAsyncHttpxClient)
+        pool = _pool(http)
+        assert pool._keepalive_expiry == 60.0
+        # Alles andere wie DefaultAsyncHttpxClient des SDK:
+        std = anthropic.DEFAULT_CONNECTION_LIMITS
+        assert pool._max_connections == std.max_connections
+        assert pool._max_keepalive_connections == std.max_keepalive_connections
+        assert http.follow_redirects is True
+        assert any(opt[1] == __import__("socket").SO_KEEPALIVE for opt in pool._socket_options)
+        # Timeout wie bisher: der an get_client übergebene Wert, am SDK-Client und am httpx-Client gleich.
+        assert http.timeout == httpx.Timeout(client.timeout)
+
+
+async def test_n1_timeout_wie_vorher():
+    import httpx
+
+    c = cache.get_client(api_key="k", timeout=123.0)
+    assert c.timeout == 123.0
+    assert c._client.timeout == httpx.Timeout(123.0)
+
+
+async def test_n1_proxy_aus_umgebung_bleibt(monkeypatch):
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid:3128")
+    http = cache.get_client(api_key="k")._client
+    proxied = [t for t in http._mounts.values() if t is not None]
+    assert proxied, "Proxy aus der Umgebung muss wie beim SDK-Standard greifen"
+    assert all(t._pool._keepalive_expiry == 60.0 for t in proxied)
+
+
+async def test_n1_cache_teilt_auch_den_http_client():
+    a = _anth("sk-ant-api03-a")
+    assert _anth("sk-ant-api03-a")._client is a._client
+    b = _anth("sk-ant-api03-b")
+    assert b._client is not a._client
+
+
+async def test_n1_verworfener_client_wird_beim_aufraeumen_geschlossen(monkeypatch):
+    """Lebensdauer wie bisher: das SDK schloss seinen eigenen httpx-Client in __del__."""
+    geschlossen = []
+
+    async def fake_aclose(self):
+        geschlossen.append(id(self))
+
+    alt = _anth("sk-ant-api03-alt")
+    alt_id = id(alt._client)
+    monkeypatch.setattr(type(alt._client), "aclose", fake_aclose)
+    _anth("sk-ant-api03-neu")  # verdrängt den alten aus dem Cache
+    del alt
+    gc.collect()
+    await asyncio.sleep(0)
+    assert alt_id in geschlossen

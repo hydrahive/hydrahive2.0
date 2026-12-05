@@ -20,6 +20,15 @@ from hydrahive.runner import _handoff_reply as hrep
 from hydrahive.runner import handoff_receiver as hr
 
 
+@pytest.fixture(autouse=True)
+def _db_schema():
+    """Tabellen (u. a. agent_handoffs) selbst anlegen, statt sich auf einen
+    früheren Test im Gesamtlauf zu verlassen – sonst ist die Datei allein rot.
+    init_db() ist idempotent."""
+    from hydrahive.db import init_db
+    init_db()
+
+
 def _state() -> State:
     return State(
         agent_id="auftraggeber",
