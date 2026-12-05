@@ -194,3 +194,57 @@ Vor `allow`/`confirm` (Tabelle Zeile 4) fragt `_shell_targets` die Instanz ab:
 
 Befund am Host 05.12.: `host_is_lxc()` ist auf hydrahome falsch (`systemd-detect-virt --container` = `none`),
 HydraHive-eigene Container sind dort also unprivilegiert; Altbestände können privilegiert sein → Prüfung bleibt Pflicht.
+
+## 4. Popup, Hintergrund-Verhalten, SSH-Schlüssel
+
+### 4.1 Ablauf (E1 + E2)
+
+| Schritt | Stelle | Änderung |
+|---|---|---|
+| 1 | `tools/_shell_targets.py` (neu) | `decide(cmd, *, agent_type, project_id, origin) -> Decision(kind, targets, reason, row)`; reine Funktion, Daten über injizierbare Lookups (Zuweisung, Allowlist, Instanz-Info) → testbar mit Attrappen |
+| 2 | `runner/_runner_tools.py` | für `shell_exec` zusätzlich zu `shell_confirm_reason`: `decide(...)` mit `ctx.agent_id/project_id/origin`. `confirm` → `register(..., kind="shell_target", targets=…, can_always=<Nutzer ist Admin>)` und `ToolConfirmRequired` mit denselben Feldern. `allow`/`deny` → kein Popup, weiter zu `execute_tool` (dort greift `deny`) |
+| 3 | `runner/tool_confirmation.py` | `Decision = Literal["approve", "approve_always", "deny"]` (`approve` = *Einmal erlauben*, Wire-Wert bleibt für Altclients); `_Pending` und `pending_for` um `kind`, `targets`, `can_always` erweitert |
+| 4 | Runner nach `wait` | `approve`/`approve_always` → Einmal-Freigabe als `contextvars.ContextVar` `_shell_targets.GRANT = (sha256(cmd), targets)` nur für **diesen** `execute_tool`-Aufruf, danach zurückgesetzt |
+| 5 | `tools/shell.py` → `_shell_guard.blocked_reason(cmd, ctx)` | Signatur bekommt `ctx` statt `agent_id`. Ziel-Segmente: `allow` → frei; `confirm` → frei **nur** wenn `GRANT` exakt zu `cmd` und Zielen passt, sonst `deny` (Schutz gegen Wege am Runner vorbei); `deny` → wie heute mit `_MSG_TAIL` |
+| 6 | Route `POST /api/sessions/{sid}/tool-confirm/{cid}` | akzeptiert `approve_always` nur wenn Pending `kind == "shell_target"`, `can_always` und Rolle `admin`, sonst `400 invalid_decision`/`403`. Schreibt **zuerst** alle `targets` per `agent_targets.store.add(source="popup", added_by=<Nutzer>, …)`, dann `resolve`. Schreibfehler → `500 agent_targets_write_failed`, Pending bleibt offen |
+| 7 | Frontend `ToolConfirmBanner.tsx`, `useChat.ts` (`PendingConfirm`), `api.ts` (`toolConfirm`), Buddy-Seite | bei `kind === "shell_target"`: Titel „Unbekanntes Ziel“ + Ziel-Liste; drei Knöpfe *Ablehnen* / *Einmal erlauben* / *Immer erlauben* (letzter nur bei `can_always`). Sonst unverändert zwei Knöpfe |
+| 8 | i18n `chat.json` de/en | `tool_confirm.target_title`, `.approve_once`, `.approve_always`, `.approve_always_hint`; `errors.json`: `target_hard_denied`, `agent_targets_write_failed` |
+| 9 | Admin-Abschnitt (E2) | Systemverwaltung → Bereich „Agenten-Ziele“: zwei Tabellen (Allowlist, Hart-Verbot) mit Spalten Art, Wert, wer, wann, Quelle, Notiz; Entfernen-Knopf; Hinzufügen-Formular; nur Admin |
+
+Verhalten (A4): *Einmal* → läuft; nächster gleicher Befehl → wieder Popup (Freigabe hängt an der ContextVar, nichts
+gespeichert). *Immer* → Eintrag in `allow`, nächster Befehl → Tabelle Zeile 6 → ohne Popup. *Ablehnen* → `_NOT_RUN["deny"]`,
+nicht ausgeführt. Nach Neuladen zeigt `pending_for` das Banner mit drei Knöpfen wieder.
+
+### 4.2 Wer bekommt ein Popup (origin)
+
+| Lauf | `ctx.origin` | Agent-Typ | Unbekanntes Ziel |
+|---|---|---|---|
+| Nutzer schreibt im Projekt-Chat | `chat` | project | Popup |
+| Zustell-Lauf mit Spezialisten-Ergebnissen im Chat-Fenster | `delegation` | project | Popup (Chat wartet unbegrenzt) |
+| Projekt-Agent per `ask_agent`/AgentLink beauftragt | `handoff` | project | **deny** (Auftraggeber ist ein Agent) |
+| Zeitplan, Butler, Messenger, Zahnfee, sonstige | `other` | alle | **deny** |
+| Spezialist (egal welcher origin) | – | specialist | **deny**, nie Popup; Zuweisung + Allowlist gelten (A5) |
+| Master/Buddy | – | master/buddy | nicht betroffen (keine Sperre) |
+
+Messenger (`communication/_agent_glue.py`), Zeitpläne (`schedules/execution.py`) und Butler rufen `runner.run` ohne
+`origin` → `other` → deny ohne Popup. Ein Test sichert, dass nur `start_run_task` (`CHAT`) und `delegation_delivery`
+`chat`/`delegation` setzen. Die Spezialisten-Regel prüft den Agent-Typ, nicht den origin.
+
+### 4.3 Projekt-Bezug
+
+`project_id` kommt aus `ctx.project_id` (vom Runner gesetzt). Fehlt sie, gibt es keine Zuweisungen, nur Allowlist/Popup.
+Zuweisung zählt nur, wenn der Container in `containers_db.list_for_project` steht **und** `node_id == "local"`.
+VMs: `runtime == "incus"` → `runtime_ref` bzw. `name` als Instanzname; QEMU-VMs haben keinen Incus-Namen und keine IP
+in der DB → für `incus exec` nicht anwendbar, für ssh nur über Allowlist (F7).
+
+### 4.4 SSH-Schlüssel-Konzept (E3)
+
+| Punkt | Festlegung |
+|---|---|
+| Schlüssel | eigener `ed25519`-Schlüssel nur für Agenten, **nie** das SSH-Verzeichnis des Dienstnutzers `hydrahive` |
+| Ablage | Unterordner `agent-ssh` in `settings.config_dir` (Systemkonfig-Verzeichnis): privater Schlüssel (0600), öffentlicher Schlüssel, `config`, `known_hosts`. Das Verzeichnis ist durch das bestehende Geheimnis-Muster in `_shell_guard` für `shell_exec` komplett gesperrt |
+| Erzeugen | Admin-Knopf im Admin-Abschnitt (E3): `ssh-keygen -t ed25519 -N "" -C hydrahive-agent@<host>`; Oberfläche zeigt nur den **öffentlichen** Schlüssel |
+| `config` (generiert) | `Host *` · `IdentityFile <privater Schlüssel>` · `IdentitiesOnly yes` · `IdentityAgent none` · `UserKnownHostsFile <known_hosts>` · `StrictHostKeyChecking yes` · `ForwardAgent no` · `ForwardX11 no` · `ClearAllForwardings yes` · `PermitLocalCommand no` · `ControlMaster no` · `ProxyCommand none` · `ProxyJump none` · `BatchMode yes` |
+| Umschreibung | nach erfolgreicher Prüfung in `tools/shell.py:_rewrite_cmd`: `ssh -F <cfg> -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes <erlaubte opts> [user@]host [cmd]`. `-F` ⇒ weder System- noch Nutzer-ssh-Konfig werden gelesen; vorangestellte `-o` gewinnen (ssh nimmt den ersten Wert). `SSH_AUTH_SOCK` wird aus der Umgebung entfernt |
+| Eintragen (Admin, von Hand) | auf dem Ziel: eigener Nutzer **ohne sudo**; in dessen `authorized_keys`: `from="<IP von hydrahome>",restrict,pty ssh-ed25519 AAAA… hydrahive-agent@hydrahome`. Dann Ziel in Allowlist (`kind=host`) und Host-Key per Admin-Knopf „Host-Key übernehmen“ in `known_hosts` (zeigt Fingerprint zur Bestätigung) |
+| Nie | Schlüssel auf Tills Workstation oder Produktiv-Hosts (dort stehen sie im Hart-Verbot) |
