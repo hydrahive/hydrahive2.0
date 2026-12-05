@@ -58,3 +58,33 @@ async def test_spawn_abbruch_wird_nicht_als_fehler_geloggt(caplog):
         await asyncio.sleep(0)
     assert not _tasks._background
     assert not caplog.records
+
+
+# --- Nachreview #889: Herunterfahren wartet mit gemeinsamem Zeitlimit, Rest wird abgebrochen ---------------------------
+
+@pytest.mark.asyncio
+async def test_drain_wartet_auf_kurze_und_bricht_lange_ab():
+    from hydrahive._tasks import drain
+    done = []
+
+    async def kurz():
+        await asyncio.sleep(0.01)
+        done.append("kurz")
+
+    async def ewig():
+        await asyncio.sleep(3600)
+
+    t_kurz, t_ewig = spawn(kurz()), spawn(ewig())
+    loop = asyncio.get_running_loop()
+    t0 = loop.time()
+    pending = await drain(timeout=0.2)
+    assert loop.time() - t0 < 1.0                     # gemeinsames Limit, nicht je Task
+    assert done == ["kurz"] and t_kurz.done()
+    assert pending == 1 and t_ewig.cancelled()
+    assert not _tasks._background
+
+
+@pytest.mark.asyncio
+async def test_drain_ohne_tasks_kehrt_sofort_zurueck():
+    from hydrahive._tasks import drain
+    assert await drain(timeout=5.0) == 0
