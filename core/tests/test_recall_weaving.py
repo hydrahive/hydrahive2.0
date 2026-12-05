@@ -51,14 +51,16 @@ def test_render_search_block():
     assert render_search_block([{"gist": ""}]) == ""
 
 
-def test_compose_recall_search_in_volatile_not_stable():
+def test_recall_search_goes_to_user_message_not_system():
+    """Review Dez. 2026 (Auftrag 1): per-Turn-Treffer an der Nutzer-Nachricht (_turn_context), nicht im System-Prompt."""
+    from hydrahive.runner import _turn_context
+    hits = [{"gist": "cue treffer Z", "source": {"session_id": "s1abc"}}]
     stable, volatile, _ = compose(
         "BASE", extra_system=None, workspace=Path("/tmp"), summary=None, skills=None,
         longterm_memory=False, tool_schemas=[], allowed_tools=[],
-        recall_search=[{"gist": "cue treffer Z", "source": {"session_id": "s1abc"}}],
     )
-    assert "cue treffer Z" in volatile      # per-Turn → volatile
-    assert "cue treffer Z" not in stable     # NICHT im gecachten stable
+    assert "cue treffer Z" not in volatile and "cue treffer Z" not in stable
+    assert "cue treffer Z" in _turn_context.render(hits, None)
 
 
 def test_user_text_extraction():

@@ -33,8 +33,8 @@ def render_cards_block(cards: list[dict]) -> str:
 
 
 def render_lessons_block(lessons: list[dict]) -> str:
-    """Lehren mit Beleg (docs/specs/lehren-mit-beleg.md 10c): je Lehre Auslöser → Handlung, im wechselnden Teil
-    (der gecachte Teil bleibt gleich). Leerer String ohne Lehren."""
+    """Lehren mit Beleg (docs/specs/lehren-mit-beleg.md 10c): je Lehre Auslöser → Handlung, als Anhang an der
+    Nutzer-Nachricht der Eingabe (runner/_turn_context; der System-Prompt bleibt gleich). Leerer String ohne Lehren."""
     lines = []
     for le in lessons:
         n = int(le.get("confirmations") or 0)

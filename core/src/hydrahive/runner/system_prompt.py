@@ -8,6 +8,7 @@ Warum stable vs. volatile getrennt:
              den gesamten System-Block byteweise, kein cache_control nötig)
   volatile — ändert sich täglich (Datum): Cache bricht nur um Mitternacht
              statt jede Minute wenn Uhrzeit enthalten wäre (Issue #141)
+Lehren und Recall-Treffer je Eingabe stehen NICHT hier, sondern an der Nutzer-Nachricht (runner/_turn_context.py).
 """
 from __future__ import annotations
 
@@ -28,8 +29,6 @@ def compose(
     tool_schemas: list[dict],
     allowed_tools: list[str],
     recall_cards: list[dict] | None = None,
-    recall_search: list[dict] | None = None,
-    lessons: list[dict] | None = None,
     agent: dict | None = None,
     catalog_block: str | None = None,
     hint_tools: list[str] | None = None,
@@ -56,10 +55,6 @@ def compose(
     if recall_cards:
         stable += render_cards_block(recall_cards)
     volatile = _volatile_section()
-    if recall_search:
-        volatile += render_search_block(recall_search)
-    if lessons:
-        volatile += render_lessons_block(lessons)
     summary_block = f"[Bisherige Zusammenfassung]\n{summary}" if summary else None
     return stable, volatile, summary_block
 

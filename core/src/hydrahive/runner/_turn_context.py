@@ -1,0 +1,32 @@
+"""Lehren und Recall-Treffer je Eingabe an der Nutzer-Nachricht (Review Dez. 2026, Auftrag 1).
+
+Früher hingen sie am wechselnden System-Teil (compose → volatile). Der änderte sich damit bei jeder Eingabe; weil der
+System-Prompt vor den Nachrichten steht, war danach auch der Nachrichten-Cache ungültig. Jetzt wie die Uhrzeit
+(_message_time): einmal je Eingabe als Text in metadata der Nutzer-Nachricht (`kontext`) gespeichert, beim Aufbau der
+Modell-Nachrichten (context.to_anthropic_messages) an genau diese Nachricht gehängt. Ältere Nachrichten und der
+System-Text bleiben byte-gleich; der gespeicherte Nachrichtentext (Anzeige) bleibt ohne Anhang.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from hydrahive.runner._prompt_blocks import render_lessons_block, render_search_block
+
+META_KEY = "kontext"
+
+
+def render(recall_search: list[dict] | None, lessons: list[dict] | None) -> str:
+    """Text für den Anhang (beginnt mit Leerzeile) oder "" ohne Treffer/Lehren."""
+    return (render_search_block(recall_search) if recall_search else "") + \
+        (render_lessons_block(lessons) if lessons else "")
+
+
+def append(content: Any, text: str) -> Any:
+    """Hängt `text` an Text bzw. als letzten Text-Block an eine Block-Liste (Eingabe bleibt unverändert)."""
+    if not text:
+        return content
+    if isinstance(content, str):
+        return f"{content}{text}"
+    if isinstance(content, list):
+        return [*content, {"type": "text", "text": text}]
+    return content

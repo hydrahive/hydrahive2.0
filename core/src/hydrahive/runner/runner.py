@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import time
+from dataclasses import replace as dc_replace
 from typing import AsyncIterator
 
 from hydrahive.agents import config as agent_config
@@ -34,6 +35,7 @@ from hydrahive.runner._runner_cancel import persist_on_cancel
 from hydrahive.runner._runner_helpers import close_open_tool_uses, refusal_error
 from hydrahive.runner._runner_lessons import recall_lessons, start_lessons
 from hydrahive.runner import _catalog_mode as catalog_mode
+from hydrahive.runner import _turn_context
 from hydrahive.catalog.auto_pin import auto_pinned
 from hydrahive.runner._assigned_tools import assigned_for_run, assigned_skills_for_run
 from hydrahive.runner._runner_iter import (
@@ -281,6 +283,13 @@ async def run(
 
         if recalled_lessons is None:
             recalled_lessons = await lessons_task
+            # Lehren/Treffer an die Nutzer-Nachricht dieser Eingabe, nicht in den System-Prompt (Cache, _turn_context).
+            turn_text = _turn_context.render(recall_search, recalled_lessons)
+            if turn_text:
+                user_message.metadata = {**(user_message.metadata or {}), _turn_context.META_KEY: turn_text}
+                messages_db.update_metadata(user_message.id, user_message.metadata)
+                history = [dc_replace(m, metadata=user_message.metadata) if m.id == user_message.id else m
+                           for m in history]
         stable_system, volatile_system, summary_system = compose_system_prompts(
             base_system_prompt,
             extra_system=extra_system,
@@ -293,8 +302,6 @@ async def run(
             tool_schemas=tool_schemas,
             allowed_tools=allowed_tools,
             recall_cards=recall_cards,
-            recall_search=recall_search,
-            lessons=recalled_lessons,
             agent=agent,
         )
 
