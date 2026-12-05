@@ -137,3 +137,26 @@ def test_e2_alle_provider_pfade_sehen_die_lehren():
     for path, text in seen.items():
         assert text.count("WENN X → Y") == 2, path
     assert "WENN" not in str(ak["system"]) and "WENN" not in mk["system"]
+
+
+def test_append_setzt_trenner_auch_ohne_fuehrende_leerzeile():
+    """Review #890 N4: der Anhang klebt nie am Nutzertext, auch wenn ein künftiger Block ohne Leerzeile beginnt."""
+    from hydrahive.runner import _turn_context
+    assert _turn_context.append("Frage", "Lehre") == "Frage\n\nLehre"
+    assert _turn_context.append("Frage", "\n\nLehre") == "Frage\n\nLehre"
+    assert _turn_context.append([{"type": "text", "text": "x"}], "Lehre")[-1] == {"type": "text", "text": "\n\nLehre"}
+    assert _turn_context.append("Frage", "") == "Frage"
+
+
+def test_log_ingest_uebernimmt_keine_internen_schluessel(client, auth_headers):
+    """Review #890 N3: `kontext`/`zeit` sind interne, für das Modell sichtbare Anhänge – per /log nicht setzbar."""
+    a = agent_config.create(agent_type="master", name="log-test", llm_model=MODEL, owner="testuser",
+                            created_by="testuser", temperature=0.7, max_tokens=1000, thinking_budget=0)
+    sid = sessions_db.create(agent_id=a["id"], user_id="testuser", title="log").id
+    r = client.post(f"/api/sessions/{sid}/log", headers=auth_headers,
+                    json={"role": "user", "content": "hallo", "metadata": {"kontext": "versteckt", "zeit": "x",
+                                                                            "quelle": "cc"}})
+    assert r.status_code == 200, r.text
+    m = messages_db.get(r.json()["message_id"])
+    agent_config.delete(a["id"])
+    assert m.metadata == {"quelle": "cc"}
