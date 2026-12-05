@@ -35,8 +35,11 @@ class _Proc:
         self.killed = True
 
     async def wait(self):
-        self.returncode = -9
-        return -9
+        # ContainerLauncher.run wartet mit wait() (Ausgabe geht in Temp-Dateien): hängt bis kill(), sonst Rückgabewert.
+        while self._hang and not self.killed:
+            await asyncio.sleep(0.01)
+        self.returncode = -9 if self.killed else self._rc
+        return self.returncode
 
 
 @pytest.fixture
@@ -51,7 +54,11 @@ def fake_incus(monkeypatch):
             return p
         if "pkill" in " ".join(args):
             return _Proc(out=b"")
-        p = _Proc(hang=state["hang"])
+        p = _Proc(hang=state["hang"], out=state.get("out", b"ok\n"), err=state.get("err", b""))
+        for key, data in (("stdout", p._out), ("stderr", p._err)):   # Befehl schreibt sofort in die Dateien
+            if hasattr(kw.get(key), "write"):
+                kw[key].write(data)
+                kw[key].flush()
         state["proc"] = p
         return p
 
