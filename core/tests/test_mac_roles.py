@@ -10,6 +10,10 @@ from __future__ import annotations
 import os
 import subprocess
 from pathlib import Path
+import pytest
+
+# Root-Lauf: Installer prüft absichtlich auf root; CI läuft als normaler Nutzer (Review Dez. 2026, Punkt 12).
+pytestmark = pytest.mark.skipif(os.geteuid() == 0, reason="als root nicht sinnvoll: mac-roles.sh verhält sich als root anders (as_root/sudo -u statt Attrappen)")
 
 ROLES = Path(__file__).resolve().parents[2] / "installer" / "lib" / "mac-roles.sh"
 ME = subprocess.run(["id", "-un"], capture_output=True, text=True).stdout.strip()

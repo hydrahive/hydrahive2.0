@@ -18,6 +18,9 @@ from pathlib import Path
 
 import pytest
 
+# Root-Lauf: Installer prüft absichtlich auf root; CI läuft als normaler Nutzer (Review Dez. 2026, Punkt 12).
+pytestmark = pytest.mark.skipif(os.geteuid() == 0, reason="als root nicht sinnvoll: Mac-Installer verweigert root („Bitte als normaler Mac-Nutzer starten, nicht als root“)")
+
 INSTALLER = Path(__file__).resolve().parents[2] / "installer"
 LAUNCHD = INSTALLER / "modules-mac" / "50-launchd.sh"
 POSTGRES = INSTALLER / "modules-mac" / "48-postgres.sh"

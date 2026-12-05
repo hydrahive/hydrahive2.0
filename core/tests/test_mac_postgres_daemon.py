@@ -14,6 +14,9 @@ from pathlib import Path
 
 import pytest
 
+# Root-Lauf: Installer prüft absichtlich auf root; CI läuft als normaler Nutzer (Review Dez. 2026, Punkt 12).
+pytestmark = pytest.mark.skipif(os.geteuid() == 0, reason="als root nicht sinnvoll: Mac-Installer/-Update verweigert root bzw. wechselt als root per sudo zum Brew-Nutzer")
+
 INSTALLER = Path(__file__).resolve().parents[2] / "installer"
 DAEMON = INSTALLER / "lib" / "mac-postgres-daemon.sh"
 POSTGRES = INSTALLER / "modules-mac" / "48-postgres.sh"
