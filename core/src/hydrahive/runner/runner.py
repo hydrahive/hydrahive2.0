@@ -438,7 +438,8 @@ async def run(
                     reraise=False,
                 ):
                     await compress_session(_aid, _sid, model=_model)
-            asyncio.create_task(
+            from hydrahive._tasks import spawn
+            spawn(
                 _safe_compress(agent["id"], session_id, result.used_model)
             )
             start_lessons(agent["id"], session_id)

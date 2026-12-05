@@ -121,7 +121,7 @@ async def compress_session(
         if len(all_obs) >= MIN_OBSERVATIONS:
             session = session_get(agent_id, session_id)
             project = session.get("project") if session else None
-            import asyncio as _asyncio
+            from hydrahive._tasks import spawn
 
             async def _safe_crystallize() -> None:
                 with errors_log.capture(
@@ -131,7 +131,7 @@ async def compress_session(
                     reraise=False,
                 ):
                     await crystallize_session(agent_id, session_id, model=model, project=project)
-            _asyncio.create_task(_safe_crystallize())
+            spawn(_safe_crystallize())
     except Exception as _ce:
         logger.warning("auto-crystallize fehlgeschlagen (nicht fatal): %s", _ce)
 

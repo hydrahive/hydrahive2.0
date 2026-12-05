@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+# Review Dez. 2026, Auftrag 4: Ein neuer Push auf denselben PR bricht den alten,
+# noch laufenden Lauf ab (spart Runner-Minuten). Pushes auf main bekommen je Lauf
+# eine eigene Gruppe (run_id): Dort wird nichts abgebrochen oder verdrängt, jeder
+# Commit behält ein vollständiges Ergebnis.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   config-reference:
     name: Konfigurationsreferenz
@@ -31,6 +39,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+          # Kein Lockfile: Der Cache-Schlüssel hängt an den Abhängigkeiten in core/pyproject.toml.
+          cache: pip
+          cache-dependency-path: core/pyproject.toml
 
       - name: Install system tools (qemu-img für VM-Disk-Tests)
         timeout-minutes: 5
@@ -85,6 +96,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          # Kein Lockfile: Der Cache-Schlüssel hängt an den Abhängigkeiten in core/pyproject.toml.
+          cache: pip
+          cache-dependency-path: core/pyproject.toml
 
       - name: Install system tools (qemu-img für VM-Disk-Tests)
         timeout-minutes: 5

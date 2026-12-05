@@ -10,6 +10,8 @@ from __future__ import annotations
 from hydrahive.credentials.redaction import redact_detected
 from hydrahive.db._mirror_explode import CHUNK_CHARS
 
+#: Wie runner/dispatcher.HEAD_SHARE (dort nicht importiert: db darf nicht vom Runner abhängen).
+HEAD_SHARE = 0.3
 MAX_CHARS = 200_000          # Tills Freigabe 09.10.: darüber nur Anfang + Ende (Logs/Binärkram)
 SKIP_EMBED = "skip:full"     # embedding_model-Markierung: Fortsetzungs-Stücke bekommen kein Embedding
 GAP = "\n\n[… {n} Zeichen ausgelassen …]\n\n"
@@ -18,11 +20,13 @@ GAP = "\n\n[… {n} Zeichen ausgelassen …]\n\n"
 def rest_text(full: str, limit: int) -> str:
     """Teil des vollen Textes, der dem Agenten (und damit dem Index) gefehlt hat – auf MAX_CHARS begrenzt.
 
-    ``limit`` = Grenze, bei der der Runner abgeschnitten hat. Das Gesamtstück (sichtbarer Teil + Rest) bleibt
-    unter MAX_CHARS; ist der Text länger, bleibt vom Rest der Anfang und das Ende übrig."""
+    ``limit`` = Grenze, bei der der Runner gekürzt hat. Der Runner behält Anfang + Ende (runner/dispatcher._head_tail),
+    der Rest ist also die Mitte. Das Gesamtstück (sichtbarer Teil + Rest) bleibt unter MAX_CHARS; ist der Text
+    länger, bleibt vom Rest der Anfang und das Ende übrig."""
     if not full or limit <= 0 or len(full) <= limit:
         return ""
-    rest = full[limit:]
+    head = int(limit * HEAD_SHARE)
+    rest = full[head:len(full) - (limit - head)]
     budget = max(0, MAX_CHARS - limit)
     if len(rest) <= budget:
         return rest

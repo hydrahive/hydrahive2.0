@@ -105,5 +105,6 @@ target-version = "py312"
 [tool.ruff.lint]
 # Pyflakes-Regeln: echte Bugs (undefined names, unused vars, doppelte Defs).
 # F401 (unused import) ist deaktiviert — Facade-Module re-exportieren bewusst.
-select = ["F"]
+# RUF006: create_task ohne gehaltene Referenz – dafür hydrahive._tasks.spawn nutzen.
+select = ["F", "RUF006"]
 ignore = ["F401"]

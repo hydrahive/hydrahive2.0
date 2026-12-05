@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import AsyncIterator
 
+from hydrahive.llm._anthropic_client_cache import get_client
 from hydrahive.llm._anthropic import (
     MINIMAX_BASE_URL,
     _OAUTH_HEADERS,
@@ -47,14 +48,13 @@ def _system_param(system_text: str, is_oauth: bool) -> str | list | None:
 def _client(key: str):
     """Anthropic-SDK-Client. OAuth-Tokens brauchen auth_token + Identity-Header,
     Plain-API-Keys brauchen api_key. Beide gehen über das gleiche SDK."""
-    import anthropic as _anthropic
     key = (key or "").strip()               # alte Configs mit eingefügtem Leerzeichen/Zeilenumbruch
     if key.startswith("sk-ant-oat"):
-        return _anthropic.AsyncAnthropic(
-            api_key="", auth_token=key, timeout=300.0,
+        return get_client(
+            auth_token=key, timeout=300.0,
             default_headers=_OAUTH_HEADERS,
         ), True
-    return _anthropic.AsyncAnthropic(api_key=key, timeout=300.0), False
+    return get_client(api_key=key, timeout=300.0), False
 
 
 def _is_temperature_deprecated_error(exc: Exception) -> bool:
@@ -103,7 +103,7 @@ async def minimax_complete(
     temperature: float, max_tokens: int,
 ) -> str:
     import anthropic as _anthropic
-    client = _anthropic.AsyncAnthropic(
+    client = get_client(
         base_url=MINIMAX_BASE_URL,
         api_key=api_key,
         timeout=60.0,
@@ -133,7 +133,7 @@ async def minimax_stream(
     temperature: float, max_tokens: int,
 ) -> AsyncIterator[str]:
     import anthropic as _anthropic
-    client = _anthropic.AsyncAnthropic(
+    client = get_client(
         base_url=MINIMAX_BASE_URL,
         api_key=api_key,
         timeout=60.0,
