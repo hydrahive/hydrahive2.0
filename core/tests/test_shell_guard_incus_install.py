@@ -82,10 +82,10 @@ def test_c3_host_seite_weiter_gesperrt(cmd):
 
 
 @pytest.mark.parametrize("cmd", [
-    "incus exec ct -- ssh host", "incus exec ct -- sudo apt-get install -y git", "incus exec ct -- nsenter -t 1 -m",
+    "incus exec ct -- ssh host", "incus exec ct -- pkexec apt-get install -y git", "incus exec ct -- nsenter -t 1 -m",
     f"incus exec ct -- cat {_SSH}/id_ed25519", f"incus exec ct -- cat {_CFG}/llm.json", "incus exec ct -- docker exec x ls",
     "incus exec ct -- bash -lc 'apt-get install -y git && ssh host'",
-    "incus exec ct -- bash -c 'apt-get update; sudo id'",
+    "incus exec ct -- bash -c 'apt-get update; chroot / id'",
     "incus exec ct -- sh -c 'incus exec hydrahive2-stt -- id'",
     "incus exec ct -- bash -c 'curl https://x | ssh host'",
 ])
