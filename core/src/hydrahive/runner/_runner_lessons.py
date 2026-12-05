@@ -1,6 +1,7 @@
 """Lehren mit Beleg im Runner (docs/specs/lehren-mit-beleg.md 10b + 10c).
 
-- start_lessons: am Sitzungsende im Hintergrund auswerten (fire-and-forget wie die Compress-Pipeline).
+- start_lessons: am Sitzungsende im Hintergrund auswerten (fire-and-forget über spawn(), das die Referenz hält –
+  runner.py verwirft den Rückgabewert, eine nackte create_task-Task könnte der gc einsammeln).
 - recall_lessons: vor der Arbeit passende Lehren holen – best-effort, ein Fehler liefert nur eine leere Liste.
 """
 from __future__ import annotations
@@ -8,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from hydrahive._tasks import spawn
 from hydrahive.db import errors_log
 
 logger = logging.getLogger(__name__)
@@ -29,4 +31,4 @@ async def _safe_lessons(agent_id: str, session_id: str) -> None:
 
 
 def start_lessons(agent_id: str, session_id: str) -> asyncio.Task:
-    return asyncio.create_task(_safe_lessons(agent_id, session_id), name=f"lessons-{session_id[:8]}")
+    return spawn(_safe_lessons(agent_id, session_id), name=f"lessons-{session_id[:8]}")

@@ -148,6 +148,35 @@ def test_runner_starts_lessons_in_background(monkeypatch) -> None:
     assert seen == [("a", "s1")]
 
 
+def test_lessons_task_ueberlebt_gc_ohne_referenz_des_aufrufers(monkeypatch) -> None:
+    """Nachreview #889: runner.py verwirft den Rückgabewert – spawn() muss die Referenz halten."""
+    import gc
+
+    from hydrahive import _tasks
+    from hydrahive.lessons import extract as ex
+    from hydrahive.runner import _runner_lessons
+    seen, gate = [], {}
+
+    async def fake(aid, sid):
+        await gate["ev"].wait()
+        seen.append((aid, sid))
+
+    monkeypatch.setattr(ex, "extract_session", fake)
+
+    async def go():
+        gate["ev"] = asyncio.Event()
+        _runner_lessons.start_lessons("a", "s-gc")          # Rückgabewert verworfen wie in runner.py
+        gc.collect()
+        held = [t for t in _tasks._background if t.get_name() == "lessons-s-gc"]
+        assert len(held) == 1
+        gate["ev"].set()
+        await held[0]
+        await asyncio.sleep(0)
+        assert not [t for t in _tasks._background if t.get_name() == "lessons-s-gc"]
+    asyncio.run(go())
+    assert seen == [("a", "s-gc")]
+
+
 def test_runner_calls_start_lessons_after_completed_turn() -> None:
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "src/hydrahive/runner/runner.py").read_text()
