@@ -114,7 +114,7 @@ GESPERRT_FORM = [
     "bash -c 'incus exec fremd -- ls'",
     "incus exec hh-test -- sudo ls",
     f"incus exec hh-test -- cat {_CFG}/llm.json",
-    "incus exec hh-test -- curl -o /tmp/x https://example.org/x",
+    "incus exec hh-test -- curl https://example.org/x > /tmp/x",   # Umleitung macht der Host (C3)
     "INCUS_PROJECT=anders incus exec hh-test -- ls",    # gleichnamiger Container in anderem Incus-Projekt
     "env INCUS_REMOTE=x incus exec hh-test -- ls",
     "export INCUS_CONF=/tmp/c; incus exec hh-test -- ls",

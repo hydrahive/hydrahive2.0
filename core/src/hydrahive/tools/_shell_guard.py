@@ -17,7 +17,10 @@ Gesperrt für Agent-Typ `project` und `specialist` (Master/Buddy bleibt frei):
 2. Rechte-Ausweitung: sudo, doas, su, pkexec, runuser, nsenter, chroot, setpriv;
    docker/podman/incus/lxc exec|run|shell|attach|console. Ausnahme (Ziel agent-ziel-zugriff, 05.12.2026):
    `incus|lxc exec <name>` in einen Container, der dem Projekt des Laufs zugewiesen ist (fester Name, lokal,
-   nicht geschützt, `--` direkt hinter dem Namen); der Befehl im Container läuft weiter durch alle Prüfungen.
+   nicht geschützt, `--` direkt hinter dem Namen); der Befehl im Container läuft weiter durch alle Prüfungen außer
+   der Download-/Install-Sperre (ziele/agent-incus-exec-installieren.md: die schützt den Host, der Container ist
+   die Sandbox). Was die Host-Shell selbst tut, bleibt geprüft: Pipes von/zu dem Container-Befehl (für die
+   Ketten-Prüfung zählt sein innerer Befehl), Umleitungen `> datei` und `<( )` außerhalb von Quotes.
    Damit derselbe Name nicht auf eine andere Instanz zeigt, sind gesperrt: Umgebungsvariablen der Incus-Client-
    Konfiguration (INCUS_*, LXD_*, HOME, XDG_CONFIG_HOME) im selben Befehl, `incus|lxc remote|alias …` außer
    `list`, `project switch` und die Client-Konfiguration unter ~/.config/incus|lxc.
@@ -140,19 +143,30 @@ def _exec_reason(seg: str, cmd: str, rest: list[str], project_id: str | None) ->
     """`incus|lxc exec` in einen zugewiesenen Container: Sperrgrund des Befehls im Container, sonst Ablehnung."""
     split = _exec_split(rest)
     if split and _assigned(split[0], project_id) and not _host_substitution(seg):
-        return _words_reason(_skip_wrappers(split[1]), project_id) if split[1] else None
+        return _words_reason(_skip_wrappers(split[1]), project_id, inside=True) if split[1] else None
     return (f"`{cmd} exec` ist für Projekt-Agenten und Spezialisten nur in Containern erlaubt, die dem Projekt "
             "zugewiesen sind (fester Name ohne `$`, Glob, `remote:` oder `--project`; keine geschützten Container)")
 
 
-def _segment_reason(seg: str, project_id: str | None = None) -> str | None:
+def _segment_reason(seg: str, project_id: str | None = None, inside: bool = False) -> str | None:
     ws = _command_words(seg)
     if ws and _base(ws[0]) in _EXEC_CLIS and ws[1:2] == ["exec"]:
         return _exec_reason(seg, _base(ws[0]), ws[1:], project_id)
-    return _words_reason(ws, project_id)
+    return _words_reason(ws, project_id, inside)
 
 
-def _words_reason(ws: list[str], project_id: str | None = None) -> str | None:
+def _pipeline_words(seg: str) -> list[str]:
+    """Befehlswörter eines Stücks für die Ketten-Prüfung des Hosts: bei `incus|lxc exec … --` der innere Befehl,
+    denn der liefert die Ausgabe (`incus exec ct -- curl x | sh`) bzw. liest die Eingabe (`curl x | incus exec ct
+    -- sh`). Die Container-Prüfung selbst ist zu diesem Zeitpunkt schon gelaufen."""
+    ws = _command_words(seg)
+    if ws and _base(ws[0]) in _EXEC_CLIS and (split := _exec_split(ws[1:])):
+        return _skip_wrappers(split[1])
+    return ws
+
+
+def _words_reason(ws: list[str], project_id: str | None = None, inside: bool = False) -> str | None:
+    """`inside`: Befehl läuft in einem zugewiesenen Container → Download-/Install-Sperre gilt nicht."""
     if not ws:
         return None
     cmd, rest = _base(ws[0]), ws[1:]
@@ -177,12 +191,13 @@ def _words_reason(ws: list[str], project_id: str | None = None) -> str | None:
         # folgenden Argumente der Text ist, hängt von den Optionen ab → jedes folgende prüfen (fail-closed).
         for i, a in enumerate(rest):
             if a.startswith("-") and not a.startswith("--") and "c" in a[1:]:
-                return next(filter(None, (check_text(b.strip("'\""), project_id) for b in rest[i + 1:])), None)
-    return _dl.segment_reason(ws[0], rest)
+                return next(filter(None, (check_text(b.strip("'\""), project_id, inside) for b in rest[i + 1:])), None)
+    return None if inside else _dl.segment_reason(ws[0], rest)
 
 
-def check_text(cmd: str, project_id: str | None = None) -> str | None:
-    """Sperrgrund (ohne Agenten-Prüfung) oder None. `project_id`: Projekt des Laufs (für `incus exec`)."""
+def check_text(cmd: str, project_id: str | None = None, inside: bool = False) -> str | None:
+    """Sperrgrund (ohne Agenten-Prüfung) oder None. `project_id`: Projekt des Laufs (für `incus exec`).
+    `inside`: Text läuft in einem zugewiesenen Container (`bash -c` dort) → keine Download-/Install-Sperre."""
     raw = cmd or ""
     text = strip_heredocs(raw)
     # split_top_level trennt schon an ; & | und Zeilenumbruch, aber nur AUSSERHALB von Anführungszeichen.
@@ -193,14 +208,15 @@ def check_text(cmd: str, project_id: str | None = None) -> str | None:
             (ws := _command_words(s)) and _base(ws[0]) in _EXEC_CLIS for s in segments):
         return "Umgebungsvariablen der Incus-Client-Konfiguration zusammen mit `incus`/`lxc` sind gesperrt"
     for seg in segments:
-        reason = _segment_reason(seg, project_id)
+        reason = _segment_reason(seg, project_id, inside)
         if reason:
             return reason
-    reason = _dl.pipeline_reason([_command_words(s) for s in segments]) or _dl.text_reason(mask_quotes(text))
-    if reason:
-        return reason
+    if not inside:
+        reason = _dl.pipeline_reason([_pipeline_words(s) for s in segments]) or _dl.text_reason(mask_quotes(text))
+        if reason:
+            return reason
     for a, b in re.findall(r"\$\(([^()]*)\)|`([^`]*)`", text):
-        reason = check_text(a or b, project_id)
+        reason = check_text(a or b, project_id, inside)
         if reason:
             return reason
     for pat in _SECRET_PATTERNS:
