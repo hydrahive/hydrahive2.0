@@ -70,6 +70,8 @@ def test_d2_auf_dem_host_weiter_gesperrt(cmd):
     "incus exec ct -- su root -c 'incus exec hydrahive2-stt -- id'", "incus exec ct -- sudo pkexec id",
     "incus exec ct -- bash -lc 'sudo -u postgres ssh host'", "incus exec ct -- sudo env ssh host",
     f"incus exec ct -- sudo cat {_CFG}/llm.json",
+    "incus exec ct -- sudo sudo ssh host", "incus exec ct -- su root -c 'sudo -u x su -c nsenter'",
+    "incus exec ct -- sudo -u postgres su -c 'runuser -u root -- chroot /'",
 ])
 def test_d3_im_container_weiter_gesperrt(cmd):
     assert g.blocked_reason(cmd, "a1", PID), cmd
