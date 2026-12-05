@@ -231,7 +231,7 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
             "mmx speech/tts via shell_exec ist gesperrt — nutze das dedizierte "
             "Tool 'speech' (plugin minimax-creator) oder den /api/tts-Endpoint."
         )
-    guard = _shell_guard.blocked_reason(cmd, ctx.agent_id)
+    guard = _shell_guard.blocked_reason(cmd, ctx.agent_id, ctx.project_id)
     if guard:
         logger.warning("shell_exec gesperrt (Agent %s, Session %s): %s", ctx.agent_id, ctx.session_id, guard[:160])
         _record_block(ctx, cmd, guard)
