@@ -158,6 +158,7 @@ frühere Teile beschreiben bereits umgesetzte Etappen.
 | [`startdesktop.md`](startdesktop.md) | Startseite mit Bereichen und Bereichs-Leiste |  | 2026-10-24 |
 | [`system-skills-update.md`](system-skills-update.md) | System-Skills aktualisieren, Admin-Änderungen schützen |  | 2026-09-30 |
 | [`system-updates.md`](system-updates.md) | Systemupdates: das ganze System mit aktualisieren |  | 2026-10-26 |
+| [`testsperre-und-dateireservierung.md`](testsperre-und-dateireservierung.md) | Testsperre und Dateireservierung — Spec, Vermutung vs. Beleg getrennt |  | 2026-12-02 |
 | [`theme-editor.md`](theme-editor.md) | Theme-Editor & Ordner-Themes |  | 2026-07-02 |
 | [`theme-templates-brainstorm.md`](theme-templates-brainstorm.md) | Brainstorm-Anker: Theme-Templates mit Platzhaltern |  | 2026-07-02 |
 | [`theming-system.md`](theming-system.md) | Theme-System — installierbare Designs (WordPress-Prinzip) |  | 2026-10-29 |
