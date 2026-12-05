@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from hydrahive.compaction._chunking import split_at_message_boundaries
@@ -11,6 +12,8 @@ from hydrahive.compaction.tokens import context_window_for, estimate_dense_text,
 logger = logging.getLogger(__name__)
 
 _USABLE_FRACTION = 0.80
+# Gleichzeitige Summary-Aufrufe je Compaction (Review Dezember 2026): schneller, ohne den Provider zu fluten.
+_CHUNK_CONCURRENCY = 3
 
 __all__ = ["SummaryTooLarge", "summarize"]
 
@@ -24,7 +27,7 @@ async def summarize(
     max_tokens: int = 4096,
     fallback_models: list[str] | None = None,
 ) -> str:
-    """Strukturierte Zusammenfassung mit sequenziellem Modell-Failover.
+    """Strukturierte Zusammenfassung mit sequenziellem Modell-Failover (Stücke je Modell parallel).
 
     Pro Modell wird die komplette Zusammenfassung passend zu DESSEN Kontextfenster zerlegt. Ein Fallback mit
     kleinerem Fenster bekommt also kleinere Stücke, statt an zu großen Stücken für das Primärmodell zu scheitern
@@ -62,14 +65,45 @@ async def _summarize_with(
     logger.info("Compaction-Chunking (%s): %d Tokens > %d nutzbar — splitte in Chunks",
                 model, history_tokens, usable_for_history)
     chunks = split_at_message_boundaries(serialized_history, usable_for_history)
-    chunk_summaries: list[str] = []
-    for i, chunk in enumerate(chunks, 1):
-        logger.info("Chunk %d/%d (%d chars) → summarize", i, len(chunks), len(chunk))
-        chunk_summaries.append(await _single_summarize(
-            model, _SUMMARY_INSTRUCTIONS, chunk,
-            previous_summary if i == 1 else None, facts_str if i == 1 else "", max_tokens,
-        ))
+    chunk_summaries = await _summarize_chunks(model, chunks, previous_summary, facts_str, max_tokens)
     return await _merge_summaries(model, chunk_summaries, max_tokens, usable_for_history)
+
+
+async def _summarize_chunks(
+    model: str, chunks: list[str], previous_summary: str | None, facts_str: str, max_tokens: int,
+) -> list[str]:
+    """Fasst die Stücke parallel zusammen (höchstens _CHUNK_CONCURRENCY gleichzeitig), Ergebnis in Stück-Reihenfolge.
+
+    Die Stücke sind unabhängig: jedes bekommt nur seinen eigenen Text, nur das erste zusätzlich die bisherige
+    Zusammenfassung und die Fakten; keines liest die Ausgabe eines anderen. Zusammengeführt wird erst danach.
+    Scheitert ein Stück, werden laufende Stücke abgebrochen, wartende nie gestartet und die Ausnahme unverändert
+    (keine ExceptionGroup) weitergereicht – der Modell-Failover in summarize() prüft sie direkt.
+    """
+    semaphore = asyncio.Semaphore(_CHUNK_CONCURRENCY)
+    failed = asyncio.Event()
+
+    async def one(i: int, chunk: str) -> str:
+        async with semaphore:
+            if failed.is_set():  # freier Platz nach einem Fehler: kein weiteres Stück mehr bezahlen
+                return ""
+            logger.info("Chunk %d/%d (%d chars) → summarize", i, len(chunks), len(chunk))
+            try:
+                return await _single_summarize(
+                    model, _SUMMARY_INSTRUCTIONS, chunk,
+                    previous_summary if i == 1 else None, facts_str if i == 1 else "", max_tokens,
+                )
+            except Exception:
+                failed.set()
+                raise
+
+    tasks = [asyncio.create_task(one(i, chunk)) for i, chunk in enumerate(chunks, 1)]
+    try:
+        return list(await asyncio.gather(*tasks))
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
 
 
 def _facts_string(facts: dict) -> str:
