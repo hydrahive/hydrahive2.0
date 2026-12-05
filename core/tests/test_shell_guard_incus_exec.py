@@ -40,13 +40,13 @@ ERLAUBT = [
     "incus exec hh-test -- ls /",
     "lxc exec hh-test -- ls /",
     "/usr/bin/incus exec hh-test -- uname -a",
-    "incus exec hh-test ls /",
     'incus exec "hh-test" -- ls /',
     "incus exec --cwd /root --env A=1 --user 0 -T hh-test -- make test",
     "incus exec --cwd=/srv hh-test -- pwd",
     "timeout 30 incus exec hh-test -- pytest -q",
     "cd /tmp && incus exec hh-test -- ls / | head -5",
     "incus exec hh-test -- sh -c 'cd /srv && ls'",
+    "incus exec hh-test -- ls -la /srv",
 ]
 
 
@@ -102,6 +102,8 @@ GESPERRT_FORM = [
     "incus --project default exec hh-test -- ls",
     "incus exec --target n1 hh-test -- ls",
     "incus exec -- hh-test ls",
+    "incus exec hh-test ls /",                  # ohne `--` liest incus weitere Optionen
+    "incus exec hh-test",
     "incus exec",
     "incus run debian/12 x",
     "incus shell hh-test",
@@ -113,7 +115,27 @@ GESPERRT_FORM = [
     "incus exec hh-test -- sudo ls",
     f"incus exec hh-test -- cat {_CFG}/llm.json",
     "incus exec hh-test -- curl -o /tmp/x https://example.org/x",
+    "INCUS_PROJECT=anders incus exec hh-test -- ls",    # gleichnamiger Container in anderem Incus-Projekt
+    "env INCUS_REMOTE=x incus exec hh-test -- ls",
+    "export INCUS_CONF=/tmp/c; incus exec hh-test -- ls",
+    "LXD_DIR=/tmp/x lxc exec hh-test -- ls",
+    "HOME=/tmp incus exec hh-test -- ls",                # andere Client-Konfiguration (Remotes, Aliase)
+    "incus exec hh-test --project anders -- ls",        # incus liest Optionen auch nach dem Namen
+    "incus exec hh-test --target n1 -- ls",
+    "incus exec hh-test ls --project anders",
+    "incus project switch anders; incus exec hh-test -- ls",
+    "incus remote switch x && incus exec hh-test -- ls",
 ]
+
+
+@pytest.mark.parametrize("cmd", [
+    "incus project switch anders", "lxc remote switch x", "incus remote add x 10.0.0.1",
+    "incus alias add exec 'exec --project x'", "cat ~/.config/incus/config.yml",
+    "echo x > ~/.config/lxc/config.yml",
+])
+def test_b3_client_konfiguration_umlenken_gesperrt(cmd):
+    """Wer Standard-Projekt/-Remote/Aliase ändert, lenkt `incus exec <name>` auf eine andere Instanz gleichen Namens."""
+    assert g.blocked_reason(cmd, "a1", PID), cmd
 
 
 @pytest.mark.parametrize("cmd", GESPERRT_FORM)

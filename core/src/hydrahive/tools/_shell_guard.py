@@ -17,7 +17,10 @@ Gesperrt für Agent-Typ `project` und `specialist` (Master/Buddy bleibt frei):
 2. Rechte-Ausweitung: sudo, doas, su, pkexec, runuser, nsenter, chroot, setpriv;
    docker/podman/incus/lxc exec|run|shell|attach|console. Ausnahme (Ziel agent-ziel-zugriff, 05.12.2026):
    `incus|lxc exec <name>` in einen Container, der dem Projekt des Laufs zugewiesen ist (fester Name, lokal,
-   nicht geschützt); der Befehl im Container läuft weiter durch alle Prüfungen.
+   nicht geschützt, `--` direkt hinter dem Namen); der Befehl im Container läuft weiter durch alle Prüfungen.
+   Damit derselbe Name nicht auf eine andere Instanz zeigt, sind gesperrt: Umgebungsvariablen der Incus-Client-
+   Konfiguration (INCUS_*, LXD_*, HOME, XDG_CONFIG_HOME) im selben Befehl, `incus|lxc remote|alias …` außer
+   `list`, `project switch` und die Client-Konfiguration unter ~/.config/incus|lxc.
 3. Geheimnisse: /etc/hydrahive2, .ssh, /var/lib/hydrahive2/{.ssh*,credentials},
    /proc/*/environ, /etc/shadow|sudoers, pg_mirror.dsn, users.json, .netrc/.pgpass,
    *.pem/*.key.
@@ -51,6 +54,7 @@ _EXEC_VALUE_OPTS = frozenset({"--cwd", "--env", "--group", "--user", "--mode"}) 
 _EXEC_FLAGS = frozenset({"-t", "-T", "-n", "--force-interactive", "--force-noninteractive", "--disable-stdin"})
 _ALWAYS_PROTECTED = frozenset({"flowki"})
 _CT_NAME = re.compile(r"[a-zA-Z][a-zA-Z0-9-]{0,62}")                     # = containers/models.NAME_RE
+_CLIENT_ENV = re.compile(r"(?<![\w$])(?:INCUS_\w*|LXD_\w*|LXC_\w*|HOME|XDG_CONFIG_HOME)=|\bunset\s+(?:INCUS|LXD|LXC|HOME|XDG)")
 
 _REMOTE_SPEC = re.compile(r"^(?:[\w.\-]+@)?[\w.\-]+:(?!//)")
 _ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -66,6 +70,7 @@ _SECRET_PATTERNS = tuple(re.compile(p) for p in (
     r"(?:^|[\s/'\"])users\.json\b",
     r"(?:^|[\s/'\"])\.(?:netrc|pgpass)\b",
     r"\S\.(?:pem|key|p12|pfx)\b",
+    r"\.config/(?:incus|lxc)(?:/|\b)",
 ))
 
 BLOCK_MARKER = "Abgelehnt ohne Ausführung (Sicherheitsregel"   # agent_tree erkennt Sperren daran
@@ -112,10 +117,10 @@ def _exec_split(rest: list[str]) -> tuple[str, list[str]] | None:
             i += 1
         else:
             return None
-    if i >= len(rest) or not _CT_NAME.fullmatch(rest[i]):
+    # `--` direkt hinter dem Namen: sonst liest incus dahinter weitere Optionen (`--project`, `--target`).
+    if i + 1 >= len(rest) or not _CT_NAME.fullmatch(rest[i]) or rest[i + 1] != "--":
         return None
-    inner = rest[i + 1:]
-    return rest[i], inner[1:] if inner[:1] == ["--"] else inner
+    return rest[i], rest[i + 2:]
 
 
 def _assigned(name: str, project_id: str | None) -> bool:
@@ -159,6 +164,10 @@ def _words_reason(ws: list[str], project_id: str | None = None) -> str | None:
         return f"Kopieren von/zu fremden Rechnern (`{cmd} host:…`) ist für Projekt-Agenten und Spezialisten gesperrt"
     if cmd in _ESCALATE:
         return f"Rechte-Ausweitung (`{cmd}`) ist für Projekt-Agenten und Spezialisten gesperrt"
+    if cmd in _EXEC_CLIS and rest[:1] in (["remote"], ["alias"]) and rest[1:2] != ["list"] \
+            or cmd in _EXEC_CLIS and rest[:2] == ["project", "switch"]:
+        return f"Ändern der Incus-Gegenstelle/-Projekte/-Aliase (`{cmd} {' '.join(rest[:2])}`) ist für " \
+               "Projekt-Agenten und Spezialisten gesperrt"
     if cmd in _CONTAINER:
         sub = next((a for a in rest[:3] if a in _CONTAINER_SUBCMDS), None)
         if sub:
@@ -178,6 +187,9 @@ def check_text(cmd: str, project_id: str | None = None) -> str | None:
     # Bis 22.11.2026 wurde jedes Stück zusätzlich stumpf an "|" geteilt: Ein Suchmuster wie
     # grep -E 'x|ssh' wurde dadurch zum Befehl „ssh'“ (Fehlalarm beim Notizbuch-Auftrag).
     segments = split_top_level(text)
+    if _CLIENT_ENV.search(mask_quotes(text)) and any(
+            (ws := _command_words(s)) and _base(ws[0]) in _EXEC_CLIS for s in segments):
+        return "Umgebungsvariablen der Incus-Client-Konfiguration zusammen mit `incus`/`lxc` sind gesperrt"
     for seg in segments:
         reason = _segment_reason(seg, project_id)
         if reason:
