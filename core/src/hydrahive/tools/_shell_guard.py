@@ -21,6 +21,8 @@ Gesperrt für Agent-Typ `project` und `specialist` (Master/Buddy bleibt frei):
    der Download-/Install-Sperre (ziele/agent-incus-exec-installieren.md: die schützt den Host, der Container ist
    die Sandbox). Was die Host-Shell selbst tut, bleibt geprüft: Pipes von/zu dem Container-Befehl (für die
    Ketten-Prüfung zählt sein innerer Befehl), Umleitungen `> datei` und `<( )` außerhalb von Quotes.
+   Ebenso gelten dort su/sudo/doas/runuser/setpriv nicht als Rechte-Ausweitung (ziele/agent-incus-exec-su.md: im
+   Container ist der Agent ohnehin root); der damit gestartete Befehl wird geprüft. nsenter/chroot/pkexec bleiben.
    Damit derselbe Name nicht auf eine andere Instanz zeigt, sind gesperrt: Umgebungsvariablen der Incus-Client-
    Konfiguration (INCUS_*, LXD_*, HOME, XDG_CONFIG_HOME) im selben Befehl, `incus|lxc remote|alias …` außer
    `list`, `project switch` und die Client-Konfiguration unter ~/.config/incus|lxc.
@@ -48,6 +50,7 @@ _REMOTE = frozenset({"ssh", "scp", "sftp", "sshpass", "autossh", "slogin", "mosh
 _NET_TOOLS = frozenset({"nc", "ncat", "netcat", "socat"})
 _COPY_REMOTE = frozenset({"rsync", "rclone"})
 _ESCALATE = frozenset({"sudo", "doas", "su", "pkexec", "runuser", "nsenter", "chroot", "setpriv"})
+_SWITCH_USER = frozenset({"sudo", "doas", "su", "runuser", "setpriv"})   # im zugewiesenen Container erlaubt
 _CONTAINER = frozenset({"docker", "podman", "incus", "lxc", "nerdctl"})
 _CONTAINER_SUBCMDS = frozenset({"exec", "run", "shell", "attach", "console"})
 _WRAPPERS = frozenset({"env", "nice", "nohup", "time", "timeout", "command", "exec", "xargs", "stdbuf", "ionice"})
@@ -176,6 +179,8 @@ def _words_reason(ws: list[str], project_id: str | None = None, inside: bool = F
         return f"Netzwerk-Verbindung mit `{cmd}` ist für Projekt-Agenten und Spezialisten gesperrt"
     if cmd in _COPY_REMOTE and any(_REMOTE_SPEC.match(a.strip("'\"")) for a in rest if not a.startswith("-")):
         return f"Kopieren von/zu fremden Rechnern (`{cmd} host:…`) ist für Projekt-Agenten und Spezialisten gesperrt"
+    if inside and cmd in _SWITCH_USER:
+        return _switch_user_reason(rest, project_id)
     if cmd in _ESCALATE:
         return f"Rechte-Ausweitung (`{cmd}`) ist für Projekt-Agenten und Spezialisten gesperrt"
     if cmd in _EXEC_CLIS and rest[:1] in (["remote"], ["alias"]) and rest[1:2] != ["list"] \
@@ -193,6 +198,18 @@ def _words_reason(ws: list[str], project_id: str | None = None, inside: bool = F
             if a.startswith("-") and not a.startswith("--") and "c" in a[1:]:
                 return next(filter(None, (check_text(b.strip("'\""), project_id, inside) for b in rest[i + 1:])), None)
     return None if inside else _dl.segment_reason(ws[0], rest)
+
+
+def _switch_user_reason(rest: list[str], project_id: str | None) -> str | None:
+    """Benutzerwechsel im Container: Wo der gestartete Befehl beginnt, hängt von den Optionen ab (`sudo -u x cmd`,
+    `su x -c 'cmd'`, `runuser -u x -- cmd`) → jede Startstelle und jedes Argument als Befehl prüfen (fail-closed)."""
+    for i in range(len(rest)):
+        reason = _words_reason(_skip_wrappers(rest[i:]), project_id, inside=True) \
+            or check_text(rest[i].split("=", 1)[1] if rest[i].startswith("--") and "=" in rest[i] else rest[i],
+                          project_id, inside=True)
+        if reason:
+            return reason
+    return None
 
 
 def check_text(cmd: str, project_id: str | None = None, inside: bool = False) -> str | None:
