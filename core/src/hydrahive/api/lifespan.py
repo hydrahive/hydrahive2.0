@@ -360,6 +360,9 @@ async def lifespan(app: FastAPI):
             await asyncio.wait_for(task, timeout=5.0)
         except (asyncio.TimeoutError, asyncio.CancelledError):
             task.cancel()
+    # Fire-and-forget-Tasks aus spawn() (z. B. Lehren-Auswertung): gemeinsames Zeitlimit, Rest abbrechen.
+    from hydrahive._tasks import drain
+    await drain(timeout=10.0)
     # Erst nach Handoffs und Hintergrund-Tasks: die können bis eben noch MCP-Werkzeuge benutzt haben.
     await _disconnect_mcp()
     logger.info("HydraHive2 beendet")
