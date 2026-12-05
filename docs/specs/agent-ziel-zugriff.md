@@ -106,7 +106,7 @@ respektiert Quotes). `grep -E 'ssh|incus' datei`, `echo "incus exec x"`, `git lo
 | `scp sftp sshpass autossh mosh rsync host: nc socat` | unverändert gesperrt |
 
 Remote-Befehl nach dem Host läuft auf der Gegenstelle; lokal zählt nur Host-Ersetzung (`deny` wie §2.2).
-Erlaubte ssh-Aufrufe werden vor dem Start umgeschrieben (§4.5); `-a` (Agent-Forwarding aus) ist harmlos und erlaubt.
+Erlaubte ssh-Aufrufe werden vor dem Start umgeschrieben (§4.4); `-a` (Agent-Forwarding aus) ist harmlos und erlaubt.
 
 ## 3. Allowlist, Hart-Verbot, Audit, Rechte
 
@@ -162,7 +162,7 @@ wird beim Schreiben mit `409 target_hard_denied` abgelehnt; *Immer erlauben* bie
 | `GET /api/admin/agent-targets` | `require_admin` | beide Listen mit Audit-Feldern |
 | `POST /api/admin/agent-targets/allow` · `/hard-deny` `{kind, value, note}` | `require_admin` | Eintrag mit `source=admin` |
 | `DELETE /api/admin/agent-targets/{list}/{id}` | `require_admin` | Eintrag entfernen |
-| `POST /api/sessions/{sid}/tool-confirm/{cid}` `decision=approve_always` | Session-Eigentümer **und** Rolle `admin` | schreibt mit `source=popup` (§4.2) |
+| `POST /api/sessions/{sid}/tool-confirm/{cid}` `decision=approve_always` | Session-Eigentümer **und** Rolle `admin` | schreibt mit `source=popup` (§4.1) |
 
 Nicht-Admin: `403` auf alle Schreibrouten; im Popup fehlt für Nicht-Admins der Knopf *Immer erlauben*
 (Server prüft trotzdem, F1). Agenten selbst haben **kein** Werkzeug zum Schreiben der Liste.
