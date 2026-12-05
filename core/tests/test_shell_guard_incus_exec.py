@@ -112,7 +112,7 @@ GESPERRT_FORM = [
     "docker exec hh-test ls",
     "podman exec hh-test ls",
     "bash -c 'incus exec fremd -- ls'",
-    "incus exec hh-test -- sudo ls",
+    "incus exec hh-test -- nsenter -t 1 -m ls",
     f"incus exec hh-test -- cat {_CFG}/llm.json",
     "incus exec hh-test -- curl https://example.org/x > /tmp/x",   # Umleitung macht der Host (C3)
     "INCUS_PROJECT=anders incus exec hh-test -- ls",    # gleichnamiger Container in anderem Incus-Projekt
@@ -180,10 +180,10 @@ def test_shell_exec_reicht_project_id_durch(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("cmd", [
     "incus exec hh-test -- bash -lc 'ssh host'",
-    "incus exec hh-test -- bash -ic 'sudo id'",
+    "incus exec hh-test -- bash -ic 'pkexec id'",
     "incus exec hh-test -- sh -ec 'incus exec hydrahive2-stt -- id'",
     "incus exec hh-test -- bash --login -c 'ssh host'",
-    "incus exec hh-test -- bash -o pipefail -c 'sudo id'",
+    "incus exec hh-test -- bash -o pipefail -c 'chroot / id'",
     "bash -lc 'ssh host'",                                   # dieselbe Lücke direkt auf dem Host (Review #884)
     "sh -xc 'sudo id'",
     "env bash -lc 'incus exec fremd -- ls'",
