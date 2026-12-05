@@ -107,3 +107,90 @@ respektiert Quotes). `grep -E 'ssh|incus' datei`, `echo "incus exec x"`, `git lo
 
 Remote-Befehl nach dem Host läuft auf der Gegenstelle; lokal zählt nur Host-Ersetzung (`deny` wie §2.2).
 Erlaubte ssh-Aufrufe werden vor dem Start umgeschrieben (§4.5); `-a` (Agent-Forwarding aus) ist harmlos und erlaubt.
+
+## 3. Allowlist, Hart-Verbot, Audit, Rechte
+
+### 3.1 Datenmodell
+
+Eine Datei, zwei Listen. Ablage nach vorhandener Konvention für System-JSON (`settings/_paths.py`:
+`config_dir / "<name>.json"`, wie `research_apis.json`, `api_keys.json`; central-configuration.md §4.2/§5:
+Ebene **System**, ändert nur Admin): neues `settings.agent_targets_config = config_dir / "agent_targets.json"`,
+Modus `0600`, atomar geschrieben (`tmp` + `replace`, Muster `research/store._save_overrides`).
+Neues Modul `hydrahive/agent_targets/store.py` (einzige Lese-/Schreibstelle, Lock gegen parallele Schreiber).
+
+```json
+{
+  "version": 1,
+  "allow": [
+    {"id": "01J…", "kind": "container", "value": "hh-pytest",
+     "added_by": "till", "added_at": "2026-12-05T03:20:00+01:00",
+     "source": "popup", "session_id": "01a…", "agent_id": "…", "project_id": "…", "note": ""}
+  ],
+  "hard_deny": [
+    {"id": "01J…", "kind": "host", "value": "192.168.178.197",
+     "added_by": "till", "added_at": "…", "source": "admin", "note": "Tills Workstation"}
+  ]
+}
+```
+
+| Feld | Werte / Regel |
+|---|---|
+| `kind` | `container` (Incus-Name, `NAME_RE`) · `host` (IP-Literal oder Hostname, §2.3) |
+| `value` | normalisiert: Kleinbuchstaben, ohne Quotes, IPv6 kanonisch; Duplikate (kind+value) werden zusammengeführt, Audit-Felder des ersten Eintrags bleiben |
+| `source` | `popup` (Immer erlauben) · `admin` (Admin-Abschnitt) · `seed` (Installer/Default) |
+| `added_by` | Nutzername aus dem Request (bei `popup`: wer im Popup geklickt hat, nicht der Agent) |
+| Fehlende/defekte Datei | Allowlist = leer, Hart-Verbot = nur eingebaute Liste (§3.2), Warnung im Log – **fail-closed** |
+
+Keine Geheimnisse in der Datei, daher keine Verschlüsselung. Liest der Guard pro Aufruf (mtime-Cache),
+damit Änderungen ohne Neustart wirken (wie `protected_containers()`).
+
+### 3.2 Hart-Verbot
+
+| Quelle | Inhalt | Änderbar |
+|---|---|---|
+| eingebaut | `protected_containers()` (`HH_PROTECTED_CONTAINERS`, Default `hydrahive2-stt,hydrahive2-tts`) ∪ `{"flowki"}` | nur per ENV/Code |
+| `agent_targets.json` `hard_deny` | z. B. Tills Workstation, Produktiv-Hosts, Hauptserver-IP | nur Admin |
+
+Hart-Verbot gewinnt immer (Tabelle §2.1 Zeile 3). Ein Allowlist-Eintrag, der ein Hart-Verbot trifft,
+wird beim Schreiben mit `409 target_hard_denied` abgelehnt; *Immer erlauben* bietet das Popup dafür gar nicht an
+(es kommt nie zu `confirm`).
+
+### 3.3 Rechte und Routen (E2)
+
+| Route | Recht | Wirkung |
+|---|---|---|
+| `GET /api/admin/agent-targets` | `require_admin` | beide Listen mit Audit-Feldern |
+| `POST /api/admin/agent-targets/allow` · `/hard-deny` `{kind, value, note}` | `require_admin` | Eintrag mit `source=admin` |
+| `DELETE /api/admin/agent-targets/{list}/{id}` | `require_admin` | Eintrag entfernen |
+| `POST /api/sessions/{sid}/tool-confirm/{cid}` `decision=approve_always` | Session-Eigentümer **und** Rolle `admin` | schreibt mit `source=popup` (§4.2) |
+
+Nicht-Admin: `403` auf alle Schreibrouten; im Popup fehlt für Nicht-Admins der Knopf *Immer erlauben*
+(Server prüft trotzdem, F1). Agenten selbst haben **kein** Werkzeug zum Schreiben der Liste.
+Fehlercodes über `coded()` mit de/en-Texten (`errors.json`).
+
+### 3.4 Audit
+
+| Ereignis | Ablage |
+|---|---|
+| Eintrag angelegt/entfernt (Admin oder Popup) | Felder im Eintrag (wer/wann/Quelle) **plus** Zeile in `errors_log` (`agent_targets.audit`, severity `info`) mit Aktion, Liste, kind, value, Nutzer – überlebt das Löschen eines Eintrags |
+| Popup-Entscheidung (`approve_once`, `approve_always`, `deny`, `timeout`) | `errors_log` `shell.target` mit session/agent/project, Ziel, Entscheidung |
+| Ablehnung durch Ziel-Prüfung | wie heute `_record_block` (`shell.guard`), Text nennt Ziel und Tabellenzeile |
+
+Ein eigenes Audit-Log (wie `compute_audit_log`) ist nicht nötig; F4 fragt, ob Till eine eigene Tabelle will.
+
+### 3.5 Privilegierte Container und Host-Einhängungen
+
+Vor `allow`/`confirm` (Tabelle Zeile 4) fragt `_shell_targets` die Instanz ab:
+`incus query /1.0/instances/<ct>` (wie `containers/_incus_inspect.info`, Timeout 5 s, Ergebnis 30 s gecacht).
+
+| Befund in `expanded_config` / `expanded_devices` | Entscheidung |
+|---|---|
+| `security.privileged=true` | `deny` |
+| `raw.lxc`, `raw.idmap`, `security.idmap.isolated=false` mit `raw.idmap` | `deny` |
+| Gerät `type=disk` mit `source` außerhalb der erlaubten Wurzeln (Default: nur `settings.workspaces_dir`; weitere Wurzeln als Systemeinstellung `agent_targets.mount_roots`, F2) | `deny` |
+| Gerät `type=unix-char\|unix-block\|usb` (Host-Geräte durchgereicht) | `deny` (`gpu` erlaubt, F2) |
+| Abfrage scheitert / Instanz nicht vorhanden | `deny` |
+| Container auf anderem Node (`node_id ≠ local`) | `deny` in E1 (lokales `incus` erreicht ihn nicht; F7) |
+
+Befund am Host 05.12.: `host_is_lxc()` ist auf hydrahome falsch (`systemd-detect-virt --container` = `none`),
+HydraHive-eigene Container sind dort also unprivilegiert; Altbestände können privilegiert sein → Prüfung bleibt Pflicht.
