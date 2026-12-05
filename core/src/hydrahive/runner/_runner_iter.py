@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import AsyncIterator
@@ -17,7 +18,7 @@ from hydrahive.db import messages as messages_db
 from hydrahive.runner._call import CallResult, call_with_stream_or_fallback
 from hydrahive.runner._model_cooldown import DEFAULT_COOLDOWN_SECONDS
 from hydrahive.runner._measured_usage import measured_history_tokens
-from hydrahive.runner.events import CompactionStart, Event
+from hydrahive.runner.events import CompactionStart, Event, TextDelta
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,9 @@ class IterationResult:
     cache_read_tokens: int
     # Modellwechsel dieses Aufrufs (Spec agent-templates.md Kap. 8): [{"from_model", "to_model", "reason"}]
     switches: list[dict] = field(default_factory=list)
+    # Zeit bis zum ersten nicht-leeren text_delta (ms), ab unmittelbar vor dem Modellaufruf.
+    # None ohne Stream bzw. ohne Text (nur Tool-Aufruf).
+    ttft_ms: int | None = None
 
 
 async def prepare_history(
@@ -158,6 +162,8 @@ async def stream_llm_call(
     used_model = primary_model
     switches: list[dict] = []
     input_tokens = output_tokens = cache_creation = cache_read = 0
+    ttft_ms: int | None = None
+    t_start = time.monotonic()
     async for item in call_with_stream_or_fallback(
         models=models, system_prompt=stable_system, volatile_system=volatile_system,
         summary_system=summary_system, cache_ttl=cache_ttl,
@@ -175,9 +181,12 @@ async def stream_llm_call(
             used_model = item.model or primary_model
             switches = list(item.switches)
         else:
+            if ttft_ms is None and isinstance(item, TextDelta) and item.text:
+                ttft_ms = int((time.monotonic() - t_start) * 1000)
             yield item
     yield IterationResult(
         blocks=blocks, stop_reason=stop_reason, used_model=used_model,
         input_tokens=input_tokens, output_tokens=output_tokens,
         cache_creation_tokens=cache_creation, cache_read_tokens=cache_read, switches=switches,
+        ttft_ms=ttft_ms,
     )
