@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { blenderApi, blenderOutcome, type BlenderStatus } from "./blenderApi"
+import { startPolling } from "@/shared/usePolling"
 
 export type BlenderAction = "install" | "uninstall"
 export type BlenderPhase = "idle" | "confirm" | "running" | "done" | "failed"
@@ -55,8 +56,8 @@ export function useBlender() {
       if (alive && Date.now() - startedAt > MAX_WAIT_MS) setPhase("failed")
     }
     void poll()
-    const timer = setInterval(poll, POLL_MS)
-    return () => { alive = false; clearInterval(timer) }
+    const stop = startPolling(poll, POLL_MS)
+    return () => { alive = false; stop() }
   }, [phase])
 
   function ask(next: BlenderAction) {

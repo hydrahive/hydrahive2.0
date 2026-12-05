@@ -10,6 +10,7 @@ import {
   adminInputClass,
 } from "@/features/cockpit/admin/ui"
 import { systemApi, type MigrationStartBody } from "./api"
+import { startPolling } from "@/shared/usePolling"
 
 type Phase = "form" | "running" | "done" | "failed"
 
@@ -24,22 +25,22 @@ export function MigrationModal({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [log, setLog] = useState<string[]>([])
   const logRef = useRef<HTMLDivElement>(null)
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const pollRef = useRef<(() => void) | null>(null)
 
-  useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current) }, [])
+  useEffect(() => () => { pollRef.current?.() }, [])
 
   useEffect(() => {
     logRef.current?.scrollTo(0, logRef.current.scrollHeight)
   }, [log])
 
-  function startPolling() {
-    if (pollRef.current) clearInterval(pollRef.current)
-    pollRef.current = setInterval(async () => {
+  function beginPolling() {
+    pollRef.current?.()
+    pollRef.current = startPolling(async () => {
       try {
         const response = await systemApi.migrationLog(500)
         setLog(response.lines)
         if (!response.running) {
-          if (pollRef.current) clearInterval(pollRef.current)
+          pollRef.current?.()
           const status = await systemApi.migrationStatus()
           setPhase(status.last_result?.ok ? "done" : "failed")
         }
@@ -62,7 +63,7 @@ export function MigrationModal({ onClose }: { onClose: () => void }) {
       setPassword("") // Klartext nicht länger im State halten
       setPhase("running")
       setLog([])
-      startPolling()
+      beginPolling()
     } catch (e) {
       const err = e as { detail_code?: string; message?: string }
       setError(err.detail_code ? t(`migration.err.${err.detail_code}`, err.detail_code) : (err.message || String(e)))

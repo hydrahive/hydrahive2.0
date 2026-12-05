@@ -11,6 +11,7 @@ import type { Container, ContainerInfo } from "./types"
 import { ContainerStatusBadge } from "./StatusBadge"
 import { ContainerConsoleModal } from "./ContainerConsoleModal"
 import { containersApi } from "./api"
+import { startPolling } from "@/shared/usePolling"
 
 interface Props {
   container: Container
@@ -57,8 +58,8 @@ export function ContainerCard({ container, onStart, onStop, onRestart, onDelete,
       } catch { /* Die Card behält beim Polling den letzten bekannten Wert. */ }
     }
     void tick()
-    const interval = window.setInterval(tick, 4000)
-    return () => { active = false; window.clearInterval(interval) }
+    const stop = startPolling(tick, 4000)
+    return () => { active = false; stop() }
   }, [container.container_id, container.actual_state])
 
   const running = container.actual_state === "running"

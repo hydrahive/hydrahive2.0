@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Film, Search } from "lucide-react"
 import { streamingApi } from "./api"
@@ -6,6 +6,7 @@ import type { ScrapeResult, StreamingCredentials, StreamingJob } from "./types"
 import { CredentialsForm } from "./_CredentialsForm"
 import { EpisodeList } from "./_EpisodeList"
 import { JobList } from "./_JobList"
+import { usePolling } from "@/shared/usePolling"
 
 export function StreamingPage() {
   const { t } = useTranslation("streaming")
@@ -17,7 +18,6 @@ export function StreamingPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [downloading, setDownloading] = useState(false)
   const [jobs, setJobs] = useState<StreamingJob[]>([])
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   async function loadCreds() {
     try { setCreds(await streamingApi.getCredentials()) } catch { /* ignore */ }
@@ -30,9 +30,8 @@ export function StreamingPage() {
   useEffect(() => {
     loadCreds()
     loadJobs()
-    pollRef.current = setInterval(loadJobs, 2000)
-    return () => { if (pollRef.current) clearInterval(pollRef.current) }
   }, [])
+  usePolling(loadJobs, 2000)
 
   async function handleScrape(e: React.FormEvent) {
     e.preventDefault()

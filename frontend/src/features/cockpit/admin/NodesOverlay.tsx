@@ -12,6 +12,7 @@ import { AdminConfirmDialog, AdminFeedback, AdminStat } from "./ui"
 import { AdminOverlay } from "./AdminOverlay"
 import { nodesStatus } from "./overlayStatus"
 import { ADMIN_OVERLAY_THEME } from "@/shared/brand/boxThemes"
+import { startPolling } from "@/shared/usePolling"
 
 const POLL_MS = 5000
 
@@ -41,8 +42,7 @@ export function NodesOverlay({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     void refresh()
-    const interval = window.setInterval(refresh, POLL_MS)
-    return () => window.clearInterval(interval)
+    return startPolling(refresh, POLL_MS)
   }, [refresh])
 
   const summary = useMemo(() => ({

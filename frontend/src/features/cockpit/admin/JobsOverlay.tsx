@@ -15,6 +15,7 @@ import { adminInputClass } from "./ui/AdminField"
 import { AdminOverlay } from "./AdminOverlay"
 import { jobsStatus } from "./overlayStatus"
 import { ADMIN_OVERLAY_THEME } from "@/shared/brand/boxThemes"
+import { startPolling } from "@/shared/usePolling"
 
 const POLL_MS = 5000
 const JOB_STATUSES: JobStatus[] = ["queued", "leased", "running", "succeeded", "failed", "cancelled", "expired"]
@@ -47,8 +48,7 @@ export function JobsOverlay({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     void refresh()
-    const interval = window.setInterval(refresh, POLL_MS)
-    return () => window.clearInterval(interval)
+    return startPolling(refresh, POLL_MS)
   }, [refresh])
 
   useEffect(() => {

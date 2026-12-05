@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { addonOutcome, addonsApi, lastRun, type AddonId, type AddonItem } from "./addonsApi"
+import { startPolling } from "@/shared/usePolling"
 
 export type AddonPhase = "idle" | "confirm" | "running" | "done" | "failed"
 
@@ -41,8 +42,7 @@ export function useAddons() {
 
   useEffect(() => {
     if (phase !== "idle") return
-    const timer = setInterval(() => { void reload() }, running ? POLL_MS : IDLE_POLL_MS)
-    return () => clearInterval(timer)
+    return startPolling(() => { void reload() }, running ? POLL_MS : IDLE_POLL_MS)
   }, [phase, running])
 
   useEffect(() => {
@@ -64,8 +64,8 @@ export function useAddons() {
       if (alive && Date.now() - startedAt > MAX_WAIT_MS) setPhase("failed")
     }
     void poll()
-    const timer = setInterval(poll, POLL_MS)
-    return () => { alive = false; clearInterval(timer) }
+    const stop = startPolling(poll, POLL_MS)
+    return () => { alive = false; stop() }
   }, [phase, target])
 
   function ask(id: AddonId) {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { localMediaApi, type LocalMediaModel } from "./localMediaApi"
+import { startPolling } from "@/shared/usePolling"
 
 const POLL_MS = 3000
 
@@ -23,8 +24,7 @@ export function useLocalMediaModels(active: boolean) {
 
   useEffect(() => {
     if (!active || !loading) return
-    const timer = setInterval(() => { void reload() }, POLL_MS)
-    return () => clearInterval(timer)
+    return startPolling(() => { void reload() }, POLL_MS)
   }, [active, loading, reload])
 
   function toggle(id: string) { setAccepted((a) => ({ ...a, [id]: !a[id] })) }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { actionOutcome, localMediaApi, type LocalMediaStatus } from "./localMediaApi"
+import { startPolling } from "@/shared/usePolling"
 
 export type LocalMediaAction = "install" | "uninstall"
 export type LocalMediaPhase = "idle" | "confirm" | "running" | "done" | "failed"
@@ -56,8 +57,8 @@ export function useLocalMedia() {
       if (alive && Date.now() - startedAt > MAX_WAIT_MS) setPhase("failed")
     }
     void poll()
-    const timer = setInterval(poll, POLL_MS)
-    return () => { alive = false; clearInterval(timer) }
+    const stop = startPolling(poll, POLL_MS)
+    return () => { alive = false; stop() }
   }, [phase])
 
   function ask(next: LocalMediaAction) {

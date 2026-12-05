@@ -5,6 +5,7 @@ import { ollamaCatalogApi, type OllamaCatalog as Catalog, type OllamaModel, type
 import { OllamaModelList } from "./OllamaModelList"
 import { useOllamaBenchmarkJobs } from "./useOllamaBenchmarkJobs"
 import { useOllamaProbeJobs } from "./useOllamaProbeJobs"
+import { startPolling } from "@/shared/usePolling"
 
 interface Props {
   onUse: (model: string) => void
@@ -62,7 +63,7 @@ export function OllamaCatalog({ onUse }: Props) {
   useEffect(() => {
     const active = Object.values(jobs).filter((job) => job.status === "queued" || job.status === "pulling")
     if (!active.length) return
-    const timer = window.setInterval(() => {
+    return startPolling(() => {
       void Promise.all(active.map((job) => ollamaCatalogApi.pullStatus(job.id))).then((updates) => {
         let refresh = false
         setJobs((current) => {
@@ -79,7 +80,6 @@ export function OllamaCatalog({ onUse }: Props) {
         }
       }).catch(() => undefined)
     }, 1000)
-    return () => window.clearInterval(timer)
   }, [jobs, expanded, load, loadFamily])
 
   const families = useMemo(() => {

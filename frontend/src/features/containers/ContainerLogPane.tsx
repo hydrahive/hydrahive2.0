@@ -8,6 +8,7 @@ import {
   AdminToggle,
 } from "@/features/cockpit/admin/ui"
 import { containersApi } from "./api"
+import { startPolling } from "@/shared/usePolling"
 
 interface Props {
   containerId: string
@@ -40,8 +41,7 @@ export function ContainerLogPane({ containerId }: Props) {
 
   useEffect(() => {
     if (!auto) return
-    const interval = setInterval(load, 5000)
-    return () => clearInterval(interval)
+    return startPolling(load, 5000)
   }, [auto, load])
 
   return (

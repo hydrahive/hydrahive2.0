@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react"
+import { usePolling } from "@/shared/usePolling"
 import { useTranslation } from "react-i18next"
 import { gitApi, type GitStatus, type GitRepo } from "./api"
 
@@ -23,12 +24,8 @@ export function GitPanel({ agentId }: { agentId: string }) {
     gitApi.status(agentId, repo).then(setStatus).catch(() => setStatus(null))
   }, [agentId, repo])
 
-  useEffect(() => {
-    if (!repo) return
-    refresh()
-    const id = setInterval(refresh, 4000)
-    return () => clearInterval(id)
-  }, [repo, refresh])
+  useEffect(() => { refresh() }, [refresh])
+  usePolling(refresh, repo ? 4000 : null)
 
   if (repos === null) return <div className="p-2 text-[11px] text-zinc-500">{t("loading")}</div>
   if (repos.length === 0) return <div className="p-2 text-[11px] text-zinc-500">{t("no_repo")}</div>

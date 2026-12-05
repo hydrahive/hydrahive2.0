@@ -13,6 +13,7 @@ import { MoveDialog } from "./MoveDialog"
 import { useRemote } from "./useRemote"
 import { TrashConfirmDialog } from "./TrashConfirmDialog"
 import { ADMIN_OVERLAY_THEME } from "@/shared/brand/boxThemes"
+import { startPolling } from "@/shared/usePolling"
 
 /** Admin-Fenster „Archiv & Sicherung“ (docs/specs/archiv-system.md, Etappe 1). */
 export function ArchiveOverlay({ onClose }: { onClose: () => void }) {
@@ -91,8 +92,7 @@ export function ArchiveOverlay({ onClose }: { onClose: () => void }) {
   // Während eines Umzugs oder Lösch-Auftrags den Fortschritt abfragen (läuft im Dienst, nicht im Browser).
   useEffect(() => {
     if (!working) return
-    const timer = setInterval(() => { void reload() }, 1500)
-    return () => clearInterval(timer)
+    return startPolling(() => { void reload() }, 1500)
   }, [working, reload])
 
   async function setupSamba() {

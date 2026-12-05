@@ -5,6 +5,7 @@ import { dataminingApi } from "./api"
 import { IssueImportButtons, IssueImportForm } from "./_IssueImportForm"
 import { SourceImportButtons } from "./_SourceImportButtons"
 import { IndexMaintenance } from "./_IndexMaintenance"
+import { startPolling } from "@/shared/usePolling"
 
 type RunState = "idle" | "running" | "done" | "error"
 
@@ -39,9 +40,9 @@ export function DataminingAdminBar() {
   }, [])
 
   function poll<T>(read: () => Promise<T>, onTick: (s: T) => boolean) {
-    const iv = setInterval(async () => {
+    const stop = startPolling(async () => {
       const s = await read().catch(() => null)
-      if (s && onTick(s)) clearInterval(iv)
+      if (s && onTick(s)) stop()
     }, 2000)
   }
 

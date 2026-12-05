@@ -9,6 +9,7 @@ import {
   AdminStatus,
 } from "@/features/cockpit/admin/ui"
 import { systemApi } from "./api"
+import { startPolling } from "@/shared/usePolling"
 
 type Phase = "idle" | "confirm" | "running" | "done" | "failed"
 
@@ -42,8 +43,8 @@ export function BridgeCard() {
       } catch { /* ignore */ }
     }
     void pull()
-    const interval = phase === "running" ? setInterval(pull, 1500) : null
-    return () => { alive = false; if (interval) clearInterval(interval) }
+    const stop = phase === "running" ? startPolling(pull, 1500) : null
+    return () => { alive = false; stop?.() }
   }, [phase])
 
   useEffect(() => {

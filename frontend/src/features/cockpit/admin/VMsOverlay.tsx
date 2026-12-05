@@ -14,6 +14,7 @@ import { VMLogsPanel } from "@/features/vms/VMLogsPanel"
 import { CockpitButton } from "../CockpitButton"
 import { AdminOverlay } from "./AdminOverlay"
 import { ADMIN_OVERLAY_THEME } from "@/shared/brand/boxThemes"
+import { startPolling } from "@/shared/usePolling"
 
 const POLL_MS = 4000
 
@@ -38,8 +39,7 @@ export function VMsOverlay({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     void refresh()
-    const id = setInterval(refresh, POLL_MS)
-    return () => clearInterval(id)
+    return startPolling(refresh, POLL_MS)
   }, [refresh])
 
   const summary = useMemo(() => {

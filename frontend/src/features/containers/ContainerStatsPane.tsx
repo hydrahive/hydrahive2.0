@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { AdminFeedback, AdminPanel } from "@/features/cockpit/admin/ui"
 import type { Container, ContainerInfo } from "./types"
 import { containersApi } from "./api"
+import { startPolling } from "@/shared/usePolling"
 
 interface Props {
   container: Container
@@ -29,8 +30,8 @@ export function ContainerStatsPane({ container: currentContainer }: Props) {
       }
     }
     void tick()
-    const interval = setInterval(tick, 3000)
-    return () => { active = false; clearInterval(interval) }
+    const stop = startPolling(tick, 3000)
+    return () => { active = false; stop() }
   }, [currentContainer.container_id, currentContainer.actual_state])
 
   const memoryMb = info?.memory_bytes ? Math.round(info.memory_bytes / 1024 / 1024) : null

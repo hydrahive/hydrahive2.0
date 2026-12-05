@@ -8,6 +8,7 @@ import { formatRamMB } from "./format"
 import { vmsApi } from "./api"
 import { Bar, Spec } from "./_vmHelpers"
 import { VMCardActions } from "./_VMCardActions"
+import { startPolling } from "@/shared/usePolling"
 
 interface Props {
   vm: VM
@@ -36,8 +37,8 @@ export function VMCard({ vm, onStart, onStop, onPoweroff, onDelete, onConsole, o
       } catch { /* ignore */ }
     }
     void tick()
-    const t = setInterval(tick, 3000)
-    return () => { alive = false; clearInterval(t) }
+    const stop = startPolling(tick, 3000)
+    return () => { alive = false; stop() }
   }, [vm.vm_id, vm.actual_state])
 
   async function withBusy(fn: () => Promise<void>) {
