@@ -173,9 +173,11 @@ def _words_reason(ws: list[str], project_id: str | None = None) -> str | None:
         if sub:
             return f"Befehle in Containern (`{cmd} {sub}`) sind für Projekt-Agenten und Spezialisten gesperrt"
     if cmd in _SHELLS:
+        # Auch gebündelte Kurzoptionen (`-lc`, `-ec`, `-xc`) bedeuten „Text ausführen“ (Review #884). Welches der
+        # folgenden Argumente der Text ist, hängt von den Optionen ab → jedes folgende prüfen (fail-closed).
         for i, a in enumerate(rest):
-            if a == "-c" and i + 1 < len(rest):
-                return check_text(rest[i + 1].strip("'\""), project_id)
+            if a.startswith("-") and not a.startswith("--") and "c" in a[1:]:
+                return next(filter(None, (check_text(b.strip("'\""), project_id) for b in rest[i + 1:])), None)
     return _dl.segment_reason(ws[0], rest)
 
 

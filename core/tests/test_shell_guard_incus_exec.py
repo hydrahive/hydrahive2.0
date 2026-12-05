@@ -176,3 +176,23 @@ def test_shell_exec_reicht_project_id_durch(monkeypatch, tmp_path):
     ctx.project_id = None
     res = asyncio.run(shell._execute({"cmd": "incus exec hh-test -- ls /"}, ctx))
     assert res.success is False and res.metadata.get("blocked") == "guard" and len(ran) == 1
+
+
+@pytest.mark.parametrize("cmd", [
+    "incus exec hh-test -- bash -lc 'ssh host'",
+    "incus exec hh-test -- bash -ic 'sudo id'",
+    "incus exec hh-test -- sh -ec 'incus exec hydrahive2-stt -- id'",
+    "incus exec hh-test -- bash --login -c 'ssh host'",
+    "incus exec hh-test -- bash -o pipefail -c 'sudo id'",
+    "bash -lc 'ssh host'",                                   # dieselbe Lücke direkt auf dem Host (Review #884)
+    "sh -xc 'sudo id'",
+    "env bash -lc 'incus exec fremd -- ls'",
+])
+def test_gebuendelte_shell_optionen_werden_geprueft(cmd):
+    assert g.blocked_reason(cmd, "a1", PID), cmd
+
+
+@pytest.mark.parametrize("cmd", ["incus exec hh-test -- bash -lc 'make test'", "bash -lc 'pytest -q'",
+                                 "incus exec hh-test -- bash -lc 'incus exec hh-test -- ls'"])
+def test_gebuendelte_shell_optionen_harmlos_erlaubt(cmd):
+    assert g.blocked_reason(cmd, "a1", PID) is None, g.blocked_reason(cmd, "a1", PID)
