@@ -57,6 +57,23 @@ async def _disconnect_mcp(timeout: float = MCP_SHUTDOWN_TIMEOUT) -> None:
         logger.exception("MCP: disconnect_all beim Herunterfahren fehlgeschlagen")
 
 
+async def _stop_gpu_browser() -> None:
+    """Externes GPU-Chromium (web_browser, HH_BROWSER_GPU) beenden: es überlebt wegen KillMode=process sonst
+    jeden Dienst-Neustart – samt offenem Debug-Port und Profil mit den Cookies der Agentensitzungen."""
+    from hydrahive.tools import _browser_gpu
+    try:
+        await asyncio.wait_for(asyncio.to_thread(_browser_gpu.stop_gpu_chromium, _browser_gpu.default_dev_home()), timeout=10.0)
+    except Exception:
+        logger.exception("GPU-Chromium konnte beim Herunterfahren nicht beendet werden")
+
+
+async def _stop_orphan_gpu_browser() -> None:
+    """Nach SIGKILL/Absturz des Dienstes bleibt ein GPU-Chromium liegen; ist der Modus jetzt off, beenden."""
+    from hydrahive.tools import _browser_gpu
+    if _browser_gpu.mode() == "off":
+        await _stop_gpu_browser()
+
+
 async def _whatsapp_auto_reconnect(adapter: WhatsAppAdapter) -> None:
     """Reconnect alle User die bereits gepaart waren (auth/creds.json existiert)
     automatisch nach Backend-Restart. Bridge wartet kurz bis sie HTTP-ready ist."""
@@ -308,6 +325,7 @@ async def lifespan(app: FastAPI):
             wa_bridge = None
 
     logger.info("HydraHive2 gestartet — Port %s", settings.port)
+    await _stop_orphan_gpu_browser()
     yield
 
     await pg_mirror.close()
@@ -360,4 +378,5 @@ async def lifespan(app: FastAPI):
             task.cancel()
     # Erst nach Handoffs und Hintergrund-Tasks: die können bis eben noch MCP-Werkzeuge benutzt haben.
     await _disconnect_mcp()
+    await _stop_gpu_browser()
     logger.info("HydraHive2 beendet")
