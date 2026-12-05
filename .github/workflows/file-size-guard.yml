@@ -1,0 +1,23 @@
+name: Dateigrößen-Wächter
+
+# 250-Zeilen-Regel aus CONTRIBUTING.md („Datei-Größen“) für core/src (*.py) und frontend/src (*.ts, *.tsx).
+# Meldet nur neue Überschreitungen und wachsende Bestandsdateien (Bestand: scripts/file_size_baseline.json).
+# Start im Warnmodus (05.12.2026, Review Dez. 2026 Punkt 12): Befunde als Warnung + Zusammenfassung, Check bleibt grün.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  file-size-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dateien nicht über 250 Zeilen (Warnmodus)
+        env:
+          FILE_SIZE_GUARD_MODE: warn
+        run: python3 scripts/check_file_size.py
