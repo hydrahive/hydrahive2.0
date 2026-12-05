@@ -118,6 +118,13 @@ def latest_compaction_at(session_id: str) -> str | None:
     return row["created_at"] if row else None
 
 
+def update_metadata(message_id: str, metadata: dict) -> None:
+    """Metadaten ersetzen (z. B. Lehren/Treffer der Eingabe, runner/_turn_context). Inhalt bleibt unverändert."""
+    with db() as conn:
+        conn.execute("UPDATE messages SET metadata = ? WHERE id = ?",
+                     (json.dumps(metadata) if metadata else None, message_id))
+
+
 def update_tokens(message_id: str, token_count: int) -> None:
     with db() as conn:
         conn.execute(

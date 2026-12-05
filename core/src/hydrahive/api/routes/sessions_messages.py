@@ -36,6 +36,7 @@ from hydrahive.compaction.tokens import context_window_for
 from hydrahive.db import messages as messages_db
 from hydrahive.db import sessions as sessions_db
 from hydrahive.db import tools as tools_db
+from hydrahive.runner._turn_context import INTERNAL_META_KEYS
 
 messages_router = APIRouter()
 
@@ -392,7 +393,8 @@ async def log_ingest(
         body.role,
         body.content,
         token_count=body.token_count,
-        metadata=body.metadata,
+        # `kontext`/`zeit` hängt der Runner für das Modell an, die Oberfläche zeigt sie nicht → von außen nicht setzbar.
+        metadata={k: v for k, v in (body.metadata or {}).items() if k not in INTERNAL_META_KEYS} or None,
         message_id=body.message_id,
         created_at=body.created_at,
     )

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from hydrahive.db.messages import Message
+from hydrahive.runner import _turn_context
 from hydrahive.runner._message_time import META_KEY as _TIME_KEY, append_stamp
 
 # Früher: „Truncation im vorigen Turn“. Das war fast nie die Ursache — meist
@@ -149,7 +150,8 @@ def to_anthropic_messages(history: list[Message]) -> list[dict]:
     System messages are NOT included here (passed separately to messages.create).
 
     User-Nachrichten mit gespeichertem Zeitstempel (metadata.zeit, siehe _message_time) bekommen
-    „[Zeit: …]“ angehängt – die Uhrzeit gehört nie in den System-Prompt (Cache).
+    „[Zeit: …]“ angehängt – die Uhrzeit gehört nie in den System-Prompt (Cache). Davor stehen die Lehren und
+    Recall-Treffer dieser Eingabe (metadata.kontext, siehe _turn_context).
     """
     out: list[dict] = []
     for m in history:
@@ -159,7 +161,10 @@ def to_anthropic_messages(history: list[Message]) -> list[dict]:
         content = _normalize_content(m.content)
         if content == "" or content == []:
             continue
-        stamp = (m.metadata or {}).get(_TIME_KEY) if m.role == "user" else None
+        meta = (m.metadata or {}) if m.role == "user" else {}
+        if meta.get(_turn_context.META_KEY):   # Lehren/Treffer dieser Eingabe, gespeichert → byte-stabil
+            content = _turn_context.append(content, str(meta[_turn_context.META_KEY]))
+        stamp = meta.get(_TIME_KEY)
         if stamp:
             content = append_stamp(content, str(stamp))   # nur die jeweilige Nachricht, gespeichert → byte-stabil
         out.append({"role": role, "content": content})

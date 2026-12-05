@@ -173,12 +173,15 @@ def test_render_block() -> None:
     assert "[tool, low]" in one
 
 
-def test_compose_puts_lessons_in_volatile_part(tmp_path) -> None:
+def test_lessons_go_to_user_message_not_system(tmp_path) -> None:
+    """Review Dez. 2026 (Auftrag 1): Lehren an der Nutzer-Nachricht (_turn_context), System-Prompt ohne Lehren."""
+    from hydrahive.runner import _turn_context
     from hydrahive.runner.system_prompt import compose
     lessons = [{"cue": "Wenn X", "lesson": "Y", "part": "tool", "confidence": "high", "confirmations": 0}]
     stable, volatile, _ = compose("basis", extra_system=None, workspace=tmp_path, summary=None, skills=None,
-                                  longterm_memory=False, tool_schemas=[], allowed_tools=[], lessons=lessons)
-    assert "WENN Wenn X" in volatile and "WENN" not in stable
+                                  longterm_memory=False, tool_schemas=[], allowed_tools=[])
+    assert "WENN" not in stable and "WENN" not in volatile
+    assert "WENN Wenn X" in _turn_context.render(None, lessons)
 
 
 def test_runner_starts_recall_early_and_waits_before_first_call() -> None:
@@ -191,7 +194,7 @@ def test_runner_starts_recall_early_and_waits_before_first_call() -> None:
     assert start < src.index("recall_cards: list = []") < loop                     # vor dem Erinnerungs-Abruf gestartet
     body = src[loop:]
     assert body.index("recalled_lessons = await lessons_task") < body.index("compose_system_prompts(")
-    assert "if recalled_lessons is None:" in body and "lessons=recalled_lessons" in body
+    assert "if recalled_lessons is None:" in body and "_turn_context.render(recall_search, recalled_lessons)" in body
 
 
 def test_runner_recall_never_raises(monkeypatch) -> None:
