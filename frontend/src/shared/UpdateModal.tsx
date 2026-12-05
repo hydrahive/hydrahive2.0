@@ -3,6 +3,7 @@ import { CheckCircle, Loader2, X, XCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { api } from "@/shared/api-client"
 import { useDialog } from "@/shared/dialog/useDialog"
+import { startPolling } from "./usePolling"
 
 export type UpdateState = "confirm" | "starting" | "running" | "done" | "failed"
 
@@ -39,8 +40,8 @@ export function UpdateModal({ state, newCommit, errorMessage, forceMode, onConfi
     }
     fetchLog()
     const interval = isPolling ? 1500 : 0
-    const t = interval ? setInterval(fetchLog, interval) : null
-    return () => { alive = false; if (t) clearInterval(t) }
+    const stop = interval ? startPolling(fetchLog, interval) : null
+    return () => { alive = false; stop?.() }
   }, [state, isPolling])
 
   useEffect(() => {

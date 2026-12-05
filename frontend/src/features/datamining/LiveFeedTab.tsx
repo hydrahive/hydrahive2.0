@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import type { CSSProperties } from "react"
 import { useTranslation } from "react-i18next"
 import { RefreshCw } from "lucide-react"
 import { rgbFor } from "@/shared/colors"
 import { dataminingApi } from "./api"
 import { fmtTime, TYPE_COLORS, type DmEvent } from "./types"
+import { startPolling } from "@/shared/usePolling"
 
 export function LiveFeedTab({ active }: { active: boolean }) {
   const { t } = useTranslation("datamining")
   const [events, setEvents] = useState<DmEvent[]>([])
   const [mirrorActive, setMirrorActive] = useState(false)
   const [loading, setLoading] = useState(true)
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   async function load() {
     try {
@@ -28,8 +28,7 @@ export function LiveFeedTab({ active }: { active: boolean }) {
   useEffect(() => {
     if (!active) return
     load()
-    intervalRef.current = setInterval(load, 5000)
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
+    return startPolling(load, 5000)
   }, [active])
 
   return (

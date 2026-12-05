@@ -76,12 +76,12 @@ describe("startPolling (W1)", () => {
 })
 
 describe("usePolling (W2)", () => {
-  const render = (fn: () => unknown, ms: number | null) => { h.i = 0; usePolling(fn, ms) }
+  const useRender = (fn: () => unknown, ms: number | null) => { h.i = 0; usePolling(fn, ms) }
   const unmount = () => h.slots.forEach((s) => s.cleanup?.())
 
   it("Unmount stoppt das Polling und den visibility-Listener", () => {
     const fn = vi.fn()
-    render(fn, 1000)
+    useRender(fn, 1000)
     vi.advanceTimersByTime(2000)
     expect(fn).toHaveBeenCalledTimes(2)
     unmount()
@@ -92,9 +92,9 @@ describe("usePolling (W2)", () => {
 
   it("wechselnde fn: es läuft immer die aktuelle, ohne Neustart des Takts", () => {
     const a = vi.fn(), b = vi.fn()
-    render(a, 1000)
+    useRender(a, 1000)
     vi.advanceTimersByTime(600)
-    render(b, 1000)
+    useRender(b, 1000)
     vi.advanceTimersByTime(400)
     expect(a).not.toHaveBeenCalled()
     expect(b).toHaveBeenCalledTimes(1)
@@ -102,13 +102,13 @@ describe("usePolling (W2)", () => {
 
   it("ms = null schaltet ab, Wechsel des Intervalls startet neu", () => {
     const fn = vi.fn()
-    render(fn, null)
+    useRender(fn, null)
     vi.advanceTimersByTime(5000)
     expect(fn).not.toHaveBeenCalled()
-    render(fn, 2000)
+    useRender(fn, 2000)
     vi.advanceTimersByTime(2000)
     expect(fn).toHaveBeenCalledTimes(1)
-    render(fn, null)
+    useRender(fn, null)
     vi.advanceTimersByTime(10_000)
     expect(fn).toHaveBeenCalledTimes(1)
   })

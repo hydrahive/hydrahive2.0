@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { delegationsApi, type AgentTree, type TreeNode, type TreeTool } from "./delegationsApi"
+import { startPolling } from "@/shared/usePolling"
 
 const usd = (v: number) => `${v.toFixed(2)} $`
 
@@ -68,8 +69,8 @@ export function AgentTreePanel({ sessionId, onChanged }: { sessionId: string; on
     let alive = true
     const load = () => delegationsApi.tree(sessionId).then((r) => { if (alive) setTree(r) }).catch(() => {})
     void load()
-    const timer = setInterval(load, 5000)
-    return () => { alive = false; clearInterval(timer) }
+    const stop = startPolling(load, 5000)
+    return () => { alive = false; stop() }
   }, [sessionId])
 
   const cancel = async (id: string) => {

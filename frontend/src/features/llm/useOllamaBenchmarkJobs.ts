@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { ollamaCatalogApi, type OllamaBenchmarkJob } from "./ollamaApi"
+import { startPolling } from "@/shared/usePolling"
 
 export function useOllamaBenchmarkJobs() {
   const [benchmarkJobs, setBenchmarkJobs] = useState<Record<string, OllamaBenchmarkJob>>({})
@@ -10,7 +11,7 @@ export function useOllamaBenchmarkJobs() {
   useEffect(() => {
     const active = Object.values(benchmarkJobs).filter((job) => job.status === "queued" || job.status === "running")
     if (!active.length) return
-    const timer = window.setInterval(() => {
+    return startPolling(() => {
       void Promise.all(active.map((job) => ollamaCatalogApi.benchmarkStatus(job.id))).then((updates) => {
         setBenchmarkJobs((current) => {
           const next = { ...current }
@@ -19,7 +20,6 @@ export function useOllamaBenchmarkJobs() {
         })
       }).catch(() => undefined)
     }, 1500)
-    return () => window.clearInterval(timer)
   }, [benchmarkJobs])
   return { benchmarkJobs, startBenchmark }
 }

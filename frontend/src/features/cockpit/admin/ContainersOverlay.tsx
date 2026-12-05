@@ -11,6 +11,7 @@ import { AdminFeedback, AdminStat } from "./ui"
 import { AdminOverlay } from "./AdminOverlay"
 import { ContainerDetailOverlay } from "./ContainerDetailOverlay"
 import { ADMIN_OVERLAY_THEME } from "@/shared/brand/boxThemes"
+import { startPolling } from "@/shared/usePolling"
 
 const POLL_MS = 4000
 
@@ -43,8 +44,8 @@ export function ContainersOverlay({ onClose, selectedContainerId = null, onSelec
   useEffect(() => {
     if (selectedContainerId) return
     const initial = window.setTimeout(refresh, 0)
-    const interval = window.setInterval(refresh, POLL_MS)
-    return () => { window.clearTimeout(initial); window.clearInterval(interval) }
+    const stop = startPolling(refresh, POLL_MS)
+    return () => { window.clearTimeout(initial); stop() }
   }, [refresh, selectedContainerId])
 
   const summary = useMemo(() => ({

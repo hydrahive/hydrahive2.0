@@ -4,6 +4,7 @@ import { Download, Upload, X } from "lucide-react"
 import type { ImportJob } from "./types"
 import { uploadImport, vmsApi } from "./api"
 import { ImportJobCard } from "./_ImportJobCard"
+import { startPolling } from "@/shared/usePolling"
 
 interface Props {
   onClose: () => void
@@ -26,8 +27,7 @@ export function ImportJobsPanel({ onClose }: Props) {
   }
   useEffect(() => {
     void refresh()
-    const t = setInterval(refresh, POLL_MS)
-    return () => clearInterval(t)
+    return startPolling(refresh, POLL_MS)
   }, [])
 
   async function handleUpload(file: File) {

@@ -8,6 +8,7 @@ import { ExtensionDownload } from "./ExtensionDownload"
 import { BrowserKeysView } from "./BrowserKeysView"
 import { PairingCodeBox } from "./PairingCodeBox"
 import { initialPairingState, pairingReducer } from "./pairingState"
+import { startPolling } from "@/shared/usePolling"
 
 /** So oft die Liste neu geladen und der Code auf Ablauf geprüft wird, solange ein Code offen ist. */
 const POLL_MS = 4000
@@ -45,11 +46,10 @@ export function BrowserPairingSection() {
   const codeOpen = state.code !== null
   useEffect(() => {
     if (!codeOpen) return
-    const timer = window.setInterval(() => {
+    return startPolling(() => {
       dispatch({ type: "tick", now: Date.now() })
       void load()
     }, POLL_MS)
-    return () => window.clearInterval(timer)
   }, [codeOpen, load])
 
   async function handleCreate() {

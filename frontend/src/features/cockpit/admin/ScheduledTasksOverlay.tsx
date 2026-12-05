@@ -6,6 +6,7 @@ import { AdminOverlay } from "./AdminOverlay"
 import { scheduledStatus } from "./overlayStatus"
 import { CockpitButton } from "../CockpitButton"
 import { ADMIN_OVERLAY_THEME } from "@/shared/brand/boxThemes"
+import { startPolling } from "@/shared/usePolling"
 
 export function ScheduledTasksOverlay({ onClose }: { onClose: () => void }) {
   const [tasks, setTasks] = useState<ScheduledTask[]>([])
@@ -18,7 +19,7 @@ export function ScheduledTasksOverlay({ onClose }: { onClose: () => void }) {
     catch (cause) { setError(cause instanceof Error ? cause.message : "Aufgaben konnten nicht geladen werden.") }
     finally { setLoading(false) }
   }, [])
-  useEffect(() => { void refresh(); const timer = window.setInterval(() => void refresh(), 5000); return () => window.clearInterval(timer) }, [refresh])
+  useEffect(() => { void refresh(); return startPolling(refresh, 5000) }, [refresh])
 
   async function action(task: ScheduledTask, kind: "pause" | "resume" | "run" | "remove") {
     setBusy(task.task_id); setError(null)

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { FileText, RefreshCw, X } from "lucide-react"
 import type { VM } from "./types"
 import { vmsApi } from "./api"
+import { startPolling } from "@/shared/usePolling"
 
 interface Props {
   vm: VM
@@ -33,8 +34,7 @@ export function VMLogsPanel({ vm, onClose }: Props) {
   useEffect(() => {
     void refresh()
     if (!autoRefresh) return
-    const t = setInterval(refresh, POLL_MS)
-    return () => clearInterval(t)
+    return startPolling(refresh, POLL_MS)
   }, [vm.vm_id, autoRefresh])
 
   useEffect(() => {
