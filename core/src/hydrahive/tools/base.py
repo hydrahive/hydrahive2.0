@@ -41,11 +41,11 @@ class ToolResult:
     def fail(cls, error: str, **metadata: Any) -> "ToolResult":
         return cls(success=False, error=error, metadata=metadata)
 
-    def to_llm(self) -> str:
-        """Render the result as text for the LLM."""
+    def to_llm(self, max_chars: int = 0) -> str:
+        """Render the result as text for the LLM. max_chars nutzt nur shell_exec (Kürzung je Strom, Marken bleiben)."""
         if self.metadata.get("llm_format") == "shell" and isinstance(self.output, dict):
             from hydrahive.tools._shell_output import render  # Klartext statt JSON (shell_exec)
-            text = render(self.output)
+            text = render(self.output, max_chars)
             return text if self.success else f"FEHLER: {self.error}\n{text}"
         if not self.success:
             return f"FEHLER: {self.error}"

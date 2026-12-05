@@ -161,7 +161,10 @@ def to_tool_result_block(
     """
     content = result.to_llm()
     if max_chars and len(content) > max_chars:
-        content = _head_tail(content, max_chars)
+        # shell_exec kürzt je Strom (Marke `--- stderr ---` bleibt); was dann noch zu lang ist, wie bisher
+        content = result.to_llm(max_chars)
+        if len(content) > max_chars:
+            content = _head_tail(content, max_chars)
         if record_id:
             try:
                 tools_db.mark_truncated(record_id, max_chars)

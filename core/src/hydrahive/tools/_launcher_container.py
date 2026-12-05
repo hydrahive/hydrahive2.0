@@ -11,12 +11,14 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import shutil
+import tempfile
 import uuid
 from pathlib import Path
 
 from hydrahive.tools import _sandbox_select
-from hydrahive.tools._launcher import Launcher, LaunchResult, get_launcher
+from hydrahive.tools._launcher import Launcher, LaunchResult, _read, get_launcher, with_timeout_note
 
 _INCUS = shutil.which("incus") or "incus"
 _KILL_TIMEOUT = 10
@@ -91,18 +93,27 @@ class ContainerLauncher:
                 "--user", str(self.user), "--group", str(self.user),
                 "--env", "HOME=/home/labor", "--env", "LANG=C.UTF-8", "--env", f"HH_EXEC_ID={exec_id}",
                 "--", "setsid", "bash", "-c", _WRAPPER, "hh-exec", cmd]
-        proc = await asyncio.create_subprocess_exec(
-            *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-            env={"PATH": "/usr/bin:/bin"})
-        try:
-            out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-        except asyncio.CancelledError:
-            proc.kill()
-            await self._kill_inside(exec_id)
-            raise
-        except asyncio.TimeoutError:
-            proc.kill()
-            await self._kill_inside(exec_id)
-            return LaunchResult(exit_code=-1, stdout="", stderr=f"Timeout nach {timeout}s", timed_out=True)
-        return LaunchResult(exit_code=proc.returncode or 0, stdout=out.decode(errors="replace"),
-                            stderr=err.decode(errors="replace"))
+        # Ausgabe in Temp-Dateien statt Pipes/communicate(): bei Timeout bleibt die bisherige Ausgabe erhalten, und in
+        # den Speicher kommt je Strom nur das Ende (_launcher.READ_LIMIT). Keine volle Kopie auf die Host-Platte – die
+        # Ausgabe gehört dem Container (Ziel review-dez-2026-nacharbeit.md, Punkt 1a).
+        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+            proc = await asyncio.create_subprocess_exec(*args, stdout=out, stderr=err, env={"PATH": "/usr/bin:/bin"})
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=timeout)
+            except asyncio.CancelledError:
+                proc.kill()
+                await self._kill_inside(exec_id)
+                raise
+            except asyncio.TimeoutError:
+                proc.kill()
+                await self._kill_inside(exec_id)
+                with contextlib.suppress(asyncio.TimeoutError, ProcessLookupError):
+                    await asyncio.wait_for(proc.wait(), timeout=_KILL_TIMEOUT)
+                timed_out = True
+            else:
+                timed_out = False
+            stdout, _ = await asyncio.to_thread(_read, out)
+            stderr, _ = await asyncio.to_thread(_read, err)
+        if timed_out:
+            return LaunchResult(exit_code=-1, stdout=stdout, stderr=with_timeout_note(stderr, timeout), timed_out=True)
+        return LaunchResult(exit_code=proc.returncode or 0, stdout=stdout, stderr=stderr)

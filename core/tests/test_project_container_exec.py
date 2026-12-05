@@ -35,8 +35,11 @@ class _Proc:
         self.killed = True
 
     async def wait(self):
-        self.returncode = -9
-        return -9
+        # ContainerLauncher.run wartet mit wait() (Ausgabe geht in Temp-Dateien): hängt bis kill(), sonst Rückgabewert.
+        while self._hang and not self.killed:
+            await asyncio.sleep(0.01)
+        self.returncode = -9 if self.killed else self._rc
+        return self.returncode
 
 
 @pytest.fixture
@@ -51,7 +54,11 @@ def fake_incus(monkeypatch):
             return p
         if "pkill" in " ".join(args):
             return _Proc(out=b"")
-        p = _Proc(hang=state["hang"])
+        p = _Proc(hang=state["hang"], out=state.get("out", b"ok\n"), err=state.get("err", b""))
+        for key, data in (("stdout", p._out), ("stderr", p._err)):   # Befehl schreibt sofort in die Dateien
+            if hasattr(kw.get(key), "write"):
+                kw[key].write(data)
+                kw[key].flush()
         state["proc"] = p
         return p
 
@@ -179,3 +186,39 @@ def test_dev_launcher_unveraendert_fuer_host(monkeypatch, tmp_path):
     assert os.path.isdir(tmp_path)
 
 
+
+
+# --- Nacharbeit Punkt 1a (Ziel review-dez-2026-nacharbeit.md): Timeout-Ausgabe + Lesegrenze -----------------------
+
+def test_k1_zeitlimit_liefert_bisherige_ausgabe_ende(fake_incus):
+    """K1: Container-Timeout → das, was der Befehl bis dahin ausgegeben hat (Ende), plus timed_out."""
+    fake_incus["state"].update(hang=True, out=b"anfang\n" + b"x" * 1000 + b"\nletzte zeile vor dem timeout\n",
+                               err=b"warnung: langsam\n")
+    res = asyncio.run(_lc().run("lange-job", Path("/egal"), timeout=1))
+    assert res.timed_out and res.exit_code == -1
+    assert res.stdout.endswith("letzte zeile vor dem timeout\n")
+    assert res.stderr.startswith("warnung: langsam") and res.stderr.endswith("Timeout nach 1s")
+
+
+def test_k2_grosse_ausgabe_nur_ende_im_speicher(fake_incus, monkeypatch):
+    """K2: > 2 MB Ausgabe → in den Speicher kommt je Strom nur das Ende (READ_LIMIT), keine Pipe/communicate()."""
+    from hydrahive.tools import _launcher
+    big = b"A" * (3 * 1024 * 1024) + b"\nENDE\n"
+    fake_incus["state"].update(out=big)
+    reads: list[int] = []
+    real_read = _launcher_container._read
+
+    def spy(f, *a, **kw):
+        text, path = real_read(f, *a, **kw)
+        reads.append(len(text))
+        return text, path
+
+    monkeypatch.setattr(_launcher_container, "_read", spy)
+    res = asyncio.run(_lc().run("yes", Path("/egal"), timeout=10))
+    assert res.exit_code == 0 and res.stdout.endswith("ENDE\n")
+    assert "Bytes am Anfang ausgelassen" in res.stdout
+    assert len(res.stdout.encode()) < _launcher.READ_LIMIT + 200        # Ende + Hinweis, nicht 3 MB
+    assert res.stdout_file is None                    # keine volle Kopie auf die Host-Platte (Ausgabe gehört dem Container)
+    kw = _exec_calls(fake_incus["calls"])[0]["kw"]
+    assert kw["stdout"] is not asyncio.subprocess.PIPE and kw["stderr"] is not asyncio.subprocess.PIPE
+    assert max(reads) < _launcher.READ_LIMIT + 200
