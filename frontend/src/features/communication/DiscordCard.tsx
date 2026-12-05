@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
+import { usePolling } from "@/shared/usePolling"
 import type { CSSProperties } from "react"
 import { useTranslation } from "react-i18next"
 import { Bot, Loader2, LinkIcon, Unlink } from "lucide-react"
@@ -13,7 +14,6 @@ export function DiscordCard() {
   const [status, setStatus] = useState<ChannelStatus | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   async function refresh() {
     try {
@@ -23,21 +23,8 @@ export function DiscordCard() {
     }
   }
 
-  useEffect(() => {
-    refresh()
-    return () => { if (pollRef.current) clearInterval(pollRef.current) }
-  }, [])
-
-  useEffect(() => {
-    const polling = status && (status.state === "connecting" || status.state === "waiting_qr")
-    if (polling && !pollRef.current) {
-      pollRef.current = setInterval(refresh, POLL_MS)
-    }
-    if (!polling && pollRef.current) {
-      clearInterval(pollRef.current)
-      pollRef.current = null
-    }
-  }, [status?.state])
+  useEffect(() => { refresh() }, [])
+  usePolling(refresh, status?.state === "connecting" || status?.state === "waiting_qr" ? POLL_MS : null)
 
   async function handleConnect() {
     setBusy(true); setError(null)

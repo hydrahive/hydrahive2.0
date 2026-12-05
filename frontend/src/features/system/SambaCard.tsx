@@ -10,6 +10,7 @@ import {
 } from "@/features/cockpit/admin/ui"
 import { systemApi } from "./api"
 import { addonsApi, lastRun } from "./addonsApi"
+import { startPolling } from "@/shared/usePolling"
 
 type Phase = "idle" | "running" | "done" | "failed"
 
@@ -46,8 +47,8 @@ export function SambaCard() {
       } catch { /* ignore */ }
     }
     void pull()
-    const interval = setInterval(pull, 1500)
-    return () => { alive = false; clearInterval(interval) }
+    const stop = startPolling(pull, 1500)
+    return () => { alive = false; stop() }
   }, [phase])
 
   useEffect(() => {
