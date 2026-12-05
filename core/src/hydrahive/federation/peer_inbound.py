@@ -15,6 +15,8 @@ import logging
 
 import httpx
 
+from hydrahive._tasks import spawn
+
 from hydrahive.agentlink import (
     ContextBlock, Handoff, State, TaskBlock, cancel_pending, post_state, register_pending,
 )
@@ -109,7 +111,7 @@ async def accept_task(peer: dict, payload: dict) -> str:
     peers_db.set_task_status(task_id, "running", local_state_id=sent.id)
     peers_db.touch(peer["id"])
     _audit(peer, f"Auftrag {task_id} → Agent {target} angenommen")
-    asyncio.create_task(_relay_reply(peer, task_id, sent.id, fut), name=f"peer-reply-{task_id}")
+    spawn(_relay_reply(peer, task_id, sent.id, fut), name=f"peer-reply-{task_id}")
     return sent.id
 
 
