@@ -6,6 +6,7 @@ import os
 import shutil
 import signal
 import tempfile
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Protocol
@@ -25,6 +26,9 @@ class LaunchResult:
     stdout: str
     stderr: str
     timed_out: bool = False
+    # Ausgabe über READ_LIMIT: hier liegt die volle Fassung (Datei im Workspace), stdout/stderr = nur das Ende
+    stdout_file: str | None = None
+    stderr_file: str | None = None
 
 
 class Launcher(Protocol):
@@ -39,9 +43,43 @@ class Launcher(Protocol):
     ) -> LaunchResult: ...
 
 
-def _read(f: IO[bytes]) -> str:
-    f.seek(0)
-    return f.read().decode("utf-8", errors="replace")
+#: Höchstens so viele Bytes je Strom werden in den Speicher gelesen (das Ende). Darüber wird die volle Ausgabe
+#: als Datei im Workspace abgelegt (Ziel review-dez-2026.md, Auftrag 3 G4).
+READ_LIMIT = 2 * 1024 * 1024
+#: Ablage der vollen Ausgaben im Workspace; nur die letzten KEEP_FILES Dateien bleiben.
+OUTPUT_DIR = Path(".hydrahive") / "shell-output"
+KEEP_FILES = 20
+
+
+def _save_full(f: IO[bytes], cwd: Path, run_id: str, name: str) -> str | None:
+    """Temp-Datei streamend (ohne sie in den RAM zu laden) nach <cwd>/.hydrahive/shell-output kopieren."""
+    try:
+        target_dir = cwd / OUTPUT_DIR
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target = target_dir / f"{run_id}.{name}.log"
+        f.seek(0)
+        with open(target, "wb") as dst:
+            shutil.copyfileobj(f, dst)
+        old = sorted(target_dir.glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True)[KEEP_FILES:]
+        for p in old:
+            p.unlink(missing_ok=True)
+        return str(target)
+    except OSError:
+        logger.warning("shell_exec: volle Ausgabe nicht speicherbar", exc_info=True)
+        return None
+
+
+def _read(f: IO[bytes], cwd: Path | None = None, run_id: str = "", name: str = "") -> tuple[str, str | None]:
+    """(Text, Pfad der vollen Datei oder None). Über READ_LIMIT nur das Ende lesen."""
+    size = f.seek(0, os.SEEK_END)
+    if size <= READ_LIMIT:
+        f.seek(0)
+        return f.read().decode("utf-8", errors="replace"), None
+    path = _save_full(f, cwd, run_id, name) if cwd is not None else None
+    f.seek(size - READ_LIMIT)
+    tail = f.read(READ_LIMIT).decode("utf-8", errors="replace")
+    where = f"volle Ausgabe: {path}" if path else "volle Ausgabe nicht gespeichert"
+    return f"[… {size - READ_LIMIT} Bytes am Anfang ausgelassen, {where} …]\n{tail}", path
 
 
 def _kill_group(pgid: int) -> None:
@@ -120,16 +158,21 @@ class DevLauncher:
             except asyncio.TimeoutError:
                 _kill_group(proc.pid)
                 await proc.wait()
-                return LaunchResult(
-                    exit_code=-1,
-                    stdout="",
-                    stderr=f"Timeout nach {timeout}s",
-                    timed_out=True,
-                )
+                timed_out = True
+            else:
+                timed_out = False
+            run_id = uuid.uuid4().hex[:12]
+            stdout, stdout_file = _read(out, cwd, run_id, "stdout")
+            stderr, stderr_file = _read(err, cwd, run_id, "stderr")
+            if timed_out:                  # bisherige Ausgabe mitgeben, Hinweis ans Ende von stderr
+                stderr = f"{stderr.rstrip(chr(10))}\nTimeout nach {timeout}s".lstrip("\n")
             return LaunchResult(
-                exit_code=proc.returncode or 0,
-                stdout=_read(out),
-                stderr=_read(err),
+                exit_code=-1 if timed_out else (proc.returncode or 0),
+                stdout=stdout,
+                stderr=stderr,
+                timed_out=timed_out,
+                stdout_file=stdout_file,
+                stderr_file=stderr_file,
             )
 
 

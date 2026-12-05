@@ -22,8 +22,18 @@ def _stored(output, success=True, error=None):
 # ── Rest-Text ────────────────────────────────────────────────────────────────
 
 def test_rest_ist_genau_der_abgeschnittene_teil():
-    full = "a" * 100 + "REST"
+    # Runner behält 30 % Anfang + 70 % Ende (runner/dispatcher._head_tail) → Rest = Mitte
+    full = "a" * 30 + "REST" + "z" * 70
     assert ft.rest_text(full, 100) == "REST"
+
+
+def test_rest_passt_zur_kuerzung_im_runner():
+    from hydrahive.runner.dispatcher import HEAD_SHARE, _head_tail
+    assert ft.HEAD_SHARE == HEAD_SHARE
+    full = "".join(chr(65 + i % 26) for i in range(5000))
+    shown = _head_tail(full, 1000)
+    head, tail = shown.split("\n\n[...")[0], shown.rsplit("]\n\n", 1)[1]
+    assert head + ft.rest_text(full, 1000) + tail == full
 
 
 def test_kein_rest_wenn_nicht_laenger_als_grenze():
@@ -34,7 +44,7 @@ def test_obergrenze_anfang_und_ende_bleiben():
     full = "A" * 1000 + "M" * 500_000 + "Z" * 1000
     rest = ft.rest_text(full, 1000)
     assert 1000 + len(rest) <= ft.MAX_CHARS + 60
-    assert rest.startswith("M") and rest.endswith("Z" * 1000) and "Zeichen ausgelassen" in rest
+    assert rest.startswith("A" * 700 + "M") and rest.endswith("M" * 1000 + "Z" * 300) and "Zeichen ausgelassen" in rest
 
 
 def test_grenze_ueber_obergrenze_kein_rest():
