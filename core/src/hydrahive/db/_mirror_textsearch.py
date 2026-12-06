@@ -27,12 +27,13 @@ def tsquery_sql(n_words: int) -> str:
 
 
 def build(q: str, *, event_type=None, agent_name=None, username=None, from_date=None, to_date=None,
-          limit: int = 20, scope=None, dt=None) -> tuple[str, list] | None:
+          limit: int = 20, scope=None, dt=None, doc_key: bool = False) -> tuple[str, list] | None:
     """(SQL, Parameter) oder ``None`` bei leerer Anfrage (dann listet der Aufrufer nach Datum wie bisher).
 
     Ohne Wort ab 3 Zeichen (z. B. „KI“) wird die Anfrage als Ganzes gesucht – ebenfalls über den Index.
     Filter wirken auf die TREFFER-Dokumente (``event_docs``: Nutzer, Datum, Sicht) bzw. – für Typ und Agent, die
     ``event_docs`` nicht kennt – über das zugehörige Ereignis per EXISTS.
+    ``doc_key``: zusätzlich ``top.doc_id AS doc_key`` (nur für die Hybrid-Zusammenführung, _mirror_hybrid).
     """
     q = (q or "").strip()
     if not q:
@@ -77,7 +78,7 @@ top AS (
   LIMIT ${i})
 SELECT ev.id, top.session_id, ev.username, ev.agent_name, ev.event_type, ev.created_at, ev.tool_name, ev.is_error,
        left(ts_headline('simple', ev.body, q.q, '{_HEADLINE_OPTS}'), 300) AS snippet,
-       round(top.rank::numeric, 4)::float8 AS rank
+       round(top.rank::numeric, 4)::float8 AS rank{', top.doc_id AS doc_key' if doc_key else ''}
 FROM top, q
 CROSS JOIN LATERAL (
   SELECT e.id, e.username, e.agent_name, e.event_type, e.created_at, e.tool_name, e.is_error, {_BODY} AS body

@@ -80,7 +80,14 @@ tsv         TSVECTOR           -- to_tsvector('simple', left(alle Stücke zusamm
 - Leere Anfrage (Zahnfee: Zeitraum laden) bleibt „neueste nach Datum“. Anfrage ohne Wort ≥ 3 Zeichen (z. B. „KI“)
   wird als Ganzes über den Index gesucht.
 
-## 4. Etappen
+**G3 umgesetzt (06.12., `db/_mirror_hybrid.py`):** Wortrang (`event_docs`) + Bedeutungsrang (`events.embedding`, HNSW,
+`iterative_scan`) → RRF k=60 je **Dokument** (Schlüssel wie `event_docs.doc_id`; Stücke eines Werkzeug-Ergebnisses zählen
+einmal). Nur `datamining_search` (Agenten); Oberfläche/Zahnfee bleiben Wortsuche. Rückfall still auf Wortsuche: Schalter
+`DATAMINING_HYBRID=0`, kein Embed-Modell, Einbetten scheitert oder > 2 s, Bedeutungsteil scheitert. Neue Felder nur
+ergänzend (`match`, `word_rank`, `similarity`; `rank` = RRF-Wert).
+Messung (9 echte Fragen, gespeicherte Werkzeug-Ausgaben, echte DB, nur lesend): Wort 67 % Treffer@5 / MRR 0,611, Bedeutung
+33 % / 0,148, **Hybrid 78 % / 0,602** (dünn: 9 Fragen) → **Standard AUS** (Till 06.12.), Einschalten mit `DATAMINING_HYBRID=1`, Umstellen auf AN nach Beobachtung (Task e9527e75). Bedeutungsteil kostet im Betrieb Median 189 ms (Einbetten + HNSW).
+
 - **G1** Tabelle + Pflege + Nachholen + Zähler (ohne Suche umzustellen). Messen: Abdeckung 100 %, Aufbauzeit.
 - **G2** `datamining_search` auf `event_docs`. Abnahme Messrahmen + Agenten-Aufrufe 7 Tage danach.
 - **G3** Hybrid (RRF), Gewichtung aus erweitertem Testsatz.
