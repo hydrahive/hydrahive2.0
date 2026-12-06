@@ -44,6 +44,7 @@ async def _search(args: dict, ctx: ToolContext) -> ToolResult:
             semantic=False,
             limit=min(int(args.get("limit", 20)), 50),
             scope=_scope(ctx),
+            hybrid=True,
         )
         return ToolResult.ok(_serialize({"count": len(results), "results": results}))
     except Exception as e:

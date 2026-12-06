@@ -69,7 +69,10 @@ class _Conn:
 
     async def fetch(self, sql, *args):
         self.calls.append((sql, args))
-        return self.sem if "embedding <=>" in sql else self.word
+        if "embedding <=>" in sql:
+            return self.sem
+        # doc_key nur, wenn die Abfrage ihn liefert (Hybrid-Wortteil), sonst wie die echte Wortsuche ohne
+        return [{**r, "doc_key": r["id"]} if "AS doc_key" in sql else r for r in self.word]
 
     async def execute(self, sql, *args):
         self.executed.append(sql)
@@ -102,7 +105,7 @@ class _Pool:
         return _A()
 
 
-WORD = [{"id": "e1", "doc_key": "e1", "session_id": "s", "snippet": "x", "rank": 0.5}]
+WORD = [{"id": "e1", "session_id": "s", "snippet": "x", "rank": 0.5}]
 SC = Scope(username="till", scope="project", projects=("P1",), max_level="normal")
 
 
@@ -210,7 +213,7 @@ def test_sicht_gilt_fuer_wort_und_bedeutungsteil(sc, marker, param):
 
 def test_stufe_normal_sperrt_sensible_werkzeuge_auch_im_bedeutungsteil():
     from hydrahive.db._mirror_scope import where
-    conds, _, _ = where(SC, 2)
+    conds, _, _ = where(SC, 3, alias="e")          # $2 = username
     sql = hy.semantic_sql(SC, event_type=None, agent_name=None, username="till", from_date=None, to_date=None,
                           limit=5, dt=ms._dt)[0]
     for c in conds:

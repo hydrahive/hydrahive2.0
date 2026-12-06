@@ -78,9 +78,11 @@ async def search_events(
     semantic: bool = False,
     limit: int = 20,
     scope: Any = None,
+    hybrid: bool = False,
 ) -> list[dict[str, Any]]:
     """``scope`` (db._mirror_scope.Scope): Sicht eines Agenten. Ohne scope wie bisher (Oberfläche,
-    Zahnfee) – Agenten-Werkzeuge MÜSSEN einen scope übergeben (tools/datamining.py)."""
+    Zahnfee) – Agenten-Werkzeuge MÜSSEN einen scope übergeben (tools/datamining.py).
+    ``hybrid``: Wort + Bedeutung per RRF (G3, _mirror_hybrid); fällt still auf die Wortsuche zurück."""
     pool = _pool()
     if not pool:
         return []
@@ -89,10 +91,37 @@ async def search_events(
             if semantic:
                 return await _semantic_search(conn, q, event_type, agent_name, username, from_date, to_date, limit,
                                               scope)
+            if hybrid and (q or "").strip():
+                rows = await _hybrid_search(conn, q, event_type, agent_name, username, from_date, to_date, limit,
+                                            scope)
+                if rows is not None:
+                    return rows
             return await _text_search(conn, q, event_type, agent_name, username, from_date, to_date, limit, scope)
     except Exception as e:
         logger.warning("search_events fehlgeschlagen: %s", e)
         raise
+
+
+async def _hybrid_search(conn, q, event_type, agent_name, username, from_date, to_date, limit, scope):
+    """None = Rückfall auf die reine Wortsuche (Schalter aus, kein Modell, Einbetten gescheitert/zu langsam)."""
+    from hydrahive.db import _mirror_hybrid as hy
+    from hydrahive.db._mirror_textsearch import build
+    if not hy.enabled():
+        return None
+    vec = await hy.query_vector(q)
+    if vec is None:
+        return None
+    n = hy.candidates(limit)
+    filters = dict(event_type=event_type, agent_name=agent_name, username=username, from_date=from_date,
+                   to_date=to_date, limit=n)
+    sql, params = build(q, **filters, scope=scope, dt=_dt, doc_key=True)
+    word = [dict(r) for r in await conn.fetch(sql, *params)]
+    try:
+        sem = await hy.semantic_rows(conn, vec, *hy.semantic_sql(scope, **filters, dt=_dt))
+    except Exception as e:
+        logger.info("Hybrid: Bedeutungsteil fehlgeschlagen (%s) – nur Wortrang", type(e).__name__)
+        sem = []
+    return hy.strip(hy.fuse(word, sem, limit=limit) if sem else word[:limit])
 
 
 async def _text_search(conn, q, event_type, agent_name, username, from_date, to_date, limit, scope=None):
