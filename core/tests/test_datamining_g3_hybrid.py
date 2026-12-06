@@ -170,7 +170,8 @@ def test_ohne_hybrid_flag_bleibt_oberflaeche_bei_wortsuche():
         assert _search(_Conn(word=WORD)) == expected
 
 
-def test_hybrid_aktiv_fusioniert_und_nutzt_iterative_scan():
+def test_hybrid_aktiv_fusioniert_und_nutzt_iterative_scan(monkeypatch):
+    monkeypatch.setenv("DATAMINING_HYBRID", "1")   # Standard ist AUS (Till 06.12.)
     sem = [{"id": "e9", "doc_key": "e9", "session_id": "s", "snippet": "y", "similarity": 0.9}]
     conn = _Conn(word=WORD, sem=sem)
 
@@ -184,6 +185,24 @@ def test_hybrid_aktiv_fusioniert_und_nutzt_iterative_scan():
     assert any("iterative_scan" in s for s in conn.executed)
 
 
+def test_standard_ist_aus_ohne_umgebungsvariable_nur_wortsuche(monkeypatch):
+    """Till 06.12.: Hybrid erst nach Beobachtung einschalten – ohne DATAMINING_HYBRID bleibt alles wie heute."""
+    monkeypatch.delenv("DATAMINING_HYBRID", raising=False)
+    assert hy.enabled() is False
+    expected, _ = _word_only()
+    called = []
+
+    async def vec(*a, **k):
+        called.append(1)
+        return [0.1]
+    with patch("hydrahive.llm._config.load_config", return_value={"embed_model": "m"}), \
+         patch("hydrahive.llm.embed.aembed", side_effect=vec):
+        assert _search(_Conn(word=WORD), hybrid=True) == expected
+    assert called == []                    # nicht einmal eingebettet (keine Embed-Kosten im Standard)
+    monkeypatch.setenv("DATAMINING_HYBRID", "1")
+    assert hy.enabled() is True
+
+
 # ── G4: Sicht in BEIDEN Teilen ────────────────────────────────────────────────
 
 GROUP = Scope(username="till", scope="project", projects=("P1",), max_level="normal",
@@ -194,7 +213,8 @@ GROUP = Scope(username="till", scope="project", projects=("P1",), max_level="nor
     (SC, "project_id = ANY", ["P1"]),
     (GROUP, "username = ANY", ["anna"]),
 ])
-def test_sicht_gilt_fuer_wort_und_bedeutungsteil(sc, marker, param):
+def test_sicht_gilt_fuer_wort_und_bedeutungsteil(sc, marker, param, monkeypatch):
+    monkeypatch.setenv("DATAMINING_HYBRID", "1")   # Standard ist AUS (Till 06.12.)
     conn = _Conn(word=WORD, sem=[])
 
     async def vec(*a, **k):

@@ -25,7 +25,7 @@ RRF_K = 60                      # wie catalog/search.py
 EMBED_TIMEOUT_S = 2.0           # Zieldokument: Einbetten der Anfrage höchstens 2 s
 SEM_STATEMENT_TIMEOUT = "1500ms"
 ITERATIVE_SCAN = "SET LOCAL hnsw.iterative_scan = relaxed_order"   # wie _mirror_cards_search
-HYBRID_DEFAULT = "1"            # Messung 06.12. (Bericht PR): Hybrid ≥ Wort → Standard AN
+HYBRID_DEFAULT = "0"            # Till 06.12.: erst beobachten (DATAMINING_HYBRID=1), dann Standard AN – Task e9527e75
 
 
 def enabled() -> bool:

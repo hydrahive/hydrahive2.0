@@ -86,7 +86,7 @@ einmal). Nur `datamining_search` (Agenten); Oberfläche/Zahnfee bleiben Wortsuch
 `DATAMINING_HYBRID=0`, kein Embed-Modell, Einbetten scheitert oder > 2 s, Bedeutungsteil scheitert. Neue Felder nur
 ergänzend (`match`, `word_rank`, `similarity`; `rank` = RRF-Wert).
 Messung (9 echte Fragen, gespeicherte Werkzeug-Ausgaben, echte DB, nur lesend): Wort 67 % Treffer@5 / MRR 0,611, Bedeutung
-33 % / 0,148, **Hybrid 78 % / 0,602** → Standard AN. Bedeutungsteil kostet im Betrieb Median 189 ms (Einbetten + HNSW).
+33 % / 0,148, **Hybrid 78 % / 0,602** (dünn: 9 Fragen) → **Standard AUS** (Till 06.12.), Einschalten mit `DATAMINING_HYBRID=1`, Umstellen auf AN nach Beobachtung (Task e9527e75). Bedeutungsteil kostet im Betrieb Median 189 ms (Einbetten + HNSW).
 
 - **G1** Tabelle + Pflege + Nachholen + Zähler (ohne Suche umzustellen). Messen: Abdeckung 100 %, Aufbauzeit.
 - **G2** `datamining_search` auf `event_docs`. Abnahme Messrahmen + Agenten-Aufrufe 7 Tage danach.
