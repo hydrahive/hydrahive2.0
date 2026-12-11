@@ -26,6 +26,15 @@ _UNSAFE_CONFIG_PREFIXES = ("raw.",)
 _TRUE_IS_UNSAFE = frozenset({"security.privileged"})
 
 
+def _is_port_forward(dev: dict) -> bool:
+    """HydraHive-Portfreigabe (containers/ports.py → incus_client.add_proxy_device): `nat=true`, beide Enden TCP/UDP.
+    Kernel-DNAT, kein Prozess auf dem Host, kein Host-Socket im Container. `unix:`-Enden (z. B. der incus-Socket) oder
+    ein proxy ohne nat (Forkproxy-Prozess auf dem Host) bleiben unsicher."""
+    def net(v: object) -> bool:
+        return isinstance(v, str) and v.split(":", 1)[0] in ("tcp", "udp")
+    return str(dev.get("nat", "")).strip().lower() == "true" and net(dev.get("listen")) and net(dev.get("connect"))
+
+
 def is_unsafe(name: str) -> bool:
     """True bei privileged, raw.*-Einstellung, Gerät außer nic/disk-mit-pool (Host-Pfad, unix-*, proxy, gpu, usb …)
     oder fehlgeschlagener Prüfung (fail-closed)."""
@@ -72,6 +81,8 @@ def is_unsafe(name: str) -> bool:
         if kind == "nic":
             continue
         if kind == "disk" and (dev.get("pool") or not dev.get("source")):
+            continue
+        if kind == "proxy" and _is_port_forward(dev):
             continue
         return True
     return False

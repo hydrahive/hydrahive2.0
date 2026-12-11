@@ -71,7 +71,7 @@ def test_ohne_incus_unsicher(monkeypatch):
 
 @pytest.mark.parametrize("extra", [
     "  b:\n    type: unix-block\n    source: /dev/sda\n",
-    "  p:\n    type: proxy\n    listen: tcp:0.0.0.0:1\n    connect: unix:/run/x.sock\n",
+    "  p:\n    type: proxy\n    listen: tcp:0.0.0.0:1\n    connect: unix:/run/x.sock\n    nat: \"true\"\n",
     "  g:\n    type: gpu\n",
     "  u:\n    type: usb\n",
 ])
@@ -91,3 +91,20 @@ def test_nesting_unprivilegiert_ist_sicher(monkeypatch):
     """containers/incus_client.py setzt security.nesting=true für jeden Container – das bleibt erlaubt."""
     _fake(monkeypatch, SAUBER.replace("  image.os: Ubuntu", "  image.os: Ubuntu\n  security.nesting: \"true\""))
     assert cs.is_unsafe("ct") is False
+
+
+def test_portfreigabe_mit_nat_ist_sicher(monkeypatch):
+    """containers/ports.py legt Portfreigaben als proxy-Gerät mit nat=true an – das muss erlaubt bleiben."""
+    _fake(monkeypatch, SAUBER + "  hh-port-1:\n    type: proxy\n    listen: tcp:203.0.113.5:8080\n"
+                                "    connect: tcp:10.0.3.20:80\n    nat: \"true\"\n")
+    assert cs.is_unsafe("ct") is False
+
+
+@pytest.mark.parametrize("dev", [
+    "    type: proxy\n    listen: tcp:0.0.0.0:1\n    connect: tcp:127.0.0.1:2\n",                     # ohne nat
+    "    type: proxy\n    listen: unix:/x.sock\n    connect: unix:/var/lib/incus/unix.socket\n    nat: \"true\"\n",
+    "    type: proxy\n    listen: tcp:0.0.0.0:1\n    connect: unix:/run/docker.sock\n    nat: \"true\"\n",
+])
+def test_proxy_ohne_nat_oder_mit_socket_bleibt_unsicher(monkeypatch, dev):
+    _fake(monkeypatch, SAUBER + "  p:\n" + dev)
+    assert cs.is_unsafe("ct") is True
