@@ -67,3 +67,27 @@ def test_fehler_gelten_als_unsicher(monkeypatch, stdout, rc):
 def test_ohne_incus_unsicher(monkeypatch):
     monkeypatch.setattr(cs.shutil, "which", lambda _n: None)
     assert cs.is_unsafe("ct") is True
+
+
+@pytest.mark.parametrize("extra", [
+    "  b:\n    type: unix-block\n    source: /dev/sda\n",
+    "  p:\n    type: proxy\n    listen: tcp:0.0.0.0:1\n    connect: unix:/run/x.sock\n",
+    "  g:\n    type: gpu\n",
+    "  u:\n    type: usb\n",
+])
+def test_host_geraete_sind_unsicher(monkeypatch, extra):
+    """Security-Review #903 B3: nur nic und disk-mit-pool sind erlaubt."""
+    _fake(monkeypatch, SAUBER + extra)
+    assert cs.is_unsafe("ct") is True
+
+
+@pytest.mark.parametrize("key", ["raw.lxc", "raw.idmap", "raw.apparmor"])
+def test_raw_einstellungen_sind_unsicher(monkeypatch, key):
+    _fake(monkeypatch, SAUBER.replace("  image.os: Ubuntu", f"  image.os: Ubuntu\n  {key}: x"))
+    assert cs.is_unsafe("ct") is True
+
+
+def test_nesting_unprivilegiert_ist_sicher(monkeypatch):
+    """containers/incus_client.py setzt security.nesting=true für jeden Container – das bleibt erlaubt."""
+    _fake(monkeypatch, SAUBER.replace("  image.os: Ubuntu", "  image.os: Ubuntu\n  security.nesting: \"true\""))
+    assert cs.is_unsafe("ct") is False

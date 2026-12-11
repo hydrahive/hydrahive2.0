@@ -114,3 +114,13 @@ def test_master_bleibt_frei(monkeypatch):
     monkeypatch.setattr(g, "agent_type", lambda _aid: "master")
     for cmd in [*SICHERHEITSLOCH, "incus exec fremd -- ls"]:
         assert g.blocked_reason(cmd, "a1", None) is None, cmd
+
+
+@pytest.mark.parametrize("cmd", [
+    "incus stop hh-test fremd --force", "incus restart hh-test hh-nas", "incus start hh-test hh-priv",
+    "incus config show hh-test fremd", "incus info hh-test fremd",
+    "incus list --all-projects --format json", "incus list -c n,config", "incus list flowki",
+])
+def test_review_903_mehrere_ziele_und_list_mit_argumenten_gesperrt(cmd):
+    """Security-Review #903 B2 (nur erstes Ziel geprüft) und B4 (list gibt expanded_config aller Container aus)."""
+    assert g.check_text(cmd, PID) is not None

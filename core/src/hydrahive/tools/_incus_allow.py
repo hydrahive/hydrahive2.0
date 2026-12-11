@@ -22,7 +22,7 @@ from __future__ import annotations
 from hydrahive.tools._container_assign import CT_NAME, assigned
 
 _READ_ONLY = frozenset({"list"})                                 # kein Zielcontainer, keine Zuweisungsprüfung
-_SIMPLE_TARGET = frozenset({"info", "start", "stop", "restart"})  # <name> ist das erste Positional-Argument
+_SIMPLE_TARGET = frozenset({"info", "start", "stop", "restart"})  # genau ein Positional-Argument = <name>
 _FILE_VALUE_OPTS = frozenset({"--gid", "--mode", "--uid"})
 _FILE_FLAGS = frozenset({"-p", "--create-dirs", "-r", "--recursive"})
 _SIMPLE_VALUE_OPTS = frozenset({"--timeout", "--target"})
@@ -66,9 +66,11 @@ def _parse(rest: list[str], value_opts: frozenset[str], flags: frozenset[str]) -
 
 
 def _simple_reason(cmd: str, sub: str, rest: list[str], project_id: str) -> str | None:
+    """Genau EIN Ziel (Security-Review #903 B2: `incus stop hh-test fremd` nahm mehrere Ziele, geprüft wurde nur das
+    erste). Mehrere Container nacheinander aufrufen."""
     positional = _parse(rest, _SIMPLE_VALUE_OPTS, _SIMPLE_FLAGS)
-    if not positional:
-        return _NOT_ASSIGNED.format(cmd=cmd, sub=sub)
+    if not positional or len(positional) != 1:
+        return _NOT_ASSIGNED.format(cmd=cmd, sub=sub) + " – genau ein Container je Aufruf"
     name = _name_from_token(positional[0])
     if not name or not assigned(name, project_id, safe=True):
         return _NOT_ASSIGNED.format(cmd=cmd, sub=sub)
@@ -99,7 +101,10 @@ def _config_reason(cmd: str, rest: list[str], project_id: str) -> str | None:
 def reason(cmd: str, sub: str, rest: list[str], project_id: str | None) -> str | None:
     """Sperrgrund für `<cmd> <sub> <rest>` (incus/lxc, sub != exec/run/shell/attach/console/cp), sonst None."""
     if sub in _READ_ONLY:
-        return None
+        # Nur nacktes `incus list` (Namen/Status). Mit --format/-c/--all-projects/Filter gäbe es die expanded_config
+        # ALLER Container aus, auch geschützter (environment.*, cloud-init.*) – Security-Review #903 B4.
+        return None if not rest else _DENIED.format(cmd=cmd, sub=f"{sub} {' '.join(rest)}") + \
+            " – erlaubt ist nur `" + cmd + " list` ohne Argumente; Details: `" + cmd + " info <zugewiesener>`"
     if not project_id:
         return _NOT_ASSIGNED.format(cmd=cmd, sub=sub)
     if sub in _SIMPLE_TARGET:

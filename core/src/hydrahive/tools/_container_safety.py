@@ -18,9 +18,17 @@ import yaml
 
 logger = logging.getLogger(__name__)
 
+# Roh-Einstellungen geben dem Container direkten Zugriff an incus/LXC vorbei (raw.lxc: Mounts/Capabilities,
+# raw.idmap: Host-UIDs, raw.apparmor/raw.seccomp: Schutz aus) – Security-Review #903 B3.
+_UNSAFE_CONFIG_PREFIXES = ("raw.",)
+# security.nesting bleibt erlaubt: containers/incus_client.py setzt es für JEDEN Container (systemd bootet sonst nicht),
+# unprivilegiert+nesting ist dort der vorgesehene sichere Standard.
+_TRUE_IS_UNSAFE = frozenset({"security.privileged"})
+
 
 def is_unsafe(name: str) -> bool:
-    """True, wenn `name` privilegiert ist, ein Host-Disk-Gerät hat, oder die Prüfung fehlschlägt."""
+    """True bei privileged, raw.*-Einstellung, Gerät außer nic/disk-mit-pool (Host-Pfad, unix-*, proxy, gpu, usb …)
+    oder fehlgeschlagener Prüfung (fail-closed)."""
     incus = shutil.which("incus")
     if not incus:
         return True
@@ -43,17 +51,27 @@ def is_unsafe(name: str) -> bool:
     if not isinstance(cfg, dict):
         return True
     config = cfg.get("config") or {}
-    if isinstance(config, dict) and str(config.get("security.privileged", "")).strip().lower() == "true":
+    if not isinstance(config, dict):
         return True
+    for key, value in config.items():
+        k = str(key)
+        if k.startswith(_UNSAFE_CONFIG_PREFIXES):
+            return True
+        if k in _TRUE_IS_UNSAFE and str(value).strip().lower() == "true":
+            return True
     devices = cfg.get("devices") or {}
     if not isinstance(devices, dict):
         return True
+    # Allowlist der Gerätetypen (Security-Review #903 B3): unix-block/-char, proxy (Host-Socket), usb, pci, infiniband,
+    # tpm u. a. reichen Host-Ressourcen durch → unsicher. Erlaubt: nic, disk nur mit `pool` (Root-Disk, Storage-Volume)
+    # oder ganz ohne `source`. Ohne `pool` ist `source` ein Host-Pfad/Host-Blockgerät = unsicher. Unbekanntes = unsicher.
     for dev in devices.values():
-        # Root-Disk hat `pool`, keine `source`. Mit `pool` UND `source` ist `source` ein Storage-Volume (sicher).
-        # Ohne `pool` ist `source` ein Host-Pfad oder Host-Blockgerät → durchgereicht (`config device add … disk
-        # source=/…`) = unsicher. Unbekannte Form (source ohne pool) gilt fail-closed als unsicher.
         if not isinstance(dev, dict):
             return True
-        if dev.get("type") == "disk" and dev.get("source") and not dev.get("pool"):
-            return True
+        kind = dev.get("type")
+        if kind == "nic":
+            continue
+        if kind == "disk" and (dev.get("pool") or not dev.get("source")):
+            continue
+        return True
     return False
