@@ -37,18 +37,12 @@ def test_aus_ist_privat():
     assert preview_access.preview_access() == preview_access.ACCESS_PRIVATE
 
 
-def test_ungueltiger_port_faellt_auf_standard_zurueck():
-    from hydrahive.settings import overrides
-    overrides.set_override("preview_proxy_port", "abc")
-    assert preview_access.preview_proxy_port() == 8445
-    overrides.set_override("preview_proxy_port", "70000")
-    assert preview_access.preview_proxy_port() == 8445
-
-
-def test_gueltiger_port_wird_uebernommen():
-    from hydrahive.settings import overrides
-    overrides.set_override("preview_proxy_port", "8443")
+def test_port_aus_umgebung(monkeypatch):
+    monkeypatch.setenv("HH_PREVIEW_PROXY_PORT", "8443")
     assert preview_access.preview_proxy_port() == 8443
+    for kaputt in ("abc", "70000", "80"):
+        monkeypatch.setenv("HH_PREVIEW_PROXY_PORT", kaputt)
+        assert preview_access.preview_proxy_port() == 8445
 
 
 @pytest.mark.parametrize("addr", ["127.0.0.1", "10.1.2.3", "192.168.1.5", "100.64.0.1", "::1", "fd7a:115c:a1e0::1"])
@@ -73,12 +67,8 @@ def test_browser_reachable_oeffentlich_immer_wahr(monkeypatch, tmp_path):
     assert preview_access.browser_reachable("127.0.0.1") is True
 
 
-def test_home_nets_liste_deckt_sich_mit_dem_nginx_skript():
-    """Eine Quelle der Wahrheit (ziele/testbetrieb-projektagenten.md E2): dieselben Bereiche wie
-    HH_PREVIEW_HOME_NETS in installer/lib/nginx-project-preview.sh (CIDR dort ohne /32 bzw. /128 für v4/v6-Host)."""
+def test_nginx_skript_kennt_keine_netze_mehr():
+    """Die Netzliste lebt nur noch im Backend (eine Quelle)."""
     from pathlib import Path
-    script = (Path(__file__).resolve().parents[2] / "installer/lib/nginx-project-preview.sh").read_text()
-    line = next(x for x in script.splitlines() if x.startswith("HH_PREVIEW_HOME_NETS="))
-    nets_script = set(line.split("=", 1)[1].strip('"').split())
-    nets_py = {n.removesuffix("/32").removesuffix("/128") for n in preview_access.HOME_NETS}
-    assert nets_script == nets_py
+    lib = Path(__file__).resolve().parents[2] / "installer/lib/nginx-project-preview.sh"
+    assert "HOME_NETS" not in lib.read_text() and "192.168.0.0/16" not in lib.read_text()

@@ -207,18 +207,15 @@ server {
 }
 EOF
 
-# Testseite eines Projekts (installer/lib/nginx-project-preview.sh, Merkmal hh_project_preview_auth). Port + Zugang
-# (privat/öffentlich) kommen aus der Admin-Einstellung – Installer, update-mac.sh und die Einstellung selbst
-# erzeugen so dieselbe Konfig (ziele/testbetrieb-projektagenten.md E2).
+# Testseite eines Projekts (installer/lib/nginx-project-preview.sh, Merkmale hh_project_preview_auth/_reason). Netz-
+# Freigabe entscheidet das Backend live (ziele/testbetrieb-projektagenten.md E2).
 # Gleiches Zertifikat wie der Hauptblock; Cache unter dem Homebrew-Präfix (nginx läuft als root, LaunchDaemon unten).
 # shellcheck source=../lib/nginx-project-preview.sh
 source "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/../lib/nginx-project-preview.sh"
 HH_PREVIEW_CACHE="$(brew --prefix)/var/cache/hydrahive-project-preview"
-sudo mkdir -p "$HH_PREVIEW_CACHE"
-read -r HH_PREVIEW_PORT HH_PREVIEW_ACCESS_MODE < <(env HH_CONFIG_DIR="$HH_CONFIG_DIR" "$HH_REPO_DIR/.venv/bin/python" -c \
-  "from hydrahive.projects.preview_access import preview_access, preview_proxy_port; print(preview_proxy_port(), preview_access())")
+sudo mkdir -p "$HH_PREVIEW_CACHE" "$(brew --prefix)/var/log/nginx"
 hh_project_preview_block "${CERT_DIR}/server.crt" "${CERT_DIR}/server.key" "127.0.0.1:${HH_PORT}" "$HH_PREVIEW_CACHE" \
-  "$HH_PREVIEW_PORT" "$HH_PREVIEW_ACCESS_MODE" >> "$NGINX_NEW"
+  "$(brew --prefix)/var/log/nginx/hh-project-preview.log" >> "$NGINX_NEW"
 
 NGINX_BIN="$(brew --prefix)/bin/nginx"
 if [ -x "$NGINX_BIN" ] && [ -f "$NGINX_CONF" ]; then

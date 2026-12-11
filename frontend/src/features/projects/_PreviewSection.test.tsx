@@ -60,7 +60,7 @@ describe("Abschnitt „Testseite“", () => {
     const h = html(status())
     expect(h).toContain("Pro Browser ist immer die zuletzt geöffnete Testseite aktiv.")
     expect(h).toContain("Beim ersten Öffnen fragt der Browser nach dem Zertifikat")
-    expect(h).toContain("20 Sekunden")
+    expect(h).toContain("5 Sekunden")
     expect(h).toContain('data-action="recheck"')
   })
 

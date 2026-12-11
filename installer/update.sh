@@ -888,12 +888,7 @@ else
   grep -q "hh_peering_tailnet"            "$NGINX_CONF" || NEEDS_REWRITE=1
   grep -q "hh_module_sandbox"             "$NGINX_CONF" || NEEDS_REWRITE=1
   grep -q "hh_project_preview_auth"       "$NGINX_CONF" || NEEDS_REWRITE=1
-  # Testseite: Port + Zugang (privat/öffentlich) kommen aus der Admin-Einstellung (ziele/testbetrieb-projektagenten.md
-  # E2) — ändert sich der Wert, muss die Config neu geschrieben werden (dieselbe Prüfung wie 60-nginx.sh erzeugt).
-  read -r HH_PREVIEW_PORT HH_PREVIEW_ACCESS_MODE < <(env HH_CONFIG_DIR="$HH_CONFIG_DIR" "$HH_REPO_DIR/.venv/bin/python" -c \
-    "from hydrahive.projects.preview_access import preview_access, preview_proxy_port; print(preview_proxy_port(), preview_access())" \
-    2>/dev/null || echo "8445 private")
-  grep -q "Testseite eines Projekts (Port $HH_PREVIEW_PORT, Zugang $HH_PREVIEW_ACCESS_MODE)" "$NGINX_CONF" || NEEDS_REWRITE=1
+  grep -q "hh_project_preview_reason"     "$NGINX_CONF" || NEEDS_REWRITE=1
   if [ "$NEEDS_REWRITE" = "1" ]; then
     log "nginx: Config braucht Update (HTTPS / VNC-Proxy / ISO-Upload-Limit) — neu schreiben"
     HH_HOST="${HH_HOST:-127.0.0.1}"

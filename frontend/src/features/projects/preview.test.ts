@@ -53,7 +53,7 @@ describe("Testseite öffnen (Durchreiche :8445)", () => {
     expect(tab.location.replace).toHaveBeenCalledWith("https://h:8443/__hh_preview_login?t=T1")
   })
 
-  it("Widerruf-Frist (E2, T07): 20s, wie proxy_cache_valid 200 20s in nginx-project-preview.sh", () => {
-    expect(REVOKE_CACHE_SECONDS).toBe(20)
+  it("Widerruf-Frist (E2, T07): 5s, wie proxy_cache_valid 200 5s in nginx-project-preview.sh", () => {
+    expect(REVOKE_CACHE_SECONDS).toBe(5)
   })
 })

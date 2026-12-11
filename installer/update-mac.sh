@@ -257,15 +257,9 @@ BREW_PREFIX="/usr/local"
 NGINX_CONF="$BREW_PREFIX/etc/nginx/servers/hydrahive2.conf"
 if [ -f "$NGINX_CONF" ]; then
   NEEDS_NGINX=""
-  for marker in hh_agentlink_auth hh_peering_tailnet hh_module_sandbox hh_security_headers hh_project_preview_auth; do
+  for marker in hh_agentlink_auth hh_peering_tailnet hh_module_sandbox hh_security_headers hh_project_preview_auth hh_project_preview_reason; do
     grep -q "$marker" "$NGINX_CONF" || NEEDS_NGINX=1
   done
-  # Testseite: Port + Zugang (privat/öffentlich) kommen aus der Admin-Einstellung (ziele/testbetrieb-projektagenten.md
-  # E2) — ändert sich der Wert, muss die Config neu geschrieben werden (dieselbe Prüfung wie 60-nginx.sh erzeugt).
-  read -r HH_PREVIEW_PORT HH_PREVIEW_ACCESS_MODE < <(env HH_CONFIG_DIR="$HH_CONFIG_DIR" "$HH_REPO_DIR/.venv/bin/python" -c \
-    "from hydrahive.projects.preview_access import preview_access, preview_proxy_port; print(preview_proxy_port(), preview_access())" \
-    2>/dev/null || echo "8445 private")
-  grep -q "Testseite eines Projekts (Port $HH_PREVIEW_PORT, Zugang $HH_PREVIEW_ACCESS_MODE)" "$NGINX_CONF" || NEEDS_NGINX=1
   if [ -n "$NEEDS_NGINX" ]; then
     log "nginx-Konfiguration neu schreiben (AgentLink, Kopplung nur aus dem Tailnet, Sicherheits-Kopfzeilen)"
     HH_USER="$HH_USER" HH_CONFIG_DIR="$HH_CONFIG_DIR" HH_REPO_DIR="$HH_REPO_DIR" \

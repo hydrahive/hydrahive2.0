@@ -85,11 +85,7 @@ EDITABLE_SETTINGS: list[EditableSetting] = [
                     "Testseite öffentlich zugänglich", "0",
                     help="Aus (Standard, „privat“): Zugang nur aus Heimnetz/Tailscale/diesem Rechner. An "
                     "(„öffentlich“): von jeder Adresse – weiterhin nur mit Ticket + Cookie aus dem Projekt. Wirkt "
-                    "nach Speichern sofort (nginx wird neu erzeugt); vorher mit dem Security-Review abstimmen."),
-    EditableSetting("preview_proxy_port", "HH_PREVIEW_PROXY_PORT", "int", "Testseite", "Port der Testseite-Durchreiche",
-                    "8445", help="Standard 8445. Hinter Cloudflare werden nur bestimmte HTTPS-Ports durchgereicht "
-                    "(443, 2053, 2083, 2087, 2096, 8443) – 8445 nicht. Bei Cloudflare-Proxy einen dieser Ports "
-                    "eintragen. Wirkt nach Speichern sofort (nginx wird neu erzeugt)."),
+                    "sofort. Port der Testseite (Standard 8445) muss in der Firewall offen sein."),
 ]
 
 BY_KEY: dict[str, EditableSetting] = {s.key: s for s in EDITABLE_SETTINGS}

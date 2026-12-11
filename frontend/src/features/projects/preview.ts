@@ -6,10 +6,10 @@ export const DEFAULT_PREVIEW_PROXY_PORT = 8445
 /** @deprecated Named-Export für Bestandscode; Port kommt jetzt aus dem Status (preview_proxy_port). */
 export const PREVIEW_PROXY_PORT = DEFAULT_PREVIEW_PROXY_PORT
 
-// Widerruf (E2, T07): die auth_request-Prüfung merkt sich ein Ergebnis bis zu 20s (installer/lib/
-// nginx-project-preview.sh, proxy_cache_valid 200 20s). Entzieht ein Admin die Mitgliedschaft, wirkt das spätestens
+// Widerruf (E2, T07): die auth_request-Prüfung merkt sich ein Ergebnis bis zu 5s (installer/lib/
+// nginx-project-preview.sh, proxy_cache_valid 200 5s). Entzieht ein Admin die Mitgliedschaft, wirkt das spätestens
 // nach dieser Frist – verweigerte Antworten (401/403) sind nur 1s gecacht, laufende Zugriffe also fast sofort weg.
-export const REVOKE_CACHE_SECONDS = 20
+export const REVOKE_CACHE_SECONDS = 5
 
 export function previewLoginUrl(hostname: string, ticket: string, proxyPort: number = DEFAULT_PREVIEW_PROXY_PORT): string {
   return `https://${hostname}:${proxyPort}/__hh_preview_login?t=${encodeURIComponent(ticket)}`

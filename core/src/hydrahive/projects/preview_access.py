@@ -1,12 +1,11 @@
 """Zugang zur Testseite: privat/öffentlich + Durchreiche-Port (ziele/testbetrieb-projektagenten.md E2).
 
-Eine Quelle der Wahrheit für die Heimnetz-Liste: dieselben Bereiche wie in
-``installer/lib/nginx-project-preview.sh`` (HH_PREVIEW_HOME_NETS). Ändert sich eine Liste, muss die andere
-mitgezogen werden – ein Test vergleicht beide Texte gegeneinander.
+Einzige Quelle der Heimnetz-Liste: nginx sperrt kein Netz mehr selbst, /api/project-preview/auth und /login
+fragen bei jeder Anfrage hier (Einstellung wirkt sofort, ohne nginx-Neuschreiben).
 
-- ``preview_access()``: GUI-Einstellung "privat" (Standard) oder "öffentlich" (Till-Entscheidung 11.12.2026).
-- ``preview_proxy_port()``: Port der nginx-Durchreiche (Standard 8445, einstellbar – Cloudflare leitet 8445 nicht
-  durch, siehe ziele/testbetrieb-projektagenten.md §2).
+- ``preview_access()``: Einstellung ``preview_public`` aus = "privat" (Standard), an = "öffentlich"
+  (Till-Entscheidung 11.12.2026).
+- ``preview_proxy_port()``: Port der Durchreiche aus HH_PREVIEW_PROXY_PORT (Installer-Variable, Standard 8445).
 - ``is_home_address()``: Prüft, ob eine Client-Adresse im Heimnetz/Tailnet/lokal liegt (für den Status
   "Browserzugang möglich" – HH-04/T08: getrennt von "Dienst antwortet" = reiner TCP-Connect).
 """
@@ -17,9 +16,8 @@ import ipaddress
 ACCESS_PRIVATE = "private"
 ACCESS_PUBLIC = "public"
 DEFAULT_ACCESS = ACCESS_PRIVATE
-DEFAULT_PROXY_PORT = 8445
 
-# Exakt dieselben Bereiche wie HH_PREVIEW_HOME_NETS in installer/lib/nginx-project-preview.sh.
+# Heimnetz, Tailscale (100.64/10, fd7a:115c:a1e0::/48), dieser Rechner.
 HOME_NETS: tuple[str, ...] = (
     "127.0.0.1/32", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
     "100.64.0.0/10", "fc00::/7", "fe80::/10", "fd7a:115c:a1e0::/48",
@@ -47,14 +45,14 @@ def preview_access() -> str:
 
 
 def preview_proxy_port() -> int:
-    """Port der nginx-Durchreiche (Override → Env → Default 8445). Ungültiger Wert fällt auf den Default zurück."""
-    from hydrahive.settings import overrides
-    raw = overrides.resolve("preview_proxy_port").strip()
+    """Port der nginx-Durchreiche aus der Umgebung (Installer-Variable ``HH_PREVIEW_PROXY_PORT``, Standard 8445).
+    Keine Admin-Einstellung: der Dienst kann nginx nicht neu schreiben, ein anderer Port bräuchte update.sh."""
+    import os
     try:
-        port = int(raw)
+        port = int(os.environ.get("HH_PREVIEW_PROXY_PORT", "8445"))
     except ValueError:
-        return DEFAULT_PROXY_PORT
-    return port if 1024 <= port <= 65535 else DEFAULT_PROXY_PORT
+        return 8445
+    return port if 1024 <= port <= 65535 else 8445
 
 
 def browser_reachable(client_addr: str) -> bool:

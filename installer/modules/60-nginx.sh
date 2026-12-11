@@ -309,18 +309,16 @@ server {
 }
 EOF
 
-# Testseite eines Projekts (installer/lib/nginx-project-preview.sh, Merkmal hh_project_preview_auth). Port + Zugang
-# (privat/öffentlich) kommen aus der Admin-Einstellung (settings.editable preview_access/preview_proxy_port) –
-# Installer, update.sh und die Einstellung selbst erzeugen so dieselbe Konfig (ziele/testbetrieb-projektagenten.md E2).
+# Testseite eines Projekts (installer/lib/nginx-project-preview.sh, Merkmale hh_project_preview_auth/_reason). Port aus
+# HH_PREVIEW_PROXY_PORT (Standard 8445). Welche Netze zugelassen sind, entscheidet das Backend live (Einstellung
+# „Testseite öffentlich“) – nginx braucht dafür kein Neuschreiben (ziele/testbetrieb-projektagenten.md E2).
 # Gleiches Zertifikat wie der Hauptblock. Cache der Prüfung gehört nginx (www-data).
 # shellcheck source=../lib/nginx-project-preview.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/nginx-project-preview.sh"
 HH_PREVIEW_CACHE=/var/cache/hydrahive-project-preview
 install -d -m 0700 -o www-data -g www-data "$HH_PREVIEW_CACHE" 2>/dev/null || install -d -m 0700 "$HH_PREVIEW_CACHE"
-read -r HH_PREVIEW_PORT HH_PREVIEW_ACCESS_MODE < <(env HH_CONFIG_DIR="$HH_CONFIG_DIR" "$HH_REPO_DIR/.venv/bin/python" -c \
-  "from hydrahive.projects.preview_access import preview_access, preview_proxy_port; print(preview_proxy_port(), preview_access())")
 hh_project_preview_block "$TLS_DIR/hydrahive.crt" "$TLS_DIR/hydrahive.key" "$HH_HOST:$HH_PORT" "$HH_PREVIEW_CACHE" \
-  "$HH_PREVIEW_PORT" "$HH_PREVIEW_ACCESS_MODE" >> "$CONF_FILE"
+  /var/log/nginx/hh-project-preview.log >> "$CONF_FILE"
 
 ln -sf "$CONF_FILE" /etc/nginx/sites-enabled/hydrahive2
 rm -f /etc/nginx/sites-enabled/default

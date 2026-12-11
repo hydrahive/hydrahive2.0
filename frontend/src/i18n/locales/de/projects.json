@@ -236,14 +236,14 @@
     "browser_unreachable": "Browserzugang von hier aus nicht möglich (Zugang ist „privat“)",
     "access_private": "Zugang: privat (Heimnetz/Tailscale)",
     "access_public": "Zugang: öffentlich",
-    "ask_admin_public": "Von dieser Adresse aus geht das nicht – ein Admin kann den Zugang unter Globale Einstellungen → Testseite auf „öffentlich“ stellen.",
+    "ask_admin_public": "Von dieser Adresse aus geht das nicht – ein Admin kann den Zugang unter Einstellungen → Testseite den Schalter „Testseite öffentlich zugänglich“ einschalten.",
     "port": "Port der Testseite: {{port}}",
     "open": "Testseite öffnen",
     "recheck": "Neu prüfen",
     "how_to_start": "Bitte den Projekt-Agenten, eine Testseite zu starten – zum Beispiel: „Bau mir eine Testinstallation, die ich ausprobieren kann.“",
     "last_wins": "Pro Browser ist immer die zuletzt geöffnete Testseite aktiv.",
     "certificate": "Beim ersten Öffnen fragt der Browser nach dem Zertifikat – wie bei HydraHive selbst.",
-    "revoke_hint": "Entzieht ein Admin den Zugriff, wirkt das spätestens nach 20 Sekunden.",
+    "revoke_hint": "Entzieht ein Admin den Zugriff, wirkt das spätestens nach 5 Sekunden.",
     "popup_blocked": "Der Browser hat das neue Fenster blockiert. Erlaube Pop-ups für HydraHive und klicke noch einmal.",
     "container_mode": "Dieses Projekt läuft im Container. Testseiten aus dem Container kommen in einer späteren Version."
   }

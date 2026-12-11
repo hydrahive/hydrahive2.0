@@ -14,7 +14,11 @@ COOKIE = preview_auth.COOKIE
 
 
 @pytest.fixture(autouse=True)
-def _clean():
+def _clean(monkeypatch, request):
+    # TestClient meldet die Adresse "testclient" (kein Heimnetz). Netzprüfung nur in den net_denied-Tests echt.
+    if "netz" not in request.node.name:
+        from hydrahive.projects import preview_access
+        monkeypatch.setattr(preview_access, "browser_reachable", lambda _addr: True)
     preview_auth.clear()
     from hydrahive.api.middleware import inbound_ratelimit
     if hasattr(inbound_ratelimit, "_hits"):
@@ -64,7 +68,7 @@ def test_status_liefert_port_und_running(client, admin_headers, auth_headers):
     assert client.get(f"/api/projects/{pid}/preview", headers=auth_headers).json()["port"] == body["port"]
 
 
-def test_status_trennt_dienst_und_browserzugang(client, admin_headers, auth_headers):
+def test_status_trennt_dienst_und_browserzugang_netz(client, admin_headers, auth_headers):
     """T08: ``running`` (Dienst antwortet) und ``browser_reachable`` (Zugangs-Modus+Adresse) sind getrennte Felder.
     Der FastAPI-TestClient meldet seine Adresse als „testclient“ (kein echtes Heimnetz) – im Standard „privat“ also
     nicht erreichbar; im Modus „öffentlich“ ist jede Adresse erreichbar."""
@@ -224,3 +228,32 @@ def test_cookie_oeffnet_keine_api(client, admin_headers, auth_headers, path):
 def test_cookie_schluessel_ist_zweckgebunden():
     from hydrahive.settings import settings
     assert preview_auth._key() != settings.secret_key.encode()
+
+
+def test_netz_privat_fremde_adresse_auth_und_login_abgelehnt(client, admin_headers, auth_headers):
+    """E2/T07: im Modus privat liefert /auth und /login für eine fremde Adresse 401 + X-Preview-Reason net_denied –
+    ohne das Ticket zu verbrauchen. TestClient-Adresse „testclient“ ist kein Heimnetz."""
+    pid = _member(client, admin_headers)
+    ticket = client.post(f"/api/projects/{pid}/preview/open", headers=auth_headers).json()["ticket"]
+    r = client.get("/api/project-preview/login", params={"t": ticket}, follow_redirects=False)
+    assert r.status_code == 401 and r.headers["X-Preview-Reason"] == "net_denied"
+    client.cookies.clear()
+    r = client.get("/api/project-preview/auth", cookies={COOKIE: "egal"})
+    assert r.status_code == 401 and r.headers["X-Preview-Reason"] == "net_denied"
+
+    from hydrahive.settings import overrides
+    overrides.set_override("preview_public", "1")
+    try:
+        r = client.get("/api/project-preview/login", params={"t": ticket}, follow_redirects=False)
+        assert r.status_code == 303                       # Ticket war beim net_denied nicht verbraucht
+    finally:
+        overrides.clear_override("preview_public")
+
+
+def test_netz_xff_nur_von_loopback_vertraut(client, admin_headers, auth_headers):
+    """Ein Client kann sich per X-Forwarded-For nicht ins Heimnetz mogeln (client_ip traut XFF nur von Loopback)."""
+    pid = _member(client, admin_headers)
+    ticket = client.post(f"/api/projects/{pid}/preview/open", headers=auth_headers).json()["ticket"]
+    r = client.get("/api/project-preview/login", params={"t": ticket}, headers={"X-Forwarded-For": "192.168.1.5"},
+                   follow_redirects=False)
+    assert r.status_code == 401 and r.headers["X-Preview-Reason"] == "net_denied"
