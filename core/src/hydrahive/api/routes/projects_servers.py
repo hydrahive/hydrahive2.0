@@ -81,6 +81,10 @@ def assign_server(
         if c.project_id and c.project_id != project_id:
             raise coded(409, "server_already_assigned", project_id=c.project_id)
         containers_db.set_project(req.id, project_id)
+        if role == "admin":
+            # Weist ein HydraHive-Admin zu, ist das die bewusste Entscheidung – Agenten dürfen dann ohne weiteren Klick
+            # (Till 11.12.2026: „ohne dass ich hier was drücken muss“). Andere brauchen die Freigabe eines Admins.
+            containers_db.set_agent_privileged_ok(req.id, True)
     project_audit.log(project_id, username, "server_assigned",
                       target=f"{getattr(req.kind, 'value', req.kind)}:{req.id}")
     return {"ok": True}
@@ -120,8 +124,9 @@ def set_agent_privileged(
     req: AgentPrivilegedRequest,
     auth: Annotated[tuple[str, str], Depends(require_admin)],
 ) -> dict:
-    """Nur HydraHive-Admins: Projekt-Agenten dürfen diesen PRIVILEGIERTEN zugewiesenen Container bedienen (root im
-    Container = root auf dem Server; Till 11.12.2026 Variante C). Gilt bis zur nächsten Änderung der Zuweisung."""
+    """Nur HydraHive-Admins: Projekt-Agenten dürfen diesen zugewiesenen Container bedienen, auch wenn die Live-Prüfung
+    etwas findet (privilegiert, Server-Gerät, raw.*; Till 11.12.2026 Variante C). Gilt bis zur nächsten Änderung der
+    Zuweisung."""
     username, role = auth
     _project_or_404(project_id, username, role, required="admin")
     c = containers_db.get(server_id)

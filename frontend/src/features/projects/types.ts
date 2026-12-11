@@ -96,6 +96,8 @@ export interface ProjectServer {
   agent_privileged_ok?: boolean
   /** Live-Prüfung für Projekt-Agenten: ok | privileged | unsafe (nur bei zugewiesenen Containern). */
   agent_safety?: "ok" | "privileged" | "unsafe"
+  /** Konkreter Grund der Sperre (Gerät/Einstellung), leer wenn ok. */
+  agent_reason?: string
 }
 
 export type MountState = "unmounted" | "mounting" | "mounted" | "error"

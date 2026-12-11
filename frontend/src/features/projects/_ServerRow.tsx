@@ -17,12 +17,8 @@ interface Props {
 export function agentAccess(s: ProjectServer): { key: string; ok: boolean } | null {
   if (s.kind !== "container" || !s.agent_safety) return null
   if (s.agent_safety === "ok") return { key: "servers.agent_ok", ok: true }
-  if (s.agent_safety === "privileged") {
-    return s.agent_privileged_ok
-      ? { key: "servers.agent_privileged_allowed", ok: true }
-      : { key: "servers.agent_privileged_blocked", ok: false }
-  }
-  return { key: "servers.agent_unsafe", ok: false }
+  if (s.agent_privileged_ok) return { key: "servers.agent_privileged_allowed", ok: true }
+  return { key: s.agent_safety === "privileged" ? "servers.agent_privileged_blocked" : "servers.agent_unsafe", ok: false }
 }
 
 export function ServerRow({ server, busy, onUnassign, onAgentPrivileged }: Props) {
@@ -37,7 +33,8 @@ export function ServerRow({ server, busy, onUnassign, onAgentPrivileged }: Props
   }
   const detailHref = server.kind === "vm" ? `/vms/${server.id}` : `/containers/${server.id}`
   const access = agentAccess(server)
-  const canToggle = onAgentPrivileged && server.agent_safety === "privileged"
+  const canToggle = onAgentPrivileged && server.kind === "container" && !!server.agent_safety
+    && server.agent_safety !== "ok"
 
   return (
     <div className="px-3 py-2 box overflow-hidden" style={{ "--c": rgbFor("/vms") } as CSSProperties}>
@@ -69,7 +66,9 @@ export function ServerRow({ server, busy, onUnassign, onAgentPrivileged }: Props
           {access.ok
             ? <ShieldCheck size={12} className="text-emerald-400 flex-shrink-0" />
             : <ShieldAlert size={12} className="text-amber-400 flex-shrink-0" />}
-          <p className={`flex-1 text-[11px] ${access.ok ? "text-zinc-400" : "text-amber-300"}`}>{t(access.key)}</p>
+          <p className={`flex-1 text-[11px] ${access.ok ? "text-zinc-400" : "text-amber-300"}`}>
+            {t(access.key)}{server.agent_reason ? ` – ${server.agent_reason}` : ""}
+          </p>
           {canToggle && (
             <button disabled={busy}
               onClick={() => {

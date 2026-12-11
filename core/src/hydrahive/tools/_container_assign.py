@@ -26,10 +26,10 @@ def _entry(name: str, project_id: str):
 def assigned(name: str, project_id: str | None, *, safe: bool = False) -> bool:
     """Dem Projekt zugewiesen (Incus-Instanzname = Container.name, containers/lifecycle.py), lokal, nicht geschützt.
 
-    `safe=True` (exec/file/start/stop …): zusätzlich live geprüft (_container_safety). Host-Geräte, raw.* oder eine
-    fehlgeschlagene Prüfung sperren immer. Ein nur PRIVILEGIERTER Container geht, wenn ein Admin ihn für Agenten
-    freigegeben hat (Container.agent_privileged_ok, Till 11.12.2026 Variante C). Ohne Projekt, bei DB-Fehler: nein
-    (fail-closed)."""
+    `safe=True` (exec/file/start/stop …): Container mit Admin-Freigabe (Container.agent_privileged_ok) gehen immer –
+    die Freigabe ist die bewusste Entscheidung eines HydraHive-Admins; vor #903 zugewiesene Container haben sie
+    automatisch (Migration 073, kein Rückschritt). Ohne Freigabe: nur wenn die Live-Prüfung (_container_safety) nichts
+    findet. Ohne Projekt, bei DB-Fehler: nein (fail-closed)."""
     if not project_id or name in protected_containers() or name in _ALWAYS_PROTECTED:
         return False
     try:
@@ -42,8 +42,6 @@ def assigned(name: str, project_id: str | None, *, safe: bool = False) -> bool:
         return True
     try:
         from hydrahive.tools import _container_safety as cs
-        if not cs.is_unsafe(name):
-            return True
-        return bool(entry.agent_privileged_ok) and cs.check(name) == cs.PRIVILEGED
+        return bool(entry.agent_privileged_ok) or not cs.is_unsafe(name)
     except Exception:
         return False

@@ -43,9 +43,10 @@ Ist das Panel eingeklappt, sind auch die Aktionen verborgen. Sie stehen bewusst 
 
 Weist du dem Projekt unter **Server** einen Container zu, darf der Projekt-Agent dort selbst arbeiten: Befehle ausführen, Pakete installieren, Dateien hoch- und herunterladen, den Container starten und stoppen. Anlegen, Löschen und Umkonfigurieren laufen über die Oberfläche, nicht über den Agenten. Fragt der Agent, was er darf, nutzt er das Werkzeug **projekt_rechte**.
 
-- Unter jedem zugewiesenen Container steht, ob Agenten ihn bedienen dürfen.
-- **Privilegiert – für Agenten gesperrt:** In einem privilegierten Container ist root dasselbe wie root auf dem Server. Ein HydraHive-Admin kann ihn mit **Für Agenten freigeben** trotzdem erlauben. Die Freigabe fällt weg, sobald der Container aus dem Projekt entfernt oder einem anderen zugewiesen wird. Besser ist ein neuer, unprivilegierter Container (Standard beim Anlegen).
-- **Reicht Server-Geräte durch:** Container mit durchgereichten Ordnern, Sockets, USB- oder GPU-Geräten oder `raw.*`-Einstellungen sind für Agenten immer gesperrt. Portfreigaben sind erlaubt.
+- Unter jedem zugewiesenen Container steht, ob Agenten ihn bedienen dürfen, und falls nicht, **warum** (zum Beispiel „privilegiert“, „Server-Ordner … ist eingehängt“, „Einstellung raw.apparmor“).
+- Weist ein **HydraHive-Admin** einen Container zu, dürfen Agenten sofort hinein, ohne weiteren Klick. Container, die vor dem 11.12.2026 schon zugewiesen waren, bleiben freigegeben.
+- Weist jemand anderes zu und die Prüfung findet etwas, ist der Container für Agenten gesperrt. Ein HydraHive-Admin kann ihn mit **Für Agenten freigeben** erlauben. Die Freigabe fällt weg, sobald der Container aus dem Projekt entfernt oder einem anderen zugewiesen wird.
+- Portweiterleitungen (auch die der privaten Testseite) sind kein Grund für eine Sperre.
 - Geschützte HydraHive-Container (zum Beispiel für Sprache oder Telefonie) sind für Agenten nie freigegeben.
 
 ## Testseite
@@ -94,7 +95,7 @@ Auf kleinen Displays erscheint die Navigation in einem rechten Drawer.
 - **„Link ist abgelaufen“ oder „Sitzung abgelaufen“:** Im Projekt noch einmal **Testseite öffnen** klicken. Der Link gilt 60 Sekunden.
 - **Neuer Tab bleibt leer oder wird blockiert:** Pop-ups für HydraHive erlauben und noch einmal klicken.
 - **Mount oder Server fehlt:** Nur verfügbare und für dich erlaubte Ressourcen werden angeboten.
-- **Agent sagt, er darf nicht in den Container:** Unter **Server** nachsehen, was beim Container steht. Bei „Privilegiert“ freigeben (Admin) oder einen unprivilegierten Container zuweisen.
+- **Agent sagt, er darf nicht in den Container:** Unter **Server** steht beim Container der Grund. Als Admin **Für Agenten freigeben** klicken.
 
 ## Tipp
 

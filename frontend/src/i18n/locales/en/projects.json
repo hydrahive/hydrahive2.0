@@ -101,11 +101,11 @@
     "open_detail": "Open details",
     "agent_ok": "Agents may operate this container",
     "agent_privileged_blocked": "Privileged – blocked for agents (root in the container is root on the server)",
-    "agent_privileged_allowed": "Privileged – allowed for agents by an admin",
-    "agent_unsafe": "Passes server devices through or has raw.* settings – blocked for agents",
+    "agent_privileged_allowed": "Allowed for agents by an admin",
+    "agent_unsafe": "Blocked for agents",
     "agent_allow": "Allow for agents",
     "agent_revoke": "Revoke",
-    "agent_allow_confirm": "This container is privileged: root in the container is root on the server. Allow project agents to operate it anyway?"
+    "agent_allow_confirm": "Let project agents operate this container anyway? Mistakes in the container can affect the server."
   },
   "sessions": {
     "empty": "No sessions in this project yet.",

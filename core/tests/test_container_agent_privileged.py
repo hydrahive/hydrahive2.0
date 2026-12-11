@@ -36,6 +36,8 @@ def ct(project, monkeypatch):
 
 
 def _state(monkeypatch, result):
+    grund = {None: "", cs.PRIVILEGED: "Container ist privilegiert", cs.UNSAFE: "Gerät g vom Typ gpu"}[result]
+    monkeypatch.setattr(cs, "explain", lambda _name: (result, grund))
     monkeypatch.setattr(cs, "check", lambda _name: result)
     monkeypatch.setattr(cs, "is_unsafe", lambda _name: result is not None)
 
@@ -59,10 +61,34 @@ def test_privilegiert_mit_freigabe_erlaubt_und_bei_neuer_zuweisung_weg(project, 
     assert g.check_text(EXEC, project) is not None
 
 
-def test_freigabe_hilft_nicht_bei_host_geraeten(project, ct, monkeypatch):
+def test_freigabe_gilt_auch_bei_host_geraeten_ohne_gilt_sperre(project, ct, monkeypatch):
+    """Admin-Freigabe ist die bewusste Entscheidung (VPS 11.12.: luckydevs-dev war gesperrt ohne Freigabe-Knopf)."""
     _state(monkeypatch, cs.UNSAFE)
-    containers_db.set_agent_privileged_ok(ct.container_id, True)
     assert g.check_text(EXEC, project) is not None
+    containers_db.set_agent_privileged_ok(ct.container_id, True)
+    assert g.check_text(EXEC, project) is None
+
+
+def test_admin_weist_zu_dann_automatisch_frei_sonst_nicht(client, project, admin_headers, auth_headers, monkeypatch):
+    _state(monkeypatch, cs.PRIVILEGED)
+    monkeypatch.setattr(g, "agent_type", lambda _aid: "project")
+    a = containers_db.create("admin", "hh-admin-zu", "debian/12")
+    u = containers_db.create("testuser", "hh-user-zu", "debian/12")
+    try:
+        for cid, headers in ((a.container_id, admin_headers), (u.container_id, auth_headers)):
+            r = client.post(f"/api/projects/{project}/servers/assign", headers=headers, json={"kind": "container", "id": cid})
+            assert r.status_code == 200, r.text
+        assert containers_db.get(a.container_id).agent_privileged_ok is True
+        assert containers_db.get(u.container_id).agent_privileged_ok is False
+    finally:
+        containers_db.delete(a.container_id)
+        containers_db.delete(u.container_id)
+
+
+def test_migration_073_gibt_bestand_frei():
+    from pathlib import Path
+    sql = (Path(__file__).resolve().parents[1] / "src/hydrahive/db/migrations/073_container_agent_bestand.sql").read_text()
+    assert "UPDATE containers SET agent_privileged_ok = 1 WHERE project_id IS NOT NULL" in sql
 
 
 def test_route_nur_fuer_admins(client, project, ct, admin_headers, auth_headers, monkeypatch):
@@ -94,7 +120,7 @@ def test_projekt_rechte_nennt_grund_und_weg(project, ct, monkeypatch):
     _state(monkeypatch, cs.PRIVILEGED)
     rows = projekt_rechte._containers_for(project)
     row = next(r for r in rows if r["name"] == "hh-priv-ct")
-    assert row["erlaubte_aktionen"] == [] and "privilegiert" in row["grund"] and "freigeben" in row["grund"]
+    assert row["erlaubte_aktionen"] == [] and "privilegiert" in row["grund"] and "Für Agenten freigeben" in row["grund"]
     containers_db.set_agent_privileged_ok(ct.container_id, True)
     row = next(r for r in projekt_rechte._containers_for(project) if r["name"] == "hh-priv-ct")
-    assert "exec (inkl. Installieren)" in row["erlaubte_aktionen"] and "root" in row["hinweis"]
+    assert "exec (inkl. Installieren)" in row["erlaubte_aktionen"] and "privilegiert" in row["hinweis"]
