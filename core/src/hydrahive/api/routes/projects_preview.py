@@ -28,13 +28,38 @@ router = APIRouter(prefix="/api/projects", tags=["projects"])
 GATE_RATE_LIMIT = 240          # Anfragen je Client-Adresse und Minute (Seite + Bilder + Skripte laufen alle hier durch)
 
 
-def _rate_limit(request: Request) -> None:
-    allowed, retry_after = check_rate(f"project-preview:{client_ip(request)}", limit=GATE_RATE_LIMIT)
+def _rate_key(addr: str) -> str:
+    """IPv6 je /56 zählen – sonst füllt ein Angreifer mit einem einzigen Präfix die gemeinsame Tabelle (#904 B2)."""
+    import ipaddress
+    try:
+        ip = ipaddress.ip_address(addr)
+    except ValueError:
+        return f"project-preview:{addr}"
+    if ip.version == 6:
+        return f"project-preview:{ipaddress.ip_network(f'{ip}/56', strict=False)}"
+    return f"project-preview:{ip}"
+
+
+def _gate(request: Request) -> Response | None:
+    """Erst Netz (billig, ohne Tabelle), dann Drosselung – fremde Netze im Modus privat zählen nicht mit (#904 B2).
+    nginx drosselt zusätzlich vorher (limit_req)."""
+    direct = request.client.host if request.client else ""
+    if not preview_access.gate_allows(request.headers.get(preview_access.HOME_HEADER), direct):
+        return _denied("net_denied")
+    allowed, retry_after = check_rate(_rate_key(client_ip(request)), limit=GATE_RATE_LIMIT)
     if not allowed:
         raise coded(status.HTTP_429_TOO_MANY_REQUESTS, "rate_limited", retry_after=retry_after)
+    return None
 
 
-gate_router = APIRouter(prefix="/api/project-preview", tags=["projects"], dependencies=[Depends(_rate_limit)])
+def _single_cookie(request: Request) -> bool:
+    """Genau EIN hh_project_preview-Cookie: nginx liest bei Duplikaten den ersten, Starlette den letzten Wert – mit
+    zwei Werten ließe sich eine gültige Prüfung unter einem fremden Cache-Schlüssel ablegen (#904 B3)."""
+    raw = request.headers.get("cookie", "")
+    return sum(1 for part in raw.split(";") if part.strip().split("=", 1)[0] == preview_auth.COOKIE) <= 1
+
+
+gate_router = APIRouter(prefix="/api/project-preview", tags=["projects"])
 
 
 def _project(project_id: str, p: AuthPrincipal) -> dict:
@@ -87,8 +112,8 @@ def preview_login(request: Request, t: Annotated[str, Query(min_length=1, max_le
     """Grund steht in ``X-Preview-Reason`` (Header, nicht Body) – Fehler-Wächter W3 lässt im Body nur ``code``
     (keine ``params``) zu; die nginx-Login-Seite (installer/lib/nginx-project-preview.sh) liest ohnehin den Header,
     kein eigener Browser-Request auf diese Route."""
-    if not preview_access.browser_reachable(client_ip(request)):
-        return _denied("net_denied")      # Ticket bleibt unverbraucht – im erlaubten Netz erneut öffnen
+    if (blocked := _gate(request)) is not None:
+        return blocked                    # Ticket bleibt unverbraucht – im erlaubten Netz erneut öffnen
     got, reason = preview_auth.redeem_detailed(t)
     if got is None:
         return _denied(reason)
@@ -111,12 +136,13 @@ def preview_check(request: Request, hh_project_preview: Annotated[str | None, Co
     GRUND trägt ``X-Preview-Reason``: ``net_denied`` | ``session_missing`` | ``session_expired`` | ``access_revoked``
     | ``port_unassigned``. Die erklärende Seite (nginx) liest den Grund und zeigt den passenden Text.
 
-    Netzprüfung LIVE hier statt in nginx (ziele/testbetrieb-projektagenten.md E2): Der Dienst läuft nicht als root und
-    kann nginx nicht neu schreiben – so wirkt die Einstellung „Testseite öffentlich“ sofort. nginx setzt
-    ``X-Forwarded-For $remote_addr`` (überschreibt), ``client_ip`` traut XFF nur von Loopback.
+    Netz: nginx meldet per ``X-HH-Preview-Home`` (überschreibend, aus seiner festen ``geo``-Liste), ob die Adresse im
+    Heimnetz liegt; die Entscheidung mit der LIVE-Einstellung fällt hier (preview_access.gate_allows).
     """
-    if not preview_access.browser_reachable(client_ip(request)):
-        return _denied("net_denied")
+    if (blocked := _gate(request)) is not None:
+        return blocked
+    if not _single_cookie(request):
+        return _denied("session_missing")
     pid, reason = preview_auth.project_from_detailed(hh_project_preview)
     if pid is None:
         return _denied(reason)

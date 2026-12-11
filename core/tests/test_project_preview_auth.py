@@ -19,6 +19,7 @@ def _clean(monkeypatch, request):
     if "netz" not in request.node.name:
         from hydrahive.projects import preview_access
         monkeypatch.setattr(preview_access, "browser_reachable", lambda _addr: True)
+        monkeypatch.setattr(preview_access, "gate_allows", lambda _home, _peer: True)
     preview_auth.clear()
     from hydrahive.api.middleware import inbound_ratelimit
     if hasattr(inbound_ratelimit, "_hits"):
@@ -250,10 +251,24 @@ def test_netz_privat_fremde_adresse_auth_und_login_abgelehnt(client, admin_heade
         overrides.clear_override("preview_public")
 
 
-def test_netz_xff_nur_von_loopback_vertraut(client, admin_headers, auth_headers):
-    """Ein Client kann sich per X-Forwarded-For nicht ins Heimnetz mogeln (client_ip traut XFF nur von Loopback)."""
+@pytest.mark.parametrize("headers", [{"X-Forwarded-For": "192.168.1.5"}, {"X-HH-Preview-Home": "1"},
+                                     {"X-HH-Preview-Home": "1", "X-Forwarded-For": "127.0.0.1"}])
+def test_netz_kopfzeilen_vom_fremden_absender_zaehlen_nicht(client, admin_headers, auth_headers, headers):
+    """Review #904 B1: Wer das Backend direkt erreicht (TestClient-Adresse „testclient“ = kein Heimnetz), kann sich
+    weder per X-Forwarded-For noch per X-HH-Preview-Home ins Heimnetz mogeln."""
     pid = _member(client, admin_headers)
     ticket = client.post(f"/api/projects/{pid}/preview/open", headers=auth_headers).json()["ticket"]
-    r = client.get("/api/project-preview/login", params={"t": ticket}, headers={"X-Forwarded-For": "192.168.1.5"},
-                   follow_redirects=False)
+    r = client.get("/api/project-preview/login", params={"t": ticket}, headers=headers, follow_redirects=False)
     assert r.status_code == 401 and r.headers["X-Preview-Reason"] == "net_denied"
+
+
+def test_doppeltes_cookie_abgelehnt(client, admin_headers, auth_headers):
+    """Review #904 B3: zwei hh_project_preview-Werte → 401, egal welcher gültig ist."""
+    pid = _member(client, admin_headers)
+    cookie = _login(client, auth_headers, pid)
+    client.cookies.clear()
+    for raw in (f"{COOKIE}=; {COOKIE}={cookie}", f"{COOKIE}={cookie}; {COOKIE}=JUNK"):
+        r = client.get("/api/project-preview/auth", headers={"Cookie": raw})
+        assert r.status_code == 401 and r.headers["X-Preview-Reason"] == "session_missing"
+    r = client.get("/api/project-preview/auth", headers={"Cookie": f"anderes=1; {COOKIE}={cookie}"})
+    assert r.status_code == 200

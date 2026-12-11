@@ -5,9 +5,11 @@
 #
 # - Eigener Port (Standard 8445, Installer-Variable HH_PREVIEW_PROXY_PORT; 8443 Labor, 8444 Vibe): Der Code der
 #   Testseite läuft nie im Ursprung von HydraHive.
-# - Netz: nginx sperrt KEIN Netz mehr selbst. Ob die Adresse zugelassen ist, entscheidet das Backend bei jeder Anfrage
-#   live (Admin-Einstellung „Testseite öffentlich“, hydrahive.projects.preview_access; privat = Heimnetz/Tailscale/
-#   dieser Rechner). Der Dienst läuft nicht als root und kann nginx nicht neu schreiben – so wirkt der Schalter sofort.
+# - Netz: nginx ordnet die Adresse per `geo` ein (feste Liste HH_PREVIEW_HOME_NETS = preview_access.HOME_NETS, Test
+#   vergleicht beide) und meldet sie dem Backend in X-HH-Preview-Home (überschreibend). Ob „privat“ oder „öffentlich“
+#   gilt, entscheidet das Backend LIVE (Einstellung „Testseite öffentlich“) – der Dienst kann nginx nicht neu
+#   schreiben, so wirkt der Schalter sofort, auch wenn das Backend nicht auf 127.0.0.1 lauscht (Review #904 B1).
+# - Drosselung limit_req vor der Prüfung (Review #904 B2); Authorization wird nicht zur Testseite gereicht (B4).
 # - Jede Anfrage prüft nginx per auth_request gegen /api/project-preview/auth (Cookie hh_project_preview). Das
 #   Backend nennt in X-Preview-Port den Port des Projekts aus dem Cookie, bei Ablehnung in X-Preview-Reason den Grund.
 #   Daraus macht nginx eine erklärende Seite statt eines nackten 401/403 (Merkmal hh_project_preview_reason).
@@ -19,10 +21,14 @@
 #   wenn eines fehlt.
 
 HH_PREVIEW_PROXY_PORT="${HH_PREVIEW_PROXY_PORT:-8445}"
+HH_PREVIEW_HOME_NETS="127.0.0.1/32 ::1/128 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10 fd7a:115c:a1e0::/48"
 
 # hh_project_preview_block <zertifikat> <schlüssel> <backend host:port> <cache-ordner> <log-datei> [port]
 hh_project_preview_block() {
-  local cert="$1" key="$2" backend="$3" cache="$4" log="$5" port="${6:-$HH_PREVIEW_PROXY_PORT}"
+  local cert="$1" key="$2" backend="$3" cache="$4" log="$5" port="${6:-$HH_PREVIEW_PROXY_PORT}" geo="" net
+  for net in $HH_PREVIEW_HOME_NETS; do
+    geo+="    $net 1;"$'\n'
+  done
   cat <<EOF
 
 # Testseite eines Projekts (Port $port) – Merkmale hh_project_preview_auth, hh_project_preview_reason.
@@ -30,6 +36,11 @@ map \$http_upgrade \$hh_preview_conn {
     default upgrade;
     '' close;
 }
+# Heimnetz/Tailscale/dieser Rechner → X-HH-Preview-Home (das Backend entscheidet mit der Live-Einstellung).
+geo \$hh_preview_home {
+    default 0;
+${geo}}
+limit_req_zone \$binary_remote_addr zone=hh_preview_gate:10m rate=30r/s;
 # Grund der Ablehnung (Backend-Header X-Preview-Reason) → erklärender Text (de/en).
 map \$hh_preview_reason \$hh_preview_text_de {
     default          "Bitte die Testseite über ‚Testseite öffnen‘ im Projekt starten.";
@@ -71,6 +82,8 @@ server {
     add_header X-Request-Id \$request_id always;
 
     set \$hh_preview_reason "";
+    limit_req zone=hh_preview_gate burst=300 nodelay;
+    limit_req_status 429;
 
     location = /__hh_preview_auth {
         internal;
@@ -80,8 +93,11 @@ server {
         proxy_set_header Cookie \$http_cookie;
         proxy_set_header Host \$host;
         proxy_set_header X-Forwarded-For \$remote_addr;
+        proxy_set_header X-HH-Preview-Home \$hh_preview_home;
         proxy_cache hh_project_preview_auth;
-        proxy_cache_key "\$cookie_hh_project_preview|\$remote_addr";
+        # Ganzer Cookie-Kopf statt nur hh_project_preview: bei doppeltem Cookie liest nginx den ersten, das Backend
+        # den letzten Wert – sonst ließe sich ein gültiges Ergebnis unter fremdem Schlüssel ablegen (#904 B3).
+        proxy_cache_key "\$http_cookie|\$remote_addr";
         proxy_cache_valid 200 5s;
     }
 
@@ -93,6 +109,7 @@ server {
         proxy_set_header Content-Length "";
         proxy_set_header Host \$host;
         proxy_set_header X-Forwarded-For \$remote_addr;
+        proxy_set_header X-HH-Preview-Home \$hh_preview_home;
         proxy_intercept_errors on;
         error_page 401 = @hh_preview_login_denied;
     }
@@ -126,6 +143,8 @@ server {
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection \$hh_preview_conn;
         proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_set_header Proxy-Authorization "";
         proxy_hide_header Set-Cookie;
         proxy_buffering off;
         proxy_read_timeout 1h;

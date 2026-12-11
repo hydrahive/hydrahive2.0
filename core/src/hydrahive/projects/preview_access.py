@@ -1,7 +1,10 @@
 """Zugang zur Testseite: privat/öffentlich + Durchreiche-Port (ziele/testbetrieb-projektagenten.md E2).
 
-Einzige Quelle der Heimnetz-Liste: nginx sperrt kein Netz mehr selbst, /api/project-preview/auth und /login
-fragen bei jeder Anfrage hier (Einstellung wirkt sofort, ohne nginx-Neuschreiben).
+Netz-Entscheidung der Testseite (Security-Review #904 B1): nginx kennt die festen Heimnetz-Bereiche (``geo``, gleiche
+Liste wie ``HOME_NETS`` – ein Test vergleicht beide) und setzt für /auth und /login die Kopfzeile
+``X-HH-Preview-Home: 1|0`` (überschreibend). Das Backend entscheidet daraus mit der LIVE-Einstellung
+(``gate_allows``) – so wirkt der Schalter sofort und es geht auch, wenn das Backend nicht auf 127.0.0.1 lauscht
+(dann sähe es als Absender nur nginx). Fehlt die Kopfzeile: nicht Heimnetz (fail-closed).
 
 - ``preview_access()``: Einstellung ``preview_public`` aus = "privat" (Standard), an = "öffentlich"
   (Till-Entscheidung 11.12.2026).
@@ -17,7 +20,7 @@ ACCESS_PRIVATE = "private"
 ACCESS_PUBLIC = "public"
 DEFAULT_ACCESS = ACCESS_PRIVATE
 
-# Heimnetz, Tailscale (100.64/10, fd7a:115c:a1e0::/48), dieser Rechner.
+# Heimnetz, Tailscale (100.64/10, fd7a:115c:a1e0::/48), dieser Rechner. GLEICH HH_PREVIEW_HOME_NETS im nginx-Skript.
 HOME_NETS: tuple[str, ...] = (
     "127.0.0.1/32", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
     "100.64.0.0/10", "fc00::/7", "fe80::/10", "fd7a:115c:a1e0::/48",
@@ -53,6 +56,18 @@ def preview_proxy_port() -> int:
     except ValueError:
         return 8445
     return port if 1024 <= port <= 65535 else 8445
+
+
+HOME_HEADER = "x-hh-preview-home"
+
+
+def gate_allows(home_header: str | None, direct_peer: str) -> bool:
+    """Darf diese Anfrage (über die nginx-Durchreiche) zur Testseite? Öffentlich: ja. Privat: nur wenn nginx
+    ``X-HH-Preview-Home: 1`` gesetzt hat UND der direkte Absender selbst Loopback/Heimnetz ist (also nginx auf diesem
+    Rechner/im LAN – wer das Backend direkt aus dem Internet erreicht, kann die Kopfzeile nicht fälschen)."""
+    if preview_access() == ACCESS_PUBLIC:
+        return True
+    return (home_header or "").strip() == "1" and is_home_address(direct_peer)
 
 
 def browser_reachable(client_addr: str) -> bool:

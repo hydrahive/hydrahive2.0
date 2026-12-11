@@ -50,7 +50,7 @@ Ein Projekt-Agent kann eine Webseite für dich starten, die du im Browser auspro
 - Beim ersten Öffnen fragt der Browser nach dem Zertifikat, wie bei HydraHive selbst.
 - Pro Browser ist immer die zuletzt geöffnete Testseite aktiv. Öffnest du die Testseite eines anderen Projekts, zeigt der Tab danach dieses Projekt.
 - Der Abschnitt zeigt getrennt, ob der Webserver antwortet und ob dein Browser von deiner Adresse aus hinkommt.
-- Standard ist **privat**: Die Testseite ist nur aus dem Heimnetz, über Tailscale und am Rechner selbst erreichbar. Ein Admin kann unter **Einstellungen → Testseite** den Schalter **Testseite öffentlich zugänglich** einschalten. Dann geht es von jeder Adresse, wirkt sofort. Port 8445 muss dafür in der Firewall des Servers offen sein.
+- Standard ist **privat**: Die Testseite ist nur aus dem Heimnetz, über Tailscale und am Rechner selbst erreichbar. Ein Admin kann unter **Einstellungen → Testseite** den Schalter **Testseite öffentlich zugänglich** einschalten. Dann geht es von jeder Adresse, wirkt sofort. Port 8445 muss dafür in der Firewall des Servers offen sein. Hinweis: „privat“ zählt auch den Bereich 100.64.0.0/10 (Tailscale) mit. Bei manchen Mobilfunk- und VPS-Anbietern liegen dort auch fremde Kunden.
 - Nur Mitglieder des Projekts können die Testseite öffnen, auch im öffentlichen Modus. Wird der Zugriff entzogen, wirkt das spätestens nach 5 Sekunden.
 - Klappt etwas nicht, zeigt die Testseite eine Seite mit dem Grund, zum Beispiel „Dieses Netz ist nicht zugelassen“, „Sitzung abgelaufen“ oder „Die Testseite antwortet nicht“.
 - Der Agent installiert dafür nichts systemweit. Fehlt etwas, meldet er das.

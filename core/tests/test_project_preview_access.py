@@ -67,8 +67,32 @@ def test_browser_reachable_oeffentlich_immer_wahr(monkeypatch, tmp_path):
     assert preview_access.browser_reachable("127.0.0.1") is True
 
 
-def test_nginx_skript_kennt_keine_netze_mehr():
-    """Die Netzliste lebt nur noch im Backend (eine Quelle)."""
+def test_heimnetz_liste_gleich_im_nginx_skript():
+    """nginx (geo) und Backend (Status browser_reachable) nutzen dieselben Bereiche."""
+    import re
     from pathlib import Path
-    lib = Path(__file__).resolve().parents[2] / "installer/lib/nginx-project-preview.sh"
-    assert "HOME_NETS" not in lib.read_text() and "192.168.0.0/16" not in lib.read_text()
+    lib = (Path(__file__).resolve().parents[2] / "installer/lib/nginx-project-preview.sh").read_text()
+    nets = re.search(r'^HH_PREVIEW_HOME_NETS="([^"]+)"', lib, re.M).group(1).split()
+    assert tuple(nets) == preview_access.HOME_NETS
+
+
+@pytest.mark.parametrize("home, peer, erwartet", [
+    ("1", "127.0.0.1", True), ("1", "192.168.1.10", True),      # nginx auf diesem Rechner / im LAN
+    ("0", "127.0.0.1", False), (None, "127.0.0.1", False),       # fremdes Netz bzw. Kopfzeile fehlt
+    ("1", "203.0.113.5", False), ("1", "testclient", False),     # direkter Absender aus dem Internet (Review #904 B1)
+])
+def test_gate_privat(home, peer, erwartet):
+    assert preview_access.gate_allows(home, peer) is erwartet
+
+
+def test_gate_oeffentlich_immer():
+    from hydrahive.settings import overrides
+    overrides.set_override("preview_public", "1")
+    assert preview_access.gate_allows(None, "203.0.113.5") is True
+
+
+def test_drosselung_ipv6_je_56():
+    from hydrahive.api.routes.projects_preview import _rate_key
+    assert _rate_key("2001:db8:0:1::5") == _rate_key("2001:db8:0:ff::9")
+    assert _rate_key("2001:db8:1:0::5") != _rate_key("2001:db8:0:0::5")
+    assert _rate_key("203.0.113.5") == "project-preview:203.0.113.5"

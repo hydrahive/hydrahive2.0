@@ -50,10 +50,21 @@ def test_port_als_argument(tmp_path):
     assert "listen 8443 ssl;" in conf and "listen 8445" not in conf
 
 
-def test_nginx_sperrt_kein_netz_selbst(tmp_path):
-    """Die Netzentscheidung trifft das Backend live (Einstellung „Testseite öffentlich“ wirkt ohne nginx-Neuschreiben)."""
+def test_nginx_meldet_netz_entscheidet_nicht(tmp_path):
+    """nginx ordnet nur ein (geo → X-HH-Preview-Home, überschreibend); entscheiden tut das Backend live."""
     conf = _block(tmp_path)
-    assert "deny all" not in conf and "allow " not in conf and "geo " not in conf
+    assert "deny all" not in conf and "allow " not in conf
+    assert "geo $hh_preview_home {" in conf and "default 0;" in conf and "    192.168.0.0/16 1;" in conf
+    for head in ("location = /__hh_preview_auth {", "location = /__hh_preview_login {"):
+        assert "proxy_set_header X-HH-Preview-Home $hh_preview_home;" in _location(conf, head)
+
+
+def test_drosselung_vor_der_pruefung_und_kein_authorization_zur_testseite(tmp_path):
+    conf = _block(tmp_path)
+    assert "limit_req_zone $binary_remote_addr zone=hh_preview_gate" in conf
+    assert "limit_req zone=hh_preview_gate" in conf
+    root = _location(conf, "location / {")
+    assert 'proxy_set_header Authorization "";' in root and 'proxy_set_header Proxy-Authorization "";' in root
 
 
 def test_jede_anfrage_per_auth_request_und_grund_aus_der_antwort(tmp_path):
@@ -84,7 +95,7 @@ def test_pruefstelle_intern_cache_je_cookie_und_adresse_5s(tmp_path):
     assert "proxy_pass http://127.0.0.1:8001/api/project-preview/auth;" in auth
     assert "proxy_set_header Cookie $http_cookie;" in auth
     assert "proxy_set_header X-Forwarded-For $remote_addr;" in auth            # überschreibt, nie anhängen
-    assert 'proxy_cache_key "$cookie_hh_project_preview|$remote_addr";' in auth
+    assert 'proxy_cache_key "$http_cookie|$remote_addr";' in auth            # ganzer Cookie-Kopf (Review #904 B3)
     assert "proxy_cache_valid 200 5s;" in auth and "401" not in auth.split("proxy_cache_valid", 1)[1]
 
 
@@ -227,8 +238,12 @@ class _FakeBackend(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:          # noqa: N802 – BaseHTTPRequestHandler-API
         cookie = self.headers.get("Cookie", "")
+        home = self.headers.get("X-HH-Preview-Home")
         if self.path.startswith("/api/project-preview/auth"):
-            if "s=ok" in cookie:
+            if home != "1":
+                self.send_response(401)
+                self.send_header("X-Preview-Reason", "net_denied")
+            elif "s=ok" in cookie:
                 self.send_response(200)
                 self.send_header("X-Preview-Port", str(self.server.target_port))      # type: ignore[attr-defined]
             else:
@@ -291,3 +306,30 @@ def test_live_probe_erklaerende_seiten_je_grund(tmp_path):
 def test_frontend_widerrufsfrist_passt_zum_cache():
     ts = (ROOT / "frontend/src/features/projects/preview.ts").read_text()
     assert "export const REVOKE_CACHE_SECONDS = 5" in ts and "proxy_cache_valid 200 5s;" in LIB.read_text()
+
+
+@live
+def test_live_kopfzeile_heimnetz_kommt_von_nginx_nicht_vom_client(tmp_path):
+    """Ein Client kann X-HH-Preview-Home nicht selbst setzen: nginx überschreibt sie aus seiner geo-Liste. Hier gilt
+    127.0.0.1 testweise als fremd → trotz mitgeschickter Kopfzeile „1“ kommt „Netz nicht zugelassen“."""
+    pytest.importorskip("cryptography")
+    _make_cert(tmp_path)
+    backend_port, proxy_port = _free_port(), _free_port()
+    srv = http.server.HTTPServer(("127.0.0.1", backend_port), _FakeBackend)
+    srv.target_port = _free_port()                                                   # type: ignore[attr-defined]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    conf = _block(tmp_path, backend=f"127.0.0.1:{backend_port}", port=str(proxy_port)).replace(
+        "    127.0.0.1/32 1;", "    127.0.0.1/32 0;")
+    main = _write_conf(tmp_path, conf)
+    started = subprocess.run([NGINX, "-p", str(tmp_path), "-e", str(tmp_path / "logs/error.log"), "-c", str(main)],
+                             capture_output=True, text=True)
+    assert started.returncode == 0, started.stderr
+    time.sleep(0.5)
+    try:
+        r = httpx.get(f"https://127.0.0.1:{proxy_port}/", cookies={"hh_project_preview": "s=ok"},
+                      headers={"X-HH-Preview-Home": "1"}, verify=False, timeout=5)
+        assert r.status_code == 401 and "Netz ist nicht zugelassen" in r.text
+    finally:
+        subprocess.run(["kill", (tmp_path / "nginx.pid").read_text().strip()], check=False)
+        srv.shutdown()
+        time.sleep(0.3)
