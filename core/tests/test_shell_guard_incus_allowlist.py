@@ -124,3 +124,36 @@ def test_master_bleibt_frei(monkeypatch):
 def test_review_903_mehrere_ziele_und_list_mit_argumenten_gesperrt(cmd):
     """Security-Review #903 B2 (nur erstes Ziel geprüft) und B4 (list gibt expanded_config aller Container aus)."""
     assert g.check_text(cmd, PID) is not None
+
+
+@pytest.mark.parametrize("cmd", [
+    # VPS-Ticket #5 (11.12.2026): Optionen hinter dem Namen nimmt incus an (am echten incus geprüft) – Agent wurde
+    # mit genau dieser Form abgelehnt, obwohl `projekt_rechte` „inkl. Installieren“ meldete.
+    "incus exec hh-test --env DEBIAN_FRONTEND=noninteractive -- apt-get install -y php-mysql mariadb-server",
+    "incus exec hh-test -T --env DEBIAN_FRONTEND=noninteractive -- apt-get -s install php-mysql",
+    "incus exec hh-test --user 0 -- apt-get install -y php-mysql",
+    "incus exec hh-test --cwd /var/www -- tar xzf /tmp/v1.tgz",
+    "incus exec --env A=1 hh-test --cwd /tmp -- apt-get update",
+    "incus exec hh-test -- bash -lc 'export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y php'",
+    "incus exec hh-test -- apt-get -s install php-mysql 2>&1 | tail -5",
+    "timeout 900 incus exec hh-test -- apt-get install -y mariadb-server",
+])
+def test_ticket5_installieren_in_allen_ueblichen_formen(cmd):
+    assert g.check_text(cmd, PID) is None
+
+
+@pytest.mark.parametrize("cmd, wort", [
+    ("incus exec hh-test apt-get install -y php", "`--` vor dem Befehl ist Pflicht"),
+    ("incus exec hh-test --project x -- ls", "`--` vor dem Befehl ist Pflicht"),
+    ('incus exec hh-test -- bash -lc "echo $(id)"', "EINFACHEN Anführungszeichen"),
+    ("incus exec fremd -- ls", "projekt_rechte"),
+])
+def test_ablehnung_sagt_was_zu_tun_ist(cmd, wort):
+    r = g.check_text(cmd, PID)
+    assert r is not None and wort in r
+
+
+def test_beschreibung_nennt_form_und_installieren():
+    from hydrahive.tools import _incus_allow
+    t = _incus_allow.RULE_TEXT
+    assert "incus exec <ct> [--env K=V]" in t and "apt-get install" in t and "projekt_rechte" in t

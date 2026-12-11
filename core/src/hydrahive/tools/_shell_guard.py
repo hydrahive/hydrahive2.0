@@ -35,9 +35,9 @@ import re
 
 from hydrahive.tools import _incus_allow
 from hydrahive.tools import _shell_guard_downloads as _dl
-from hydrahive.tools._container_assign import CT_NAME as _CT_NAME
 from hydrahive.tools._container_assign import assigned as _assigned
 from hydrahive.tools._container_exec import _host_substitution
+from hydrahive.tools._incus_exec_args import exec_split as _exec_split
 from hydrahive.tools._shell_heredoc import strip_heredocs
 from hydrahive.tools._shell_lex import mask_quotes, split_top_level, words
 
@@ -54,8 +54,6 @@ _CONTAINER_SUBCMDS = frozenset({"exec", "run", "shell", "attach", "console", "cp
 _WRAPPERS = frozenset({"env", "nice", "nohup", "time", "timeout", "command", "exec", "xargs", "stdbuf", "ionice"})
 _SHELLS = frozenset({"bash", "sh", "zsh", "dash"})
 _EXEC_CLIS = frozenset({"incus", "lxc"})
-_EXEC_VALUE_OPTS = frozenset({"--cwd", "--env", "--group", "--user", "--mode"})   # wie _container_exec, ohne --project
-_EXEC_FLAGS = frozenset({"-t", "-T", "-n", "--force-interactive", "--force-noninteractive", "--disable-stdin"})
 _CLIENT_ENV = re.compile(r"(?<![\w$])(?:INCUS_\w*|LXD_\w*|LXC_\w*|HOME|XDG_CONFIG_HOME)=|\bunset\s+(?:INCUS|LXD|LXC|HOME|XDG)")
 
 _REMOTE_SPEC = re.compile(r"^(?:[\w.\-]+@)?[\w.\-]+:(?!//)")
@@ -105,35 +103,22 @@ def _skip_wrappers(ws: list[str]) -> list[str]:
     return ws[i:]
 
 
-def _exec_split(rest: list[str]) -> tuple[str, list[str]] | None:
-    """(Containername, Befehl im Container) bei `exec [Optionen] <name> [--] cmd…`; None bei unbekannter Option,
-    fehlendem oder nicht festem Namen (`$c`, Glob, Backtick, `remote:name`)."""
-    if not rest or rest[0] != "exec":
-        return None
-    i = 1
-    while i < len(rest) and rest[i].startswith("-"):
-        opt = rest[i].split("=", 1)[0]
-        if opt in _EXEC_VALUE_OPTS:
-            i += 1 if "=" in rest[i] else 2
-        elif rest[i] in _EXEC_FLAGS:
-            i += 1
-        else:
-            return None
-    # `--` direkt hinter dem Namen: sonst liest incus dahinter weitere Optionen (`--project`, `--target`).
-    if i + 1 >= len(rest) or not _CT_NAME.fullmatch(rest[i]) or rest[i + 1] != "--":
-        return None
-    return rest[i], rest[i + 2:]
-
-
 def _exec_reason(seg: str, cmd: str, rest: list[str], project_id: str | None) -> str | None:
     """`incus|lxc exec` in einen zugewiesenen, sicheren Container: Sperrgrund des Befehls im Container,
     sonst Ablehnung. `safe=True`: zusätzlich live geprüft (nicht privilegiert, kein Host-Disk-Gerät)."""
     split = _exec_split(rest)
-    if split and _assigned(split[0], project_id, safe=True) and not _host_substitution(seg):
-        return _words_reason(_skip_wrappers(split[1]), project_id, inside=True) if split[1] else None
-    return (f"`{cmd} exec` ist für Projekt-Agenten und Spezialisten nur in Containern erlaubt, die dem Projekt "
-            "zugewiesen sind (fester Name ohne `$`, Glob, `remote:` oder `--project`; nicht privilegiert, "
-            "kein Host-Disk-Gerät, keine geschützten Container)")
+    if split is None:
+        # Form falsch – sagen, wie es richtig geht (Ticket #5 VPS: Agent hielt das für ein Rechte-Problem).
+        return (f"`{cmd} exec` hier in dieser Form: `{cmd} exec <container> [--env K=V] [--cwd DIR] [--user N] -- "
+                "<befehl>` – `--` vor dem Befehl ist Pflicht, fester Containername ohne `$`, Glob, `remote:` oder "
+                "`--project`. Rechte am Container zeigt `projekt_rechte`.")
+    if _host_substitution(seg):
+        return (f"`{cmd} exec` mit `$( )`/Backticks/`<( )` außerhalb von EINFACHEN Anführungszeichen ist gesperrt – der "
+                "Server würde das ausführen. Im Container: `… -- bash -lc '<befehl mit $(…)>'` (einfache ').")
+    if not _assigned(split[0], project_id, safe=True):
+        return (f"`{cmd} exec {split[0]}`: Container ist diesem Projekt nicht zugewiesen oder für Agenten gesperrt – "
+                "Grund zeigt `projekt_rechte`.")
+    return _words_reason(_skip_wrappers(split[1]), project_id, inside=True) if split[1] else None
 
 
 def _segment_reason(seg: str, project_id: str | None = None, inside: bool = False) -> str | None:
