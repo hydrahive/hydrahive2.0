@@ -26,7 +26,8 @@ def is_unsafe(name: str) -> bool:
         return True
     try:
         r = subprocess.run(
-            [incus, "config", "show", name], capture_output=True, text=True, timeout=10, check=False,
+            # --expanded: auch Werte aus Profilen (security.privileged oder Disk-Geräte im Profil)
+            [incus, "config", "show", "--expanded", name], capture_output=True, text=True, timeout=10, check=False,
         )
     except (OSError, subprocess.SubprocessError):
         logger.warning("container_safety: incus config show %s fehlgeschlagen (Ausnahme)", name)
@@ -48,8 +49,11 @@ def is_unsafe(name: str) -> bool:
     if not isinstance(devices, dict):
         return True
     for dev in devices.values():
-        # Root-Disk (rootfs) hat `pool`, keine `source` – ein zusätzliches Disk-Device MIT `source` reicht
-        # einen Host-Pfad in den Container durch (genau der Fall aus `config device add … disk source=…`).
-        if isinstance(dev, dict) and dev.get("type") == "disk" and dev.get("source"):
+        # Root-Disk hat `pool`, keine `source`. Mit `pool` UND `source` ist `source` ein Storage-Volume (sicher).
+        # Ohne `pool` ist `source` ein Host-Pfad oder Host-Blockgerät → durchgereicht (`config device add … disk
+        # source=/…`) = unsicher. Unbekannte Form (source ohne pool) gilt fail-closed als unsicher.
+        if not isinstance(dev, dict):
+            return True
+        if dev.get("type") == "disk" and dev.get("source") and not dev.get("pool"):
             return True
     return False

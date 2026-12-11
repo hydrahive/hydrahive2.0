@@ -79,7 +79,7 @@ def test_base_tools_wie_plan():
     from hydrahive.agents.areas import BASE_TOOLS
     assert BASE_TOOLS == frozenset({
         "list_skills", "load_skill", "help_search", "help_read", "error_report_prepare", "list_prompts", "get_prompt",
-        "save_prompt", "todo_write", "find_tools", "find_skills", "run_tool"})
+        "save_prompt", "todo_write", "find_tools", "find_skills", "run_tool", "projekt_rechte"})
 
 
 def test_bekannte_zuordnungen():
@@ -89,7 +89,7 @@ def test_bekannte_zuordnungen():
     by_id = {a.id: a for a in CORE_AREAS}
     assert tools_of(by_id["files_read"], reg) == ["file_read", "read_document"]
     assert tools_of(by_id["files_write"], reg) == ["file_patch", "file_write"]
-    assert tools_of(by_id["shell"], reg) == ["projekt_rechte", "shell_exec"]
+    assert tools_of(by_id["shell"], reg) == ["shell_exec"]
     # ask_agent steht nur mit konfiguriertem AgentLink in REGISTRY: der Bereich kennt ihn trotzdem (Zuordnung, nicht Bestand)
     assert by_id["delegate"].tools == ("ask_agent",)
     assert tools_of(by_id["delegate"], [*reg, "ask_agent"]) == ["ask_agent"]

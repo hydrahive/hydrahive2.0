@@ -140,7 +140,7 @@ CORE_AREAS: tuple[Area, ...] = (
        "Eigene Token-Nutzung und Kosten ansehen (Admin: aller Nutzer)",
        "View your own token usage and costs (admin: of all users)", (P,), "usage_report"),
     _a("shell", "server", "Befehle ausführen", "Run commands", "Programme und Befehle direkt auf dem Server starten",
-       "Start programs and commands directly on the server", (R,), "shell_exec", "projekt_rechte"),
+       "Start programs and commands directly on the server", (R,), "shell_exec"),
     _a("server_admin", "server", "Server verwalten", "Manage the server", "Webmin: Systemstatus und Einstellungen",
        "Webmin: system status and settings", (R,), "webmin_status", "webmin_call"),
     _a("game_server", "server", "Spiele-Server", "Game server", "RoM-Server: Zonen und Accounts verwalten",
@@ -154,6 +154,7 @@ CORE_AREAS: tuple[Area, ...] = (
 BASE_TOOLS: frozenset[str] = frozenset({
     "list_skills", "load_skill", "help_search", "help_read", "error_report_prepare", "list_prompts", "get_prompt",
     "save_prompt", "todo_write",
+    "projekt_rechte",                                # nur lesend: eigene Rechte am Testcontainer (E1)
 }) | CATALOG_TOOLS                                   # find_tools, find_skills, run_tool: Namen nur in catalog/
 
 
