@@ -81,6 +81,11 @@ EDITABLE_SETTINGS: list[EditableSetting] = [
                     "gehen immer. Aus (Standard): Ein Zieldokument ist möglich, aber keine Pflicht."),
     EditableSetting("module_hub_extra_git_urls", "HH_MODULE_HUB_GIT_URLS", "string", "Module", "Zusätzliche Modul-Hubs",
                     help="Komma-separierte Git-URLs interner Hubs (z.B. Gitea), zusätzlich zum öffentlichen GitHub-Hub. Deren Module erscheinen mit unter den verfügbaren. Greift nach Backend-Neustart."),
+    EditableSetting("preview_public", "HH_PREVIEW_PUBLIC", "bool", "Testseite",
+                    "Testseite öffentlich zugänglich", "0",
+                    help="Aus (Standard, „privat“): Zugang nur aus Heimnetz/Tailscale/diesem Rechner. An "
+                    "(„öffentlich“): von jeder Adresse – weiterhin nur mit Ticket + Cookie aus dem Projekt. Wirkt "
+                    "sofort. Port der Testseite (Standard 8445) muss in der Firewall offen sein."),
 ]
 
 BY_KEY: dict[str, EditableSetting] = {s.key: s for s in EDITABLE_SETTINGS}

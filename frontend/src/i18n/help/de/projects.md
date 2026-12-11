@@ -58,7 +58,10 @@ Ein Projekt-Agent kann eine Webseite für dich starten, die du im Browser auspro
 - **Testseite öffnen** öffnet die Seite in einem neuen Tab. Der Knopf erscheint nur, wenn die Seite läuft.
 - Beim ersten Öffnen fragt der Browser nach dem Zertifikat, wie bei HydraHive selbst.
 - Pro Browser ist immer die zuletzt geöffnete Testseite aktiv. Öffnest du die Testseite eines anderen Projekts, zeigt der Tab danach dieses Projekt.
-- Die Testseite ist nur aus dem Heimnetz, über Tailscale und am Rechner selbst erreichbar. Nur Mitglieder des Projekts können sie öffnen.
+- Der Abschnitt zeigt getrennt, ob der Webserver antwortet und ob dein Browser von deiner Adresse aus hinkommt.
+- Standard ist **privat**: Die Testseite ist nur aus dem Heimnetz, über Tailscale und am Rechner selbst erreichbar. Ein Admin kann unter **Einstellungen → Testseite** den Schalter **Testseite öffentlich zugänglich** einschalten. Dann geht es von jeder Adresse, wirkt sofort. Port 8445 muss dafür in der Firewall des Servers offen sein. Hinweis: „privat“ zählt auch den Bereich 100.64.0.0/10 (Tailscale) mit. Bei manchen Mobilfunk- und VPS-Anbietern liegen dort auch fremde Kunden.
+- Nur Mitglieder des Projekts können die Testseite öffnen, auch im öffentlichen Modus. Wird der Zugriff entzogen, wirkt das spätestens nach 5 Sekunden.
+- Klappt etwas nicht, zeigt die Testseite eine Seite mit dem Grund, zum Beispiel „Dieses Netz ist nicht zugelassen“, „Sitzung abgelaufen“ oder „Die Testseite antwortet nicht“.
 - Der Agent installiert dafür nichts systemweit. Fehlt etwas, meldet er das.
 - Läuft das Projekt im Container, gibt es die Testseite hier noch nicht.
 
@@ -87,6 +90,8 @@ Auf kleinen Displays erscheint die Navigation in einem rechten Drawer.
 - **User kann nicht hinzugefügt werden:** Der Account muss zuerst in der Benutzerverwaltung existieren.
 - **Pull/Push deaktiviert:** Repository benötigt ein Remote; Push ist ohne ausstehende Commits deaktiviert.
 - **„Testseite öffnen“ fehlt:** Die Seite läuft noch nicht. Den Agenten bitten, sie zu starten, dann **Neu prüfen**.
+- **„Dieses Netz ist nicht zugelassen“:** Du bist nicht im Heimnetz oder Tailscale und die Testseite steht auf privat. Über Tailscale öffnen oder einen Admin bitten, sie öffentlich zu schalten.
+- **„Link ist abgelaufen“ oder „Sitzung abgelaufen“:** Im Projekt noch einmal **Testseite öffnen** klicken. Der Link gilt 60 Sekunden.
 - **Neuer Tab bleibt leer oder wird blockiert:** Pop-ups für HydraHive erlauben und noch einmal klicken.
 - **Mount oder Server fehlt:** Nur verfügbare und für dich erlaubte Ressourcen werden angeboten.
 - **Agent sagt, er darf nicht in den Container:** Unter **Server** nachsehen, was beim Container steht. Bei „Privilegiert“ freigeben (Admin) oder einen unprivilegierten Container zuweisen.

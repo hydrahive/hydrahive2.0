@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { openPreviewTab, previewLoginUrl, PREVIEW_PROXY_PORT } from "./preview"
+import { DEFAULT_PREVIEW_PROXY_PORT, openPreviewTab, previewLoginUrl, PREVIEW_PROXY_PORT, REVOKE_CACHE_SECONDS } from "./preview"
 
 function fakeTab() {
   return { opener: {} as unknown, location: { replace: vi.fn() }, close: vi.fn() }
@@ -39,5 +39,21 @@ describe("Testseite öffnen (Durchreiche :8445)", () => {
     const getTicket = vi.fn(async () => ({ ticket: "T" }))
     expect(await openPreviewTab(() => null, getTicket, "h")).toBe(false)
     expect(getTicket).not.toHaveBeenCalled()
+  })
+
+  it("Port ist einstellbar (E2): abweichender proxyPort aus dem Status wird genutzt, nicht fest 8445", () => {
+    expect(DEFAULT_PREVIEW_PROXY_PORT).toBe(8445)
+    expect(previewLoginUrl("h", "t", 8443)).toBe("https://h:8443/__hh_preview_login?t=t")
+  })
+
+  it("öffnet mit dem Port aus dem Status statt dem festen Standard, wenn angegeben", async () => {
+    const tab = fakeTab()
+    const getTicket = vi.fn(async () => ({ ticket: "T1" }))
+    expect(await openPreviewTab(() => tab, getTicket, "h", 8443)).toBe(true)
+    expect(tab.location.replace).toHaveBeenCalledWith("https://h:8443/__hh_preview_login?t=T1")
+  })
+
+  it("Widerruf-Frist (E2, T07): 5s, wie proxy_cache_valid 200 5s in nginx-project-preview.sh", () => {
+    expect(REVOKE_CACHE_SECONDS).toBe(5)
   })
 })

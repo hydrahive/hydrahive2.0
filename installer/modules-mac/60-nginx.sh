@@ -135,8 +135,15 @@ server {
         client_max_body_size 64k;  # hh_module_sandbox
     }
 
+    # Prüfstelle der Testseite nur über deren eigene Durchreiche (installer/lib/nginx-project-preview.sh) – hier
+    # würde nginx X-HH-Preview-Home des Clients durchreichen (Security-Review #904 N1). Merkmal hh_preview_gate_block.
+    location ^~ /api/project-preview/ {
+        return 404;
+    }
+
     location /api/ {
         proxy_pass http://127.0.0.1:${HH_PORT};
+        proxy_set_header X-HH-Preview-Home "";
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection \$connection_upgrade;
@@ -207,14 +214,15 @@ server {
 }
 EOF
 
-# Testseite eines Projekts auf Port 8445 (installer/lib/nginx-project-preview.sh, Merkmal hh_project_preview_auth).
+# Testseite eines Projekts (installer/lib/nginx-project-preview.sh, Merkmale hh_project_preview_auth/_reason). Netz-
+# Freigabe entscheidet das Backend live (ziele/testbetrieb-projektagenten.md E2).
 # Gleiches Zertifikat wie der Hauptblock; Cache unter dem Homebrew-Präfix (nginx läuft als root, LaunchDaemon unten).
 # shellcheck source=../lib/nginx-project-preview.sh
 source "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/../lib/nginx-project-preview.sh"
 HH_PREVIEW_CACHE="$(brew --prefix)/var/cache/hydrahive-project-preview"
-sudo mkdir -p "$HH_PREVIEW_CACHE"
+sudo mkdir -p "$HH_PREVIEW_CACHE" "$(brew --prefix)/var/log/nginx"
 hh_project_preview_block "${CERT_DIR}/server.crt" "${CERT_DIR}/server.key" "127.0.0.1:${HH_PORT}" "$HH_PREVIEW_CACHE" \
-  >> "$NGINX_NEW"
+  "$(brew --prefix)/var/log/nginx/hh-project-preview.log" >> "$NGINX_NEW"
 
 NGINX_BIN="$(brew --prefix)/bin/nginx"
 if [ -x "$NGINX_BIN" ] && [ -f "$NGINX_CONF" ]; then

@@ -8,7 +8,7 @@ def test_get_settings_listet_registry_admin(client, admin_headers):
     items = r.json()["settings"]
     keys = {s["key"] for s in items}
     assert "searxng_url" in keys
-    assert {"Websuche", "Mail", "Discord", "AgentLink", "Health", "System"} <= {s["group"] for s in items}
+    assert {"Websuche", "Mail", "Discord", "AgentLink", "Health", "System", "Testseite"} <= {s["group"] for s in items}
     pw = next(s for s in items if s["key"] == "mail_smtp_password")
     assert pw["type"] == "secret" and pw["value"] == ""  # nie roh
 
