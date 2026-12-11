@@ -117,8 +117,10 @@ def reason(cmd: str, sub: str, rest: list[str], project_id: str | None) -> str |
 
 
 RULE_TEXT = (
-    "In `incus`/`lxc` nur am zugewiesenen, nicht privilegierten Container (kein Host-Disk-Gerät): "
-    "`exec` (inkl. Installieren), `file push|pull`, `info`, `list`, `start|stop|restart`, `config show`. "
+    "Testcontainer: im zugewiesenen Container (ob du darfst und warum nicht: `projekt_rechte`) geht "
+    "`incus exec <ct> [--env K=V] [--cwd DIR] -- <befehl>` – dort darfst du alles wie root: installieren "
+    "(`apt-get install -y …`), Dienste starten, Datenbanken anlegen. Dazu `incus file push|pull`, `info`, "
+    "`list` (ohne Argumente), `start|stop|restart <ct>`, `config show <ct>` – je ein Container pro Befehl. "
     "Gesperrt: `launch`, `init`, `copy`, `delete`, `config set/device/edit`, `profile/storage/network` "
-    "(Anlegen/Löschen/Konfigurieren läuft über die Oberfläche); `docker exec`/`docker cp` ebenso."
+    "(Anlegen/Konfigurieren über die Oberfläche); `docker exec`/`docker cp` ebenso."
 )
