@@ -46,7 +46,7 @@ describe("Abschnitt „Testseite“", () => {
   it("T08: läuft, aber Browserzugang NICHT möglich (privat, fremdes Netz) – KEIN Knopf trotz laufendem Dienst", () => {
     const h = html(status({ running: true, browser_reachable: false }))
     expect(h).toContain("Testseite läuft")
-    expect(h).toContain("Browserzugang von hier aus nicht möglich")
+    expect(h).toContain("Browserzugang von hier nicht möglich")
     expect(hasOpenButton(h)).toBe(false)
     expect(h).toContain("öffentlich")                         // Hinweis: Admin kann umstellen
   })
@@ -56,11 +56,10 @@ describe("Abschnitt „Testseite“", () => {
     expect(html(status({ access: "public" }))).toContain("Zugang: öffentlich")
   })
 
-  it("Hinweise: zuletzt geöffnete Testseite gilt, Zertifikat, Widerruf-Frist, „Neu prüfen“", () => {
+  it("Hinweise: zuletzt geöffnete Testseite gilt, Zertifikat, „Neu prüfen“ (Widerruf-Frist steht in der Hilfe)", () => {
     const h = html(status())
     expect(h).toContain("Pro Browser ist immer die zuletzt geöffnete Testseite aktiv.")
     expect(h).toContain("Beim ersten Öffnen fragt der Browser nach dem Zertifikat")
-    expect(h).toContain("5 Sekunden")
     expect(h).toContain('data-action="recheck"')
   })
 

@@ -58,7 +58,6 @@ export function PreviewSectionView({ status, containerMode, loading, opening, er
           )}
           <p className="text-[10px] text-zinc-500">{t("preview.last_wins")}</p>
           <p className="text-[10px] text-zinc-500">{t("preview.certificate")}</p>
-          <p className="text-[10px] text-zinc-500">{t("preview.revoke_hint")}</p>
         </>
       )}
       {error && <p className="rounded-md border border-rose-500/20 bg-rose-500/[6%] px-2 py-1 text-xs text-rose-300">{error}</p>}
