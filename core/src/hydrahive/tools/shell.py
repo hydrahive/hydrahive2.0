@@ -14,11 +14,7 @@ logger = logging.getLogger(__name__)
 _UNSAFE_AUTHOR_CHARS = re.compile(r"[\x00-\x1f\x7f<>]")
 
 
-# Widerspruch-Befund (Entwicklungsbericht LuckyDevs 11.12.2026, HH-02): Diese Beschreibung sagte früher
-# pauschal „Container-exec gesperrt“, obwohl die Laufzeit (_shell_guard) incus exec am zugewiesenen
-# Container längst erlaubte — Agenten glaubten der Beschreibung und versuchten es nicht. Jetzt EINE
-# Quelle der Wahrheit: der Satz über Container kommt aus `_shell_guard.description_text()`, die dieselbe
-# Regel zitiert wie die Laufzeitprüfung (hydrahive2-modules/ziele/testbetrieb-projektagenten.md, E1/T03).
+# Container-Satz aus derselben Regel wie die Laufzeit (_shell_guard.description_text, Ziel testbetrieb E1/T03).
 _DESCRIPTION = (
     "Führt einen Shell-Befehl im Workspace aus (bash). Gibt stdout, stderr und "
     "Exit-Code zurück. Default-Timeout: 60s. "

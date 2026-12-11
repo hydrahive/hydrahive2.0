@@ -14,28 +14,12 @@ Gesperrt für Agent-Typ `project` und `specialist` (Master/Buddy bleibt frei):
 1. Fremde Rechner: ssh, scp, sftp, sshpass, autossh, slogin, mosh, telnet, rsh;
    nc/ncat/socat mit Ziel; rsync/rclone mit `host:`-Ziel. Git über SSH-URL bleibt
    erlaubt (Transport, kein Shell-Zugang).
-2. Rechte-Ausweitung: sudo, doas, su, pkexec, runuser, nsenter, chroot, setpriv; `docker exec|run|shell|
-   attach|console|cp` (Docker-Container sind nicht im Inventar, siehe E5 im Zieldokument). Für
-   incus/lxc gilt seit Etappe E1 (hydrahive2-modules/ziele/testbetrieb-projektagenten.md) eine
-   ALLOWLIST statt einer Denylist – siehe `_incus_allow.py`:
-   - `exec` in einen Container, der dem Projekt des Laufs zugewiesen ist (fester Name, lokal, nicht
-     geschützt, nicht privilegiert, kein Host-Disk-Gerät, `--` direkt hinter dem Namen); der Befehl im
-     Container läuft weiter durch alle Prüfungen außer der Download-/Install-Sperre
-     (ziele/agent-incus-exec-installieren.md: die schützt den Host, der Container ist die Sandbox). Was
-     die Host-Shell selbst tut, bleibt geprüft: Pipes von/zu dem Container-Befehl (für die Ketten-Prüfung
-     zählt sein innerer Befehl), Umleitungen `> datei` und `<( )` außerhalb von Quotes. Ebenso gelten dort
-     su/sudo/doas/runuser/setpriv nicht als Rechte-Ausweitung (ziele/agent-incus-exec-su.md: im Container
-     ist der Agent ohnehin root); der damit gestartete Befehl wird geprüft. nsenter/chroot/pkexec bleiben.
-   - `file push|pull`, `info`, `list`, `start|stop|restart`, `config show` ebenfalls nur am zugewiesenen,
-     nicht privilegierten Container ohne Host-Disk-Gerät (`list` ohne Ziel frei).
-   - GESPERRT, auch am eigenen Container: `launch`, `init`, `copy`, `delete`, `config set/device/edit/
-     unset`, `profile`, `storage`, `network`, `move`, `rename`, `snapshot`, `publish`, `export`. Anlegen
-     und Löschen laufen über die Oberfläche (bewusste Abweichung von `ziele/projekt-testumgebung.md` §1,
-     die `launch/start/delete` noch erlaubte — ein frisch angelegter Container ist ohnehin nicht im
-     Inventar, `launch -c security.privileged=true` war genau das Sicherheitsloch).
-   Damit derselbe Name nicht auf eine andere Instanz zeigt, sind gesperrt: Umgebungsvariablen der Incus-
-   Client-Konfiguration (INCUS_*, LXD_*, HOME, XDG_CONFIG_HOME) im selben Befehl, `incus|lxc remote|
-   alias …` außer `list`, `project switch` und die Client-Konfiguration unter ~/.config/incus|lxc.
+2. Rechte-Ausweitung: sudo, doas, su, pkexec, runuser, nsenter, chroot, setpriv; `docker exec|run|shell|attach|
+   console|cp`. incus/lxc: ALLOWLIST am zugewiesenen, geprüften Container (`_incus_allow.py`, `_container_assign.py`,
+   Ziel testbetrieb-projektagenten.md E1). Im Container gilt die Download-/Install-Sperre nicht und su/sudo sind keine
+   Ausweitung (ziele/agent-incus-exec-installieren.md, -su.md); was die Host-Shell tut (Pipes, `> datei`, `<( )`),
+   bleibt geprüft. Gesperrt: Incus-Client-Umgebung (INCUS_*, LXD_*, HOME, XDG_CONFIG_HOME), `remote|alias` außer
+   `list`, `project switch`, ~/.config/incus|lxc.
 3. Geheimnisse: /etc/hydrahive2, .ssh, /var/lib/hydrahive2/{.ssh*,credentials},
    /proc/*/environ, /etc/shadow|sudoers, pg_mirror.dsn, users.json, .netrc/.pgpass,
    *.pem/*.key.
