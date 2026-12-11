@@ -142,8 +142,11 @@ def update_container_config(
     sets: list[str] = ["updated_at = ?", "generation = generation + 1"]
     vals: list = [now_iso()]
     if name is not None:
+        # Agenten finden den Container über den Namen – neuer Name darf eine Freigabe nicht auf eine andere incus-
+        # Instanz übertragen (Review #905 N3). Ein Admin gibt neu frei.
         sets.append("name = ?")
         vals.append(name)
+        sets.append("agent_privileged_ok = 0")
     if description is not ...:
         sets.append("description = ?")
         vals.append(description)

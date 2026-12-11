@@ -100,11 +100,30 @@ def test_portfreigabe_mit_nat_ist_sicher(monkeypatch):
     assert cs.is_unsafe("ct") is False
 
 
-@pytest.mark.parametrize("dev", [
-    "    type: proxy\n    listen: tcp:0.0.0.0:1\n    connect: tcp:127.0.0.1:2\n",                     # ohne nat
-    "    type: proxy\n    listen: unix:/x.sock\n    connect: unix:/var/lib/incus/unix.socket\n    nat: \"true\"\n",
-    "    type: proxy\n    listen: tcp:0.0.0.0:1\n    connect: unix:/run/docker.sock\n    nat: \"true\"\n",
+def test_weiterleitung_ohne_nat_vom_server_in_den_container_ist_sicher(monkeypatch):
+    """Private Testseite (VPS 11.12., luckydevs-dev): 127.0.0.1:18103 auf dem Server → Port 80 im Container,
+    Forkproxy ohne nat. Der Container bekommt dadurch nichts vom Server."""
+    _fake(monkeypatch, SAUBER + "  web:\n    type: proxy\n    listen: tcp:127.0.0.1:18103\n    connect: tcp:127.0.0.1:80\n")
+    assert cs.explain("ct") == (None, "")
+
+
+@pytest.mark.parametrize("dev, wort", [
+    ("    type: proxy\n    listen: unix:/x.sock\n    connect: unix:/var/lib/incus/unix.socket\n    nat: \"true\"\n",
+     "unix:/var/lib/incus/unix.socket"),
+    ("    type: proxy\n    listen: tcp:0.0.0.0:1\n    connect: unix:/run/docker.sock\n", "unix:/run/docker.sock"),
+    ("    type: proxy\n    bind: instance\n    listen: tcp:127.0.0.1:5432\n    connect: tcp:127.0.0.1:5432\n",
+     "bind=instance"),
 ])
-def test_proxy_ohne_nat_oder_mit_socket_bleibt_unsicher(monkeypatch, dev):
+def test_socket_oder_bind_instance_bleibt_unsicher_mit_grund(monkeypatch, dev, wort):
     _fake(monkeypatch, SAUBER + "  p:\n" + dev)
-    assert cs.is_unsafe("ct") is True
+    befund, grund = cs.explain("ct")
+    assert befund == cs.UNSAFE and wort in grund and "Gerät p" in grund
+
+
+def test_grund_nennt_ordner_raw_und_geraet(monkeypatch):
+    _fake(monkeypatch, SAUBER + "  h:\n    type: disk\n    source: /srv/daten\n    path: /d\n")
+    assert "/srv/daten" in cs.explain("ct")[1]
+    _fake(monkeypatch, SAUBER.replace("  image.os: Ubuntu", "  image.os: Ubuntu\n  raw.lxc: x"))
+    assert "raw.lxc" in cs.explain("ct")[1]
+    _fake(monkeypatch, SAUBER + "  g:\n    type: gpu\n")
+    assert "gpu" in cs.explain("ct")[1]

@@ -41,11 +41,14 @@ def test_zeigt_zugewiesenen_container_mit_erlaubten_aktionen(monkeypatch, tmp_pa
 
 
 @pytest.mark.parametrize("befund, wort", [(_container_safety.PRIVILEGED, "privilegiert"),
-                                           (_container_safety.UNSAFE, "Server-Geräte")])
+                                           (_container_safety.UNSAFE, "gpu")])
 def test_unsicherer_container_ohne_erlaubte_aktionen_mit_grund(monkeypatch, tmp_path, befund, wort):
     monkeypatch.setattr(containers_db, "list_for_project", lambda pid: [_ct("hh-priv")])
     monkeypatch.setattr(_container_safety, "is_unsafe", lambda name: True)
     monkeypatch.setattr(_container_safety, "check", lambda name: befund)
+    monkeypatch.setattr(_container_safety, "explain",
+                        lambda name: (befund, "Container ist privilegiert" if befund == _container_safety.PRIVILEGED
+                                      else "Gerät g vom Typ gpu reicht Server-Hardware durch"))
     res = asyncio.run(projekt_rechte._execute({}, _ctx(tmp_path)))
     [entry] = res.output["container"]
     assert entry["erlaubte_aktionen"] == []

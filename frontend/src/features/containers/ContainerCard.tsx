@@ -112,7 +112,11 @@ export function ContainerCard({ container, onStart, onStop, onRestart, onDelete,
             </>
           )}
           <div className="flex-1" />
-          {!running && !transitioning && <AdminAction tone="ghost" className="px-2" onClick={onEdit} title="Bearbeiten" aria-label="Bearbeiten"><Pencil size={12} /></AdminAction>}
+          {/* Immer sichtbar (Till 11.12.: „Edit-Schalter fehlt“) – bei laufendem Container ausgegraut, weil Name/CPU/RAM
+              nur gestoppt geändert werden können (API: container_must_be_stopped). */}
+          <AdminAction tone="ghost" className="px-2" onClick={onEdit} disabled={running || transitioning}
+            title={running || transitioning ? "Bearbeiten – zum Ändern Container stoppen" : "Bearbeiten"}
+            aria-label="Bearbeiten"><Pencil size={12} /></AdminAction>
           {!running && !transitioning && <AdminAction tone="danger" className="px-2" disabled={busy} onClick={() => setConfirmDelete(true)} title="Löschen" aria-label="Löschen"><Trash2 size={12} /></AdminAction>}
         </div>
       </AdminPanel>

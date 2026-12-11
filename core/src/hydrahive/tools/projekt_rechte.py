@@ -51,19 +51,16 @@ def _containers_for(project_id: str) -> list[dict]:
             row["grund"] = "läuft auf einem anderen Knoten – incus auf diesem Server meint damit einen anderen Container"
         elif assigned(c.name, project_id, safe=True):          # dieselbe Prüfung wie die Shell-Sperre
             row["erlaubte_aktionen"] = list(_CONTAINER_ACTIONS)
-            if c.agent_privileged_ok:
-                row["hinweis"] = ("Container ist privilegiert und von einem Admin für Agenten freigegeben – root im "
-                                  "Container ist root auf dem Server. Vorsichtig arbeiten.")
+            if c.agent_privileged_ok and cs.is_unsafe(c.name):
+                row["hinweis"] = (f"Von einem Admin für Agenten freigegeben, obwohl: {cs.explain(c.name)[1]}. "
+                                  "Vorsichtig arbeiten – Fehler im Container können den Server treffen.")
         elif not assigned(c.name, project_id):
             row["grund"] = "geschützter HydraHive-Container – für Agenten gesperrt"
-        elif cs.check(c.name) == cs.PRIVILEGED:
-            row["grund"] = ("Container ist privilegiert und (noch) nicht für Agenten freigegeben. Ein Admin kann ihn "
-                            "im Projekt unter ‚Server‘ freigeben – oder einen unprivilegierten Container zuweisen. "
-                            "Melde das als Blocker, statt einen anderen Weg zu suchen.")
         else:
-            row["grund"] = ("Container reicht Server-Geräte durch (Host-Pfad, Socket, USB, GPU …) oder hat raw.*-"
-                            "Einstellungen, oder die Prüfung ist fehlgeschlagen – für Agenten gesperrt. Melde das als "
-                            "Blocker.")
+            befund = cs.explain(c.name)[1] or "Prüfung fehlgeschlagen"
+            row["grund"] = (f"Für Agenten gesperrt: {befund}. Ein HydraHive-Admin kann den Container im Projekt unter "
+                            "‚Server‘ mit ‚Für Agenten freigeben‘ erlauben. Melde das als Blocker mit genau diesem Grund, "
+                            "statt einen anderen Weg zu suchen.")
         out.append(row)
     return out
 

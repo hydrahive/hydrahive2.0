@@ -53,7 +53,9 @@ def container_dict(c, *, agent_check: bool = False) -> dict:
     if agent_check:
         from hydrahive.tools import _container_safety as cs
         try:
-            out["agent_safety"] = {None: "ok", cs.PRIVILEGED: "privileged", cs.UNSAFE: "unsafe"}[cs.check(c.name)]
+            befund, grund = cs.explain(c.name)
+            out["agent_safety"] = {None: "ok", cs.PRIVILEGED: "privileged", cs.UNSAFE: "unsafe"}[befund]
+            out["agent_reason"] = grund
         except Exception:
-            out["agent_safety"] = "unsafe"
+            out["agent_safety"], out["agent_reason"] = "unsafe", "Prüfung fehlgeschlagen"
     return out
