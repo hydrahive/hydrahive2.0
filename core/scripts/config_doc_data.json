@@ -10,6 +10,8 @@
     "HH_JWT_SECRET": "Der Kern führt den Namen in der Shell-Sperrliste und liest ihn zur Schwärzung. Für die JWT-Signatur nutzt der Kern stattdessen `HH_SECRET_KEY`.",
     "HH_MASTER_KEY": "Schlüssel für die Verschlüsselung gespeicherter Zugangsdaten. Die Umgebungsvariable erwartet 32 hexadezimal kodierte Bytes.",
     "HH_PG_MIRROR_DSN": "Verbindungsangabe für den optionalen PostgreSQL-Spiegel. Nur wenn sie gesetzt ist, initialisiert der Kern den Spiegel beim Start.",
+    "HH_PREVIEW_PROXY_PORT": "Port der nginx-Durchreiche für die Projekt-Testseite (Standard 8445). Installer-Variable: eine Änderung braucht update.sh.",
+    "HH_PREVIEW_PUBLIC": "Testseite öffentlich zugänglich (1/0, Standard 0 = nur Heimnetz/Tailscale/dieser Rechner). Auch öffentlich nur mit Ticket + Cookie für Projekt-Mitglieder. Wirkt sofort.",
     "HH_SECRET_KEY": "Signaturschlüssel, den die API zum Ausstellen und Prüfen von JWTs nutzt. Die Einstellung ist für die JWT-Authentifizierung erforderlich."
   },
   "legacy_undocumented": [

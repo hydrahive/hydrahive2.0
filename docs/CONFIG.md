@@ -105,6 +105,8 @@ den Namen beim Nachtragen aus der Bestandsliste entfernen.
 | `HH_PORT` | `'8765'` | `core/src/hydrahive/settings/_services.py` | — | Beschreibung fehlt |
 | `HH_PREVIEW_PORT_MAX` | — | `core/src/hydrahive/projects/preview_port.py` | — | Beschreibung fehlt |
 | `HH_PREVIEW_PORT_MIN` | — | `core/src/hydrahive/projects/preview_port.py` | — | Beschreibung fehlt |
+| `HH_PREVIEW_PROXY_PORT` | `'8445'` | `core/src/hydrahive/projects/preview_access.py` | — | Port der nginx-Durchreiche für die Projekt-Testseite (Standard 8445). Installer-Variable: eine Änderung braucht update.sh. |
+| `HH_PREVIEW_PUBLIC` | `'0'` | `core/src/hydrahive/settings/editable.py` | `preview_public` | Testseite öffentlich zugänglich (1/0, Standard 0 = nur Heimnetz/Tailscale/dieser Rechner). Auch öffentlich nur mit Ticket + Cookie für Projekt-Mitglieder. Wirkt sofort. |
 | `HH_PROTECTED_CONTAINERS` | — | `core/src/hydrahive/tools/_container_exec.py` | — | Beschreibung fehlt |
 | `HH_REBOOT_REQUIRED_FILE` | `'/run/reboot-required'` | `core/src/hydrahive/settings/_infra.py` | — | Beschreibung fehlt |
 | `HH_SAMBA_INCLUDES_DIR` | `'/etc/samba/hh-projects.d'` | `core/src/hydrahive/settings/_infra.py` | — | Beschreibung fehlt |
