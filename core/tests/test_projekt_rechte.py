@@ -40,13 +40,16 @@ def test_zeigt_zugewiesenen_container_mit_erlaubten_aktionen(monkeypatch, tmp_pa
     assert "file push" in entry["erlaubte_aktionen"] and "start" in entry["erlaubte_aktionen"]
 
 
-def test_privilegierter_container_ohne_erlaubte_aktionen_mit_grund(monkeypatch, tmp_path):
+@pytest.mark.parametrize("befund, wort", [(_container_safety.PRIVILEGED, "privilegiert"),
+                                           (_container_safety.UNSAFE, "Server-Geräte")])
+def test_unsicherer_container_ohne_erlaubte_aktionen_mit_grund(monkeypatch, tmp_path, befund, wort):
     monkeypatch.setattr(containers_db, "list_for_project", lambda pid: [_ct("hh-priv")])
     monkeypatch.setattr(_container_safety, "is_unsafe", lambda name: True)
+    monkeypatch.setattr(_container_safety, "check", lambda name: befund)
     res = asyncio.run(projekt_rechte._execute({}, _ctx(tmp_path)))
     [entry] = res.output["container"]
     assert entry["erlaubte_aktionen"] == []
-    assert "privilegiert" in entry["grund"] or "Host-Disk" in entry["grund"]
+    assert wort in entry["grund"] and "Blocker" in entry["grund"]
     assert "hinweis" in res.output
 
 

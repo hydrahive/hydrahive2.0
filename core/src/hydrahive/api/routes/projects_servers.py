@@ -9,10 +9,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from hydrahive.api.middleware.auth import require_auth
+from hydrahive.api.middleware.auth import require_admin, require_auth
 from hydrahive.api.middleware.errors import coded
 from hydrahive.api.routes._server_route_helpers import (
-    AssignRequest, ServerKind, container_dict as _container_dict,
+    AgentPrivilegedRequest, AssignRequest, ServerKind, container_dict as _container_dict,
     project_or_404 as _project_or_404, vm_dict as _vm_dict,
 )
 from hydrahive.containers import db as containers_db
@@ -32,7 +32,7 @@ def list_assigned(
     for vm in vms_db.list_for_project(project_id):
         out.append(_vm_dict(vm))
     for c in containers_db.list_for_project(project_id):
-        out.append(_container_dict(c))
+        out.append(_container_dict(c, agent_check=True))
     return out
 
 
@@ -111,3 +111,23 @@ def unassign_server(
         containers_db.set_project(server_id, None)
     project_audit.log(project_id, username, "server_unassigned",
                       target=f"{getattr(kind, 'value', kind)}:{server_id}")
+
+
+@router.put("/{project_id}/servers/container/{server_id}/agent-privileged")
+def set_agent_privileged(
+    project_id: str,
+    server_id: str,
+    req: AgentPrivilegedRequest,
+    auth: Annotated[tuple[str, str], Depends(require_admin)],
+) -> dict:
+    """Nur HydraHive-Admins: Projekt-Agenten dürfen diesen PRIVILEGIERTEN zugewiesenen Container bedienen (root im
+    Container = root auf dem Server; Till 11.12.2026 Variante C). Gilt bis zur nächsten Änderung der Zuweisung."""
+    username, role = auth
+    _project_or_404(project_id, username, role, required="admin")
+    c = containers_db.get(server_id)
+    if not c or c.project_id != project_id:
+        raise coded(404, "server_not_assigned")
+    containers_db.set_agent_privileged_ok(server_id, req.allowed)
+    project_audit.log(project_id, username, "container_agent_privileged_" + ("on" if req.allowed else "off"),
+                      target=f"container:{server_id}")
+    return {"ok": True, "agent_privileged_ok": req.allowed}

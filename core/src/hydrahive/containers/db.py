@@ -32,6 +32,7 @@ def row_to_container(r: sqlite3.Row) -> Container:
         node_id=r["node_id"] if "node_id" in keys else "local",
         generation=r["generation"] if "generation" in keys else 0,
         ipv4=r["ipv4"] if "ipv4" in keys else None,
+        agent_privileged_ok=bool(r["agent_privileged_ok"]) if "agent_privileged_ok" in keys else False,
     )
 
 
@@ -158,11 +159,19 @@ def update_container_config(
 
 
 def set_project(container_id: str, project_id: str | None) -> None:
+    """Jede Änderung der Zuweisung setzt die Admin-Freigabe für privilegierte Container zurück (gilt je Projekt)."""
     with db() as conn:
         conn.execute(
-            "UPDATE containers SET project_id = ?, updated_at = ? WHERE container_id = ?",
+            "UPDATE containers SET project_id = ?, agent_privileged_ok = 0, updated_at = ? WHERE container_id = ?",
             (project_id, now_iso(), container_id),
         )
+
+
+def set_agent_privileged_ok(container_id: str, allowed: bool) -> None:
+    """Admin-Freigabe: Agenten dürfen diesen (privilegierten) Container trotzdem bedienen."""
+    with db() as conn:
+        conn.execute("UPDATE containers SET agent_privileged_ok = ?, updated_at = ? WHERE container_id = ?",
+                     (1 if allowed else 0, now_iso(), container_id))
 
 
 def list_for_project(project_id: str) -> list[Container]:
@@ -177,6 +186,6 @@ def list_for_project(project_id: str) -> list[Container]:
 def clear_project_assignments(project_id: str) -> None:
     with db() as conn:
         conn.execute(
-            "UPDATE containers SET project_id = NULL WHERE project_id = ?",
+            "UPDATE containers SET project_id = NULL, agent_privileged_ok = 0 WHERE project_id = ?",
             (project_id,),
         )

@@ -38,24 +38,33 @@ def _execution_info(project_id: str | None) -> dict:
 
 def _containers_for(project_id: str) -> list[dict]:
     from hydrahive.containers import db as containers_db
-    from hydrahive.tools._container_safety import is_unsafe
+    from hydrahive.tools import _container_safety as cs
+    from hydrahive.tools._container_assign import assigned
     out = []
     try:
         containers = containers_db.list_for_project(project_id)
     except Exception:
         return [{"fehler": "Container-Liste des Projekts konnte nicht gelesen werden"}]
     for c in containers:
+        row: dict = {"name": c.name, "erlaubte_aktionen": []}
         if (c.node_id or "local") != "local":
-            out.append({"name": c.name, "erlaubte_aktionen": [],
-                        "grund": "läuft auf einem anderen Knoten – incus auf diesem Server meint damit "
-                                 "einen anderen Container"})
-            continue
-        if is_unsafe(c.name):
-            out.append({"name": c.name, "erlaubte_aktionen": [],
-                        "grund": "Container ist privilegiert oder hat ein Host-Disk-Gerät – gesperrt, "
-                                 "auch am eigenen Container"})
-            continue
-        out.append({"name": c.name, "erlaubte_aktionen": list(_CONTAINER_ACTIONS)})
+            row["grund"] = "läuft auf einem anderen Knoten – incus auf diesem Server meint damit einen anderen Container"
+        elif assigned(c.name, project_id, safe=True):          # dieselbe Prüfung wie die Shell-Sperre
+            row["erlaubte_aktionen"] = list(_CONTAINER_ACTIONS)
+            if c.agent_privileged_ok:
+                row["hinweis"] = ("Container ist privilegiert und von einem Admin für Agenten freigegeben – root im "
+                                  "Container ist root auf dem Server. Vorsichtig arbeiten.")
+        elif not assigned(c.name, project_id):
+            row["grund"] = "geschützter HydraHive-Container – für Agenten gesperrt"
+        elif cs.check(c.name) == cs.PRIVILEGED:
+            row["grund"] = ("Container ist privilegiert und (noch) nicht für Agenten freigegeben. Ein Admin kann ihn "
+                            "im Projekt unter ‚Server‘ freigeben – oder einen unprivilegierten Container zuweisen. "
+                            "Melde das als Blocker, statt einen anderen Weg zu suchen.")
+        else:
+            row["grund"] = ("Container reicht Server-Geräte durch (Host-Pfad, Socket, USB, GPU …) oder hat raw.*-"
+                            "Einstellungen, oder die Prüfung ist fehlgeschlagen – für Agenten gesperrt. Melde das als "
+                            "Blocker.")
+        out.append(row)
     return out
 
 
@@ -71,9 +80,8 @@ async def _execute(args: dict, ctx: ToolContext) -> ToolResult:
     containers = _containers_for(ctx.project_id)
     out["container"] = containers
     if not any(c.get("erlaubte_aktionen") for c in containers):
-        out["hinweis"] = ("Kein Container für dieses Projekt erlaubt – entweder ist keiner zugewiesen, "
-                           "oder alle zugewiesenen sind geschützt/privilegiert/anderer Knoten. Zuweisen "
-                           "läuft über die Oberfläche.")
+        out["hinweis"] = ("Kein Container für dieses Projekt erlaubt – Grund steht je Container. Ist keiner "
+                           "zugewiesen: ein Projekt-Admin weist im Projekt unter ‚Server‘ einen zu.")
     return ToolResult.ok(out)
 
 

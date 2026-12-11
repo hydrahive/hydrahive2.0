@@ -98,7 +98,14 @@
     "none_available": "Keine freien VMs / Container — leg vorher welche unter /vms oder /containers an.",
     "unassign": "Aus Projekt entfernen",
     "unassign_confirm": "Server aus Projekt entfernen? (Server selbst bleibt erhalten)",
-    "open_detail": "Detail öffnen"
+    "open_detail": "Detail öffnen",
+    "agent_ok": "Agenten dürfen diesen Container bedienen",
+    "agent_privileged_blocked": "Privilegiert – für Agenten gesperrt (root im Container ist root auf dem Server)",
+    "agent_privileged_allowed": "Privilegiert – von einem Admin für Agenten freigegeben",
+    "agent_unsafe": "Reicht Server-Geräte durch oder hat raw.*-Einstellungen – für Agenten gesperrt",
+    "agent_allow": "Für Agenten freigeben",
+    "agent_revoke": "Freigabe entziehen",
+    "agent_allow_confirm": "Dieser Container ist privilegiert: root im Container ist root auf dem Server. Projekt-Agenten trotzdem erlauben, ihn zu bedienen?"
   },
   "sessions": {
     "empty": "Noch keine Sessions in diesem Projekt.",

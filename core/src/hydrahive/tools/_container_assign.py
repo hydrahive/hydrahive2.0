@@ -17,24 +17,33 @@ CT_NAME = re.compile(r"[a-zA-Z][a-zA-Z0-9-]{0,62}")   # = containers/models.NAME
 _ALWAYS_PROTECTED = frozenset({"flowki"})
 
 
+def _entry(name: str, project_id: str):
+    from hydrahive.containers import db as containers_db
+    return next((c for c in containers_db.list_for_project(project_id)
+                 if c.name == name and (c.node_id or "local") == "local"), None)
+
+
 def assigned(name: str, project_id: str | None, *, safe: bool = False) -> bool:
-    """Dem Projekt zugewiesen (Incus-Instanzname = Container.name, containers/lifecycle.py), lokal,
-    nicht geschützt. `safe=True`: zusätzlich live prüfen, dass der Container nicht privilegiert ist und
-    kein Host-Disk-Gerät hat (_container_safety.is_unsafe) – nötig für exec/file/Lebenszyklus, nicht für
-    reines Lesen (info/config show). Ohne Projekt, bei DB-Fehler oder kaputter Sicherheitsprüfung: nein
+    """Dem Projekt zugewiesen (Incus-Instanzname = Container.name, containers/lifecycle.py), lokal, nicht geschützt.
+
+    `safe=True` (exec/file/start/stop …): zusätzlich live geprüft (_container_safety). Host-Geräte, raw.* oder eine
+    fehlgeschlagene Prüfung sperren immer. Ein nur PRIVILEGIERTER Container geht, wenn ein Admin ihn für Agenten
+    freigegeben hat (Container.agent_privileged_ok, Till 11.12.2026 Variante C). Ohne Projekt, bei DB-Fehler: nein
     (fail-closed)."""
     if not project_id or name in protected_containers() or name in _ALWAYS_PROTECTED:
         return False
     try:
-        from hydrahive.containers import db as containers_db
-        ok = any(c.name == name and (c.node_id or "local") == "local"
-                 for c in containers_db.list_for_project(project_id))
+        entry = _entry(name, project_id)
     except Exception:
         return False
-    if not ok or not safe:
-        return ok
+    if entry is None:
+        return False
+    if not safe:
+        return True
     try:
-        from hydrahive.tools._container_safety import is_unsafe
-        return not is_unsafe(name)
+        from hydrahive.tools import _container_safety as cs
+        if not cs.is_unsafe(name):
+            return True
+        return bool(entry.agent_privileged_ok) and cs.check(name) == cs.PRIVILEGED
     except Exception:
         return False

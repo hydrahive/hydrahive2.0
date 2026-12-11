@@ -66,6 +66,9 @@ export const projectsApi = {
     api.get<ProjectServer[]>(`/projects/${id}/servers/available`),
   assignServer: (id: string, kind: ServerKind, serverId: string) =>
     api.post<{ ok: boolean }>(`/projects/${id}/servers/assign`, { kind, id: serverId }),
+  setAgentPrivileged: (id: string, serverId: string, allowed: boolean) =>
+    api.put<{ ok: boolean; agent_privileged_ok: boolean }>(
+      `/projects/${id}/servers/container/${encodeURIComponent(serverId)}/agent-privileged`, { allowed }),
   unassignServer: (id: string, kind: ServerKind, serverId: string) =>
     api.delete<void>(`/projects/${id}/servers/${kind}/${encodeURIComponent(serverId)}`),
   getSamba: (id: string) =>
