@@ -29,6 +29,7 @@ class Container:
     node_id: str = "local"
     generation: int = 0
     ipv4: str | None = None
+    agent_privileged_ok: bool = False      # Admin erlaubt Agenten diesen privilegierten Container (072)
 
 
 @dataclass

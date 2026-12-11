@@ -154,6 +154,7 @@ CORE_AREAS: tuple[Area, ...] = (
 BASE_TOOLS: frozenset[str] = frozenset({
     "list_skills", "load_skill", "help_search", "help_read", "error_report_prepare", "list_prompts", "get_prompt",
     "save_prompt", "todo_write",
+    "projekt_rechte",                                # nur lesend: eigene Rechte am Testcontainer (E1)
 }) | CATALOG_TOOLS                                   # find_tools, find_skills, run_tool: Namen nur in catalog/
 
 

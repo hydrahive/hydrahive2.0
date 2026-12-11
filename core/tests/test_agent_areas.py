@@ -79,7 +79,7 @@ def test_base_tools_wie_plan():
     from hydrahive.agents.areas import BASE_TOOLS
     assert BASE_TOOLS == frozenset({
         "list_skills", "load_skill", "help_search", "help_read", "error_report_prepare", "list_prompts", "get_prompt",
-        "save_prompt", "todo_write", "find_tools", "find_skills", "run_tool"})
+        "save_prompt", "todo_write", "find_tools", "find_skills", "run_tool", "projekt_rechte"})
 
 
 def test_bekannte_zuordnungen():

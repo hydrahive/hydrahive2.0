@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { projectsApi } from "./api"
 import { ServerRow } from "./_ServerRow"
 import { AddServerForm } from "./_AddServerForm"
+import { useAuthStore } from "@/features/auth/useAuthStore"
 import type { ProjectServer, ServerKind } from "./types"
 
 interface Props {
@@ -18,6 +19,7 @@ export function ServersTab({ projectId }: Props) {
   const [showAdd, setShowAdd] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const isAdmin = useAuthStore((st) => st.role) === "admin"
 
   async function reload() {
     setLoading(true); setError(null)
@@ -35,6 +37,16 @@ export function ServersTab({ projectId }: Props) {
     setBusyId(`${kind}:${id}`); setError(null)
     try {
       await projectsApi.unassignServer(projectId, kind, id)
+      await reload()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : tCommon("status.error"))
+    } finally { setBusyId(null) }
+  }
+
+  async function setAgentPrivileged(id: string, allowed: boolean) {
+    setBusyId(`container:${id}`); setError(null)
+    try {
+      await projectsApi.setAgentPrivileged(projectId, id, allowed)
       await reload()
     } catch (e) {
       setError(e instanceof Error ? e.message : tCommon("status.error"))
@@ -80,7 +92,8 @@ export function ServersTab({ projectId }: Props) {
       {servers.map((s) => (
         <ServerRow key={`${s.kind}:${s.id}`} server={s}
           busy={busyId === `${s.kind}:${s.id}`}
-          onUnassign={() => unassign(s.kind, s.id)} />
+          onUnassign={() => unassign(s.kind, s.id)}
+          onAgentPrivileged={isAdmin && s.kind === "container" ? (allowed) => setAgentPrivileged(s.id, allowed) : undefined} />
       ))}
     </div>
   )

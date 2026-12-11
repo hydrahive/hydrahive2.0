@@ -17,13 +17,13 @@ _BASE_TOOLS: dict[str, list[str]] = {
         "fetch_url",
         "read_memory", "write_memory", "search_memory",
         "todo_write", "ask_agent", "list_projects",
-        "list_skills", "load_skill",
+        "list_skills", "load_skill", "projekt_rechte",
         "create_specialist", "configure_specialist", "list_specialists",
         "write_skill", "delete_skill",
         "graph_query", "graph_explain", "graph_path", "graph_affected",
     ],
     "specialist": [
-        "fetch_url", "list_skills", "load_skill",
+        "fetch_url", "list_skills", "load_skill", "projekt_rechte",
     ],
 }
 
