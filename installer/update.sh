@@ -889,6 +889,7 @@ else
   grep -q "hh_module_sandbox"             "$NGINX_CONF" || NEEDS_REWRITE=1
   grep -q "hh_project_preview_auth"       "$NGINX_CONF" || NEEDS_REWRITE=1
   grep -q "hh_project_preview_reason"     "$NGINX_CONF" || NEEDS_REWRITE=1
+  grep -q "hh_preview_gate_block"         "$NGINX_CONF" || NEEDS_REWRITE=1
   if [ "$NEEDS_REWRITE" = "1" ]; then
     log "nginx: Config braucht Update (HTTPS / VNC-Proxy / ISO-Upload-Limit) — neu schreiben"
     HH_HOST="${HH_HOST:-127.0.0.1}"

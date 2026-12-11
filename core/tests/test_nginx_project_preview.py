@@ -333,3 +333,23 @@ def test_live_kopfzeile_heimnetz_kommt_von_nginx_nicht_vom_client(tmp_path):
         subprocess.run(["kill", (tmp_path / "nginx.pid").read_text().strip()], check=False)
         srv.shutdown()
         time.sleep(0.3)
+
+
+@pytest.mark.parametrize("rel", ["installer/modules/60-nginx.sh", "installer/modules-mac/60-nginx.sh"])
+def test_hauptblock_sperrt_pruefstelle_und_leert_heimnetz_kopfzeile(rel):
+    """Security-Review #904 N1: Über den Hauptport reichte /api/ die Kopfzeile X-HH-Preview-Home des Clients durch.
+    Die Prüfstelle gibt es dort nicht (404), und /api/ leert die Kopfzeile zusätzlich."""
+    text = (ROOT / rel).read_text()
+    block = text[text.index("location ^~ /api/project-preview/ {"):]
+    assert block.split("}", 1)[0].strip().endswith("return 404;")
+    api = text[text.index("    location /api/ {"):]
+    api = api[:api.index("\n    }\n")]
+    assert 'proxy_set_header X-HH-Preview-Home "";' in api
+    assert text.index("location ^~ /api/project-preview/") < text.index("    location /api/ {")
+
+
+def test_update_kennt_merkmal_der_hauptblock_sperre():
+    assert 'grep -q "hh_preview_gate_block"' in (ROOT / "installer/update.sh").read_text()
+    loop = next(line for line in (ROOT / "installer/update-mac.sh").read_text().splitlines()
+                if line.strip().startswith("for marker in"))
+    assert "hh_preview_gate_block" in loop

@@ -135,8 +135,15 @@ server {
         client_max_body_size 64k;  # hh_module_sandbox
     }
 
+    # Prüfstelle der Testseite nur über deren eigene Durchreiche (installer/lib/nginx-project-preview.sh) – hier
+    # würde nginx X-HH-Preview-Home des Clients durchreichen (Security-Review #904 N1). Merkmal hh_preview_gate_block.
+    location ^~ /api/project-preview/ {
+        return 404;
+    }
+
     location /api/ {
         proxy_pass http://127.0.0.1:${HH_PORT};
+        proxy_set_header X-HH-Preview-Home "";
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection \$connection_upgrade;
