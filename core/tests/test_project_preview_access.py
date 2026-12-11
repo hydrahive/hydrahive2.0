@@ -21,13 +21,19 @@ def test_standard_port_8445():
 
 def test_override_setzt_oeffentlich(monkeypatch, tmp_path):
     from hydrahive.settings import overrides
-    overrides.set_override("preview_access", "public")
+    overrides.set_override("preview_public", "1")
     assert preview_access.preview_access() == preview_access.ACCESS_PUBLIC
 
 
 def test_ungueltiger_wert_faellt_auf_privat_zurueck():
     from hydrahive.settings import overrides
-    overrides.set_override("preview_access", "irgendwas")
+    overrides.set_override("preview_public", "irgendwas")
+    assert preview_access.preview_access() == preview_access.ACCESS_PRIVATE
+
+
+def test_aus_ist_privat():
+    from hydrahive.settings import overrides
+    overrides.set_override("preview_public", "0")
     assert preview_access.preview_access() == preview_access.ACCESS_PRIVATE
 
 
@@ -62,7 +68,7 @@ def test_browser_reachable_privat_nur_heimnetz():
 
 def test_browser_reachable_oeffentlich_immer_wahr(monkeypatch, tmp_path):
     from hydrahive.settings import overrides
-    overrides.set_override("preview_access", "public")
+    overrides.set_override("preview_public", "1")
     assert preview_access.browser_reachable("8.8.8.8") is True
     assert preview_access.browser_reachable("127.0.0.1") is True
 

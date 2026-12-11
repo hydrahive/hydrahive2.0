@@ -207,10 +207,24 @@ def test_update_sh_schreibt_config_neu_wenn_block_fehlt():
     assert f'grep -q "{MARKER}"' in text and "NEEDS_REWRITE=1" in text.split(f'grep -q "{MARKER}"', 1)[1].splitlines()[0]
 
 
+def test_update_sh_erkennt_geaenderten_zugang_oder_port():
+    """E2/T06: ändert ein Admin Port oder Zugang, muss update.sh die Config neu schreiben – dieselbe Quelle
+    (preview_access.preview_access/preview_proxy_port) wie der Installer, kein zweiter Wahrheits-Ort."""
+    text = (ROOT / "installer/update.sh").read_text()
+    assert "preview_access, preview_proxy_port" in text
+    assert 'grep -q "Testseite eines Projekts (Port $HH_PREVIEW_PORT, Zugang $HH_PREVIEW_ACCESS_MODE)" "$NGINX_CONF" || NEEDS_REWRITE=1' in text
+
+
 def test_update_mac_sh_kennt_das_merkmal():
     text = (ROOT / "installer/update-mac.sh").read_text()
     loop = next(line for line in text.splitlines() if line.strip().startswith("for marker in"))
     assert MARKER in loop.split("; do")[0].split()
+
+
+def test_update_mac_sh_erkennt_geaenderten_zugang_oder_port():
+    text = (ROOT / "installer/update-mac.sh").read_text()
+    assert "preview_access, preview_proxy_port" in text
+    assert 'grep -q "Testseite eines Projekts (Port $HH_PREVIEW_PORT, Zugang $HH_PREVIEW_ACCESS_MODE)" "$NGINX_CONF" || NEEDS_NGINX=1' in text
 
 
 def test_update_sh_marker_greift_bei_alter_config(tmp_path):

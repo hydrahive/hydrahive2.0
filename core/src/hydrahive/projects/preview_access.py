@@ -36,11 +36,14 @@ def is_home_address(addr: str) -> bool:
     return any(ip in net for net in _NETWORKS)
 
 
+_BOOL_TRUE = frozenset({"1", "true", "yes", "on"})
+
+
 def preview_access() -> str:
-    """GUI-Einstellung (Override → Env → Default 'private'). Ungültiger Wert fällt auf 'private' zurück."""
+    """GUI-Einstellung (Override → Env → Default 'private'). ``preview_public`` an → 'public', sonst 'private'."""
     from hydrahive.settings import overrides
-    value = overrides.resolve("preview_access").strip().lower()
-    return value if value in (ACCESS_PRIVATE, ACCESS_PUBLIC) else DEFAULT_ACCESS
+    value = overrides.resolve("preview_public").strip().lower()
+    return ACCESS_PUBLIC if value in _BOOL_TRUE else DEFAULT_ACCESS
 
 
 def preview_proxy_port() -> int:

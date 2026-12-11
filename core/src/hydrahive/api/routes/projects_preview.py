@@ -80,9 +80,12 @@ def preview_open(project_id: str, p: Annotated[AuthPrincipal, Depends(require_pr
 
 @gate_router.get("/login")
 def preview_login(t: Annotated[str, Query(min_length=1, max_length=128)]) -> Response:
+    """Grund steht in ``X-Preview-Reason`` (Header, nicht Body) – Fehler-Wächter W3 lässt im Body nur ``code``
+    (keine ``params``) zu; die nginx-Login-Seite (installer/lib/nginx-project-preview.sh) liest ohnehin den Header,
+    kein eigener Browser-Request auf diese Route."""
     got, reason = preview_auth.redeem_detailed(t)
     if got is None:
-        raise coded(status.HTTP_401_UNAUTHORIZED, "project_preview_login_required", reason=reason)
+        return Response(status_code=status.HTTP_401_UNAUTHORIZED, headers={"X-Preview-Reason": reason})
     r = RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
     r.set_cookie(preview_auth.COOKIE, preview_auth.issue_cookie(*got), max_age=preview_auth.MAX_AGE, path="/",
                  httponly=True, secure=True, samesite="lax")

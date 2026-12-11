@@ -64,6 +64,23 @@ def test_status_liefert_port_und_running(client, admin_headers, auth_headers):
     assert client.get(f"/api/projects/{pid}/preview", headers=auth_headers).json()["port"] == body["port"]
 
 
+def test_status_trennt_dienst_und_browserzugang(client, admin_headers, auth_headers):
+    """T08: ``running`` (Dienst antwortet) und ``browser_reachable`` (Zugangs-Modus+Adresse) sind getrennte Felder.
+    Der FastAPI-TestClient meldet seine Adresse als „testclient“ (kein echtes Heimnetz) – im Standard „privat“ also
+    nicht erreichbar; im Modus „öffentlich“ ist jede Adresse erreichbar."""
+    pid = _member(client, admin_headers)
+    body = client.get(f"/api/projects/{pid}/preview", headers=auth_headers).json()
+    assert body["access"] == "private"
+    assert isinstance(body["proxy_port"], int) and body["proxy_port"] == 8445
+    assert body["browser_reachable"] is False
+
+    from hydrahive.settings import overrides
+    overrides.set_override("preview_public", "1")
+    body2 = client.get(f"/api/projects/{pid}/preview", headers=auth_headers).json()
+    assert body2["access"] == "public" and body2["browser_reachable"] is True
+    overrides.clear_override("preview_public")
+
+
 def test_status_ohne_mitgliedschaft_403(client, admin_headers, auth_headers):
     pid = _project(client, admin_headers)
     assert client.get(f"/api/projects/{pid}/preview", headers=auth_headers).status_code == 403

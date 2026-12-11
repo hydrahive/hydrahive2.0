@@ -113,5 +113,14 @@ export const usersApi = {
   list: () => api.get<{ username: string; role: string }[]>("/users"),
 }
 
-export interface PreviewStatus { port: number; running: boolean }
+// E2 (ziele/testbetrieb-projektagenten.md): running = Dienst antwortet (TCP-Connect), browser_reachable = Zugangs-
+// Modus + Adresse DIESER Anfrage erlauben einem Browser mit derselben Adresse den Zugriff auf die Durchreiche –
+// getrennte Zustände (T08), nicht vermischt.
+export interface PreviewStatus {
+  port: number
+  running: boolean
+  access: "private" | "public"
+  proxy_port: number
+  browser_reachable: boolean
+}
 export interface PreviewTicket { ticket: string; expires_in: number; port: number }

@@ -232,12 +232,18 @@
     "title": "Test page",
     "running": "Test page is running",
     "not_running": "No test page started yet",
+    "browser_reachable": "Browser access possible",
+    "browser_unreachable": "Browser access not possible from here (access is “private”)",
+    "access_private": "Access: private (home network/Tailscale)",
+    "access_public": "Access: public",
+    "ask_admin_public": "Not possible from this address – an admin can switch access to “public” under Global Settings → Test page.",
     "port": "Test page port: {{port}}",
     "open": "Open test page",
     "recheck": "Check again",
     "how_to_start": "Ask the project agent to start a test page – for example: “Build me a test installation I can try out.”",
     "last_wins": "Per browser, the test page opened last is the active one.",
     "certificate": "On first opening, the browser asks about the certificate – just like for HydraHive itself.",
+    "revoke_hint": "If an admin revokes access, it takes effect within 20 seconds at the latest.",
     "popup_blocked": "The browser blocked the new window. Allow pop-ups for HydraHive and click again.",
     "container_mode": "This project runs in a container. Test pages from the container come in a later version."
   }
