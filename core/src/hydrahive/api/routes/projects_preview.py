@@ -1,9 +1,14 @@
-"""Testseite eines Projekts: Port, Status, Anmeldung (ziele/projekt-testumgebung.md §3 Weg B, §4; Etappe E1a).
+"""Testseite eines Projekts: Port, Status, Anmeldung (ziele/projekt-testumgebung.md §3 Weg B, §4; E1a + E2).
 
 - ``router`` (HydraHive-Login, Projekt-Leserecht): ``GET /api/projects/{id}/preview`` und ``POST …/preview/open``.
 - ``gate_router`` (ohne Login, Bremse je Client-Adresse): ``/api/project-preview/login`` löst das Ticket ein und setzt
   das Cookie; ``/api/project-preview/auth`` ist das Prüf-Ziel für nginx auth_request (200 + ``X-Preview-Port`` des
-  Projekts aus dem Cookie). Die Durchreiche (nginx, Port 8445) steht in installer/modules/60-nginx.sh.
+  Projekts aus dem Cookie). Die Durchreiche (nginx) steht in installer/lib/nginx-project-preview.sh.
+
+E2: Antworten tragen den Grund im Header ``X-Preview-Reason`` mit (Status bleibt wie bisher 401, damit bestehende
+Clients/Tests unverändert funktionieren – ``$upstream_http_x_preview_reason`` liest nginx aus der auth_request-Antwort
+und zeigt statt nacktem 401/403 eine erklärende Seite je Grund). Status trennt „Dienst antwortet“ (``running``, reiner
+TCP-Connect) von „Browserzugang möglich“ (``browser_reachable``, abhängig von Zugangs-Modus + Adresse der Anfrage).
 """
 from __future__ import annotations
 
@@ -17,7 +22,7 @@ from hydrahive.api.middleware.client_ip import client_ip
 from hydrahive.api.middleware.errors import coded
 from hydrahive.api.middleware.inbound_ratelimit import check_rate
 from hydrahive.projects import config as project_config
-from hydrahive.projects import preview_auth, preview_port
+from hydrahive.projects import preview_access, preview_auth, preview_port
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 GATE_RATE_LIMIT = 240          # Anfragen je Client-Adresse und Minute (Seite + Bilder + Skripte laufen alle hier durch)
@@ -49,10 +54,19 @@ def _port(project_id: str) -> int:
 
 
 @router.get("/{project_id}/preview")
-def preview_status(project_id: str, p: Annotated[AuthPrincipal, Depends(require_principal)]) -> dict:
+def preview_status(project_id: str, request: Request,
+                    p: Annotated[AuthPrincipal, Depends(require_principal)]) -> dict:
+    """``running``: Dienst antwortet (TCP-Connect). ``browser_reachable``: Zugangs-Modus + Adresse DIESER Anfrage
+    erlauben einem Browser mit derselben Adresse den Zugriff auf die Durchreiche (T08: getrennte Zustände)."""
     _project(project_id, p)
     port = _port(project_id)
-    return {"port": port, "running": preview_port.running(port)}
+    return {
+        "port": port,
+        "running": preview_port.running(port),
+        "access": preview_access.preview_access(),
+        "proxy_port": preview_access.preview_proxy_port(),
+        "browser_reachable": preview_access.browser_reachable(client_ip(request)),
+    }
 
 
 @router.post("/{project_id}/preview/open")
@@ -66,9 +80,9 @@ def preview_open(project_id: str, p: Annotated[AuthPrincipal, Depends(require_pr
 
 @gate_router.get("/login")
 def preview_login(t: Annotated[str, Query(min_length=1, max_length=128)]) -> Response:
-    got = preview_auth.redeem(t)
+    got, reason = preview_auth.redeem_detailed(t)
     if got is None:
-        raise coded(status.HTTP_401_UNAUTHORIZED, "project_preview_login_required")
+        raise coded(status.HTTP_401_UNAUTHORIZED, "project_preview_login_required", reason=reason)
     r = RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
     r.set_cookie(preview_auth.COOKIE, preview_auth.issue_cookie(*got), max_age=preview_auth.MAX_AGE, path="/",
                  httponly=True, secure=True, samesite="lax")
@@ -77,17 +91,22 @@ def preview_login(t: Annotated[str, Query(min_length=1, max_length=128)]) -> Res
 
 @gate_router.get("/auth")
 def preview_check(hh_project_preview: Annotated[str | None, Cookie()] = None) -> Response:
-    """nginx fragt hier vor jeder Anfrage an die Testseite (Port 8445, installer/modules/60-nginx.sh).
+    """nginx fragt hier vor jeder Anfrage an die Testseite (auth_request, installer/lib/nginx-project-preview.sh).
 
     Das Projekt kommt aus dem signierten Cookie, nicht aus der Adresse (wie Vibe): Ein Pfad-Präfix bricht Seiten mit
     absoluten Pfaden, Subdomains brauchen DNS, ein Port je Projekt bräuchte bei jedem Projekt ein nginx-Reload.
     Signatur, Ablauf und Mitgliedschaft werden bei jeder Anfrage geprüft. Grenze: pro Browser gilt das zuletzt
     geöffnete Projekt (ein Cookie für alle Projekte auf diesem Port).
+
+    Status bleibt für JEDEN Verweigerungsgrund 401 (nginx kennt nur ``error_page 401`` für diese Prüfstelle) – den
+    GRUND trägt ``X-Preview-Reason``: ``session_missing`` | ``session_expired`` | ``access_revoked`` |
+    ``port_unassigned``. Die erklärende Seite (nginx) liest den Grund und zeigt den passenden Text.
     """
-    pid = preview_auth.project_from(hh_project_preview)
+    pid, reason = preview_auth.project_from_detailed(hh_project_preview)
     if pid is None:
-        raise coded(status.HTTP_401_UNAUTHORIZED, "project_preview_login_required")
+        return Response(status_code=status.HTTP_401_UNAUTHORIZED, headers={"X-Preview-Reason": reason})
     port = preview_port.stored(project_config.get(pid))
     if port is None:                      # z. B. Bereich geändert: „Testseite öffnen“ vergibt den Port neu
-        raise coded(status.HTTP_401_UNAUTHORIZED, "project_preview_login_required")
+        return Response(status_code=status.HTTP_401_UNAUTHORIZED,
+                         headers={"X-Preview-Reason": "port_unassigned"})
     return Response(status_code=status.HTTP_200_OK, headers={"X-Preview-Port": str(port)})

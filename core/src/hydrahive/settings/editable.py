@@ -81,6 +81,14 @@ EDITABLE_SETTINGS: list[EditableSetting] = [
                     "gehen immer. Aus (Standard): Ein Zieldokument ist möglich, aber keine Pflicht."),
     EditableSetting("module_hub_extra_git_urls", "HH_MODULE_HUB_GIT_URLS", "string", "Module", "Zusätzliche Modul-Hubs",
                     help="Komma-separierte Git-URLs interner Hubs (z.B. Gitea), zusätzlich zum öffentlichen GitHub-Hub. Deren Module erscheinen mit unter den verfügbaren. Greift nach Backend-Neustart."),
+    EditableSetting("preview_access", "HH_PREVIEW_ACCESS", "string", "Testseite", "Zugang zur Testseite",
+                    "private", help="„private“ (Standard): nur aus Heimnetz/Tailscale/diesem Rechner. „public“: von "
+                    "jeder Adresse – weiterhin nur mit Ticket + Cookie aus dem Projekt. Wirkt nach Speichern sofort "
+                    "(nginx wird neu erzeugt); vorher mit dem Security-Review abstimmen."),
+    EditableSetting("preview_proxy_port", "HH_PREVIEW_PROXY_PORT", "int", "Testseite", "Port der Testseite-Durchreiche",
+                    "8445", help="Standard 8445. Hinter Cloudflare werden nur bestimmte HTTPS-Ports durchgereicht "
+                    "(443, 2053, 2083, 2087, 2096, 8443) – 8445 nicht. Bei Cloudflare-Proxy einen dieser Ports "
+                    "eintragen. Wirkt nach Speichern sofort (nginx wird neu erzeugt)."),
 ]
 
 BY_KEY: dict[str, EditableSetting] = {s.key: s for s in EDITABLE_SETTINGS}

@@ -76,11 +76,24 @@ def is_member(user_id: str, project_id: str) -> bool:
 
 def redeem(ticket: str, *, now: float | None = None) -> tuple[str, str] | None:
     """Einmal: (user_id, project_id), wenn das Ticket gilt und die Rechte noch stimmen. Sonst None."""
+    return redeem_detailed(ticket, now=now)[0]
+
+
+def redeem_detailed(ticket: str, *, now: float | None = None) -> tuple[tuple[str, str] | None, str]:
+    """Wie ``redeem``, aber mit unterscheidbarem Grund für die Oberfläche (E2, T07):
+
+    ``ok`` | ``ticket_invalid`` (unbekannt/schon benutzt) | ``ticket_expired`` | ``access_revoked`` (Mitgliedschaft
+    inzwischen weg). Das Ticket wird in jedem Fall verbraucht (Einmal-Charakter bleibt erhalten).
+    """
     with _lock:
         entry = _tickets.pop(ticket, None)
-    if not entry or entry[2] < (time.time() if now is None else now):
-        return None
-    return (entry[0], entry[1]) if is_member(entry[0], entry[1]) else None
+    if not entry:
+        return None, "ticket_invalid"
+    if entry[2] < (time.time() if now is None else now):
+        return None, "ticket_expired"
+    if not is_member(entry[0], entry[1]):
+        return None, "access_revoked"
+    return (entry[0], entry[1]), "ok"
 
 
 def issue_cookie(user_id: str, project_id: str, *, now: float | None = None) -> str:
@@ -91,19 +104,29 @@ def issue_cookie(user_id: str, project_id: str, *, now: float | None = None) -> 
 
 def project_from(cookie: str | None, *, now: float | None = None) -> str | None:
     """Projekt-ID aus einem gültigen Cookie (Signatur, Ablauf, Mitgliedschaft) – sonst None."""
+    return project_from_detailed(cookie, now=now)[0]
+
+
+def project_from_detailed(cookie: str | None, *, now: float | None = None) -> tuple[str | None, str]:
+    """Wie ``project_from``, aber mit unterscheidbarem Grund für die 403-Seite (E2, T07):
+
+    ``ok`` | ``session_missing`` (kein/kaputtes Cookie) | ``session_expired`` | ``access_revoked``.
+    """
     if not cookie or len(cookie) > _MAX_LEN or cookie.count(".") != 1:
-        return None
+        return None, "session_missing"
     body, sig = cookie.split(".")
     if not hmac.compare_digest(sig, _sign(body)):
-        return None
+        return None, "session_missing"
     try:
         data = json.loads(_unb64(body))
         uid, pid, exp = data["uid"], data["pid"], int(data["exp"])
     except (ValueError, KeyError, TypeError):
-        return None
-    if exp < (time.time() if now is None else now) or not isinstance(uid, str) or not isinstance(pid, str):
-        return None
-    return pid if is_member(uid, pid) else None
+        return None, "session_missing"
+    if not isinstance(uid, str) or not isinstance(pid, str):
+        return None, "session_missing"
+    if exp < (time.time() if now is None else now):
+        return None, "session_expired"
+    return (pid, "ok") if is_member(uid, pid) else (None, "access_revoked")
 
 
 def clear() -> None:
