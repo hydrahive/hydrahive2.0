@@ -57,6 +57,7 @@ def _row_to_vm(r: sqlite3.Row) -> VM:
         runtime=r["runtime"] if "runtime" in keys else "qemu",
         runtime_ref=r["runtime_ref"] if "runtime_ref" in keys else None,
         image=r["image"] if "image" in keys else None,
+        firmware=r["firmware"] if "firmware" in keys else "bios",
     )
 
 
@@ -77,6 +78,7 @@ def create_vm(
     runtime: VMRuntime = "qemu",
     runtime_ref: str | None = None,
     image: str | None = None,
+    firmware: str = "bios",
 ) -> VM:
     if (node_id == "local") != (runtime == "qemu"):
         raise ValueError("local VMs require qemu and remote VMs require incus")
@@ -87,8 +89,8 @@ def create_vm(
             """INSERT INTO vms (vm_id, owner, name, description, cpu, ram_mb, disk_gb,
                                 iso_filename, network_mode, qcow2_path, disk_interface,
                                 machine_type, network_device, node_id, runtime, runtime_ref,
-                                image, desired_state, actual_state, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', 'created', ?, ?)""",
+                                image, firmware, desired_state, actual_state, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stopped', 'created', ?, ?)""",
             (
                 vm_id,
                 owner,
@@ -107,6 +109,7 @@ def create_vm(
                 runtime,
                 runtime_ref,
                 image,
+                firmware,
                 ts,
                 ts,
             ),

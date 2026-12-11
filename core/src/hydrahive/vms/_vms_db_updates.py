@@ -60,6 +60,7 @@ def update_vm_config(
     disk_interface: str | None = None,
     machine_type: str | None = None,
     network_device: str | None = None,
+    firmware: str | None = None,
 ) -> None:
     """Konfig-Update für eine VM. Nur im stopped-State erlaubt — der Caller validiert.
     Sentinels (...) für optionale clear-zu-NULL."""
@@ -92,6 +93,9 @@ def update_vm_config(
     if network_device is not None:
         sets.append("network_device = ?")
         vals.append(network_device)
+    if firmware is not None:
+        sets.append("firmware = ?")
+        vals.append(firmware)
     vals.append(vm_id)
     with db() as conn:
         conn.execute(f"UPDATE vms SET {', '.join(sets)} WHERE vm_id = ?", vals)

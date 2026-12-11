@@ -19,6 +19,7 @@ class VMCreate(BaseModel):
     disk_interface: str = "virtio"
     machine_type: str = "q35"
     network_device: str = "virtio-net-pci"
+    firmware: str = "bios"
     node_id: str = Field(default="local", min_length=1, max_length=128)
     image: str | None = Field(default=None, max_length=255)
 
@@ -34,3 +35,4 @@ class VMUpdate(BaseModel):
     disk_interface: str | None = None
     machine_type: str | None = None
     network_device: str | None = None
+    firmware: str | None = None

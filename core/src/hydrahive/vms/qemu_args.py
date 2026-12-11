@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from hydrahive.settings import settings
+from hydrahive.vms import firmware as vmfw
 from hydrahive.vms.models import PassthroughDisk, VM
 
 
@@ -53,6 +54,7 @@ def build_qemu_args(vm: VM, vnc_port: int,
         "-device", "virtio-rng-pci",
         "-daemonize",
     ]
+    args += _firmware_args(vm)
     args += _disk_args(vm)
     args += _passthrough_disk_args(passthrough_disks or [])
 
@@ -79,6 +81,19 @@ def build_qemu_args(vm: VM, vnc_port: int,
         ]
 
     return args
+
+
+def _firmware_args(vm: VM) -> list[str]:
+    """UEFI: OVMF-CODE readonly + pro-VM-NVRAM als pflash. bios: nichts."""
+    if vm.firmware != "uefi":
+        return []
+    found = vmfw.find_ovmf()
+    if found is None:
+        raise vmfw.FirmwareError("ovmf_missing")
+    return [
+        "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={found[0]}",
+        "-drive", f"if=pflash,format=raw,unit=1,file={vmfw.nvram_path(vm.vm_id)}",
+    ]
 
 
 def _disk_args(vm: VM) -> list[str]:

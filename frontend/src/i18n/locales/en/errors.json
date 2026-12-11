@@ -239,5 +239,7 @@
   "pairing_code_invalid": "The pairing code is invalid, expired or already used.",
   "too_many_pairing_attempts": "Too many pairing attempts, please try again later.",
   "browser_key_not_found": "This paired browser does not exist.",
-  "browser_extension_missing": "The browser extension is not available on this server. Please ask the administrator."
+  "browser_extension_missing": "The browser extension is not available on this server. Please ask the administrator.",
+  "vm_firmware_invalid": "Invalid firmware '{{value}}' — allowed: bios, uefi",
+  "ovmf_missing": "UEFI firmware (OVMF) not found — install the \"ovmf\" package."
 }

@@ -1,6 +1,6 @@
 import { api } from "@/shared/api-client"
 import { useAuthStore } from "@/features/auth/useAuthStore"
-import type { DiskInterface, HostDisk, ImportJob, ISO, MachineType, NetworkDevice, PassthroughDisk, Snapshot, VM, VMCreateInput } from "./types"
+import type { DiskInterface, Firmware, HostDisk, ImportJob, ISO, MachineType, NetworkDevice, PassthroughDisk, Snapshot, VM, VMCreateInput } from "./types"
 
 export const vmsApi = {
   list: () => api.get<VM[]>("/vms"),
@@ -18,6 +18,7 @@ export const vmsApi = {
     disk_interface?: DiskInterface
     machine_type?: MachineType
     network_device?: NetworkDevice
+    firmware?: Firmware
   }) => api.patch<VM>(`/vms/${id}`, patch),
   remove: (id: string) => api.delete<void>(`/vms/${id}`),
   start: (id: string) => api.post<VM>(`/vms/${id}/start`, {}),
