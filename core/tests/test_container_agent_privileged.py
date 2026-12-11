@@ -69,6 +69,26 @@ def test_freigabe_gilt_auch_bei_host_geraeten_ohne_gilt_sperre(project, ct, monk
     assert g.check_text(EXEC, project) is None
 
 
+def test_admin_zuweisung_gibt_unsicheres_nicht_automatisch_frei(client, project, admin_headers, monkeypatch):
+    """Review #905 N1: Server-Gerät/raw.* nur per ausdrücklichem Klick mit sichtbarem Grund."""
+    _state(monkeypatch, cs.UNSAFE)
+    c = containers_db.create("admin", "hh-unsafe-zu", "debian/12")
+    try:
+        r = client.post(f"/api/projects/{project}/servers/assign", headers=admin_headers,
+                        json={"kind": "container", "id": c.container_id})
+        assert r.status_code == 200, r.text
+        assert containers_db.get(c.container_id).agent_privileged_ok is False
+    finally:
+        containers_db.delete(c.container_id)
+
+
+def test_umbenennen_setzt_freigabe_zurueck(project, ct):
+    """Review #905 N3: Agenten finden Container über den Namen – Umbenennen darf die Freigabe nicht mitnehmen."""
+    containers_db.set_agent_privileged_ok(ct.container_id, True)
+    containers_db.update_container_config(ct.container_id, name="hh-neuer-name")
+    assert containers_db.get(ct.container_id).agent_privileged_ok is False
+
+
 def test_admin_weist_zu_dann_automatisch_frei_sonst_nicht(client, project, admin_headers, auth_headers, monkeypatch):
     _state(monkeypatch, cs.PRIVILEGED)
     monkeypatch.setattr(g, "agent_type", lambda _aid: "project")

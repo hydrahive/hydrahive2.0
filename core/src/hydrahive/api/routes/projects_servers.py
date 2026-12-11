@@ -82,9 +82,12 @@ def assign_server(
             raise coded(409, "server_already_assigned", project_id=c.project_id)
         containers_db.set_project(req.id, project_id)
         if role == "admin":
-            # Weist ein HydraHive-Admin zu, ist das die bewusste Entscheidung – Agenten dürfen dann ohne weiteren Klick
-            # (Till 11.12.2026: „ohne dass ich hier was drücken muss“). Andere brauchen die Freigabe eines Admins.
-            containers_db.set_agent_privileged_ok(req.id, True)
+            # Weist ein HydraHive-Admin zu, dürfen Agenten ohne weiteren Klick (Till 11.12.2026: „ohne dass ich hier
+            # was drücken muss“) – auch bei privilegierten Containern. Durchgereichte Server-Geräte, raw.* oder eine
+            # fehlgeschlagene Prüfung bleiben gesperrt, bis der Admin sie mit sichtbarem Grund freigibt (Review #905 N1).
+            from hydrahive.tools import _container_safety as cs
+            if cs.check(c.name) != cs.UNSAFE:
+                containers_db.set_agent_privileged_ok(req.id, True)
     project_audit.log(project_id, username, "server_assigned",
                       target=f"{getattr(req.kind, 'value', req.kind)}:{req.id}")
     return {"ok": True}
