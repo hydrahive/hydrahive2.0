@@ -9,6 +9,7 @@ import pytest
 
 from hydrahive.containers import db as containers_db
 from hydrahive.containers.models import Container
+from hydrahive.tools import _container_safety
 from hydrahive.tools import _shell_guard as g
 
 PID = "proj-1"
@@ -28,6 +29,9 @@ def _db(monkeypatch):
     monkeypatch.setattr(containers_db, "list_for_project", lambda pid: assigned.get(pid, []))
     monkeypatch.delenv("HH_PROTECTED_CONTAINERS", raising=False)
     monkeypatch.setattr(g, "agent_type", lambda _aid: "project")
+    # E1-Sicherheitsprüfung (live, _container_safety.is_unsafe): "ct" ist sauber (kein privileged, kein
+    # Host-Disk-Gerät) – ohne Mock würde ein echtes `incus config show` versucht.
+    monkeypatch.setattr(_container_safety, "is_unsafe", lambda name: name != "ct")
 
 
 D1_ERLAUBT = [

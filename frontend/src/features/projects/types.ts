@@ -92,6 +92,10 @@ export interface ProjectServer {
   disk_gb?: number
   // Container-only
   image?: string
+  /** Admin hat Agenten diesen privilegierten Container erlaubt (gilt bis zur nächsten Zuweisungsänderung). */
+  agent_privileged_ok?: boolean
+  /** Live-Prüfung für Projekt-Agenten: ok | privileged | unsafe (nur bei zugewiesenen Containern). */
+  agent_safety?: "ok" | "privileged" | "unsafe"
 }
 
 export type MountState = "unmounted" | "mounting" | "mounted" | "error"

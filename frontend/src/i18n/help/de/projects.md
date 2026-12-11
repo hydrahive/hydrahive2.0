@@ -39,6 +39,15 @@ Ist das Panel eingeklappt, sind auch die Aktionen verborgen. Sie stehen bewusst 
 - **Sessions** — vollständige Projekt-Sessionliste; Klick öffnet die Werkstatt
 - **Audit** — Aktivitäten nach Aktion und Benutzer filtern
 
+## Testcontainer für Agenten
+
+Weist du dem Projekt unter **Server** einen Container zu, darf der Projekt-Agent dort selbst arbeiten: Befehle ausführen, Pakete installieren, Dateien hoch- und herunterladen, den Container starten und stoppen. Anlegen, Löschen und Umkonfigurieren laufen über die Oberfläche, nicht über den Agenten. Fragt der Agent, was er darf, nutzt er das Werkzeug **projekt_rechte**.
+
+- Unter jedem zugewiesenen Container steht, ob Agenten ihn bedienen dürfen.
+- **Privilegiert – für Agenten gesperrt:** In einem privilegierten Container ist root dasselbe wie root auf dem Server. Ein HydraHive-Admin kann ihn mit **Für Agenten freigeben** trotzdem erlauben. Die Freigabe fällt weg, sobald der Container aus dem Projekt entfernt oder einem anderen zugewiesen wird. Besser ist ein neuer, unprivilegierter Container (Standard beim Anlegen).
+- **Reicht Server-Geräte durch:** Container mit durchgereichten Ordnern, Sockets, USB- oder GPU-Geräten oder `raw.*`-Einstellungen sind für Agenten immer gesperrt. Portfreigaben sind erlaubt.
+- Geschützte HydraHive-Container (zum Beispiel für Sprache oder Telefonie) sind für Agenten nie freigegeben.
+
 ## Testseite
 
 Ein Projekt-Agent kann eine Webseite für dich starten, die du im Browser ausprobierst. Sag ihm zum Beispiel: „Bau mir eine Testinstallation, die ich ausprobieren kann.“
@@ -85,6 +94,7 @@ Auf kleinen Displays erscheint die Navigation in einem rechten Drawer.
 - **„Link ist abgelaufen“ oder „Sitzung abgelaufen“:** Im Projekt noch einmal **Testseite öffnen** klicken. Der Link gilt 60 Sekunden.
 - **Neuer Tab bleibt leer oder wird blockiert:** Pop-ups für HydraHive erlauben und noch einmal klicken.
 - **Mount oder Server fehlt:** Nur verfügbare und für dich erlaubte Ressourcen werden angeboten.
+- **Agent sagt, er darf nicht in den Container:** Unter **Server** nachsehen, was beim Container steht. Bei „Privilegiert“ freigeben (Admin) oder einen unprivilegierten Container zuweisen.
 
 ## Tipp
 
