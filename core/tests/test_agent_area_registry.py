@@ -76,7 +76,8 @@ def test_kernbereiche_ohne_module():
     areas = all_areas("de")
     assert len(areas) >= 26 and {a["id"] for a in areas} >= {"files_read", "shell", "home_control"}
     shell = next(a for a in areas if a["id"] == "shell")
-    assert shell["source"] == "core" and shell["tools"] == ["shell_exec"] and shell["name"] == "Befehle ausführen"
+    assert shell["source"] == "core" and shell["tools"] == ["projekt_rechte", "shell_exec"] \
+        and shell["name"] == "Befehle ausführen"
     assert set(shell) >= {"id", "group", "name", "sentence", "marks", "tools", "source"}
     assert next(a for a in all_areas("en") if a["id"] == "shell")["name"] == "Run commands"
 
