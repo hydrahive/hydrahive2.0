@@ -259,6 +259,18 @@ def check_text(cmd: str, project_id: str | None = None, inside: bool = False) ->
     return None
 
 
+def description_text() -> str:
+    """Satz für die `shell_exec`-Werkzeugbeschreibung (tools/shell.py) — EINE Quelle der Wahrheit mit der
+    Laufzeit (hydrahive2-modules/ziele/testbetrieb-projektagenten.md, E1/T03): zitiert `_incus_allow.RULE_TEXT`
+    statt den Satz ein zweites Mal von Hand zu schreiben, damit Beschreibung und Prüfung nie auseinanderlaufen."""
+    return (
+        "Für Projekt-Agenten und Spezialisten gesperrt (Ablehnung ohne Ausführung): fremde Rechner "
+        "(ssh/scp/rsync host:), sudo/su außerhalb eines zugewiesenen Containers, `docker exec/cp` und "
+        "Geheimnis-Dateien (/etc/hydrahive2, .ssh, /proc/*/environ). " + _incus_allow.RULE_TEXT +
+        " Brauchst du etwas anderes: als Blocker melden."
+    )
+
+
 def agent_type(agent_id: str) -> str | None:
     try:
         from hydrahive.agents import config as agent_config
