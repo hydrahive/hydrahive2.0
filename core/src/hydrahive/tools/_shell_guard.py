@@ -14,18 +14,28 @@ Gesperrt für Agent-Typ `project` und `specialist` (Master/Buddy bleibt frei):
 1. Fremde Rechner: ssh, scp, sftp, sshpass, autossh, slogin, mosh, telnet, rsh;
    nc/ncat/socat mit Ziel; rsync/rclone mit `host:`-Ziel. Git über SSH-URL bleibt
    erlaubt (Transport, kein Shell-Zugang).
-2. Rechte-Ausweitung: sudo, doas, su, pkexec, runuser, nsenter, chroot, setpriv;
-   docker/podman/incus/lxc exec|run|shell|attach|console. Ausnahme (Ziel agent-ziel-zugriff, 05.12.2026):
-   `incus|lxc exec <name>` in einen Container, der dem Projekt des Laufs zugewiesen ist (fester Name, lokal,
-   nicht geschützt, `--` direkt hinter dem Namen); der Befehl im Container läuft weiter durch alle Prüfungen außer
-   der Download-/Install-Sperre (ziele/agent-incus-exec-installieren.md: die schützt den Host, der Container ist
-   die Sandbox). Was die Host-Shell selbst tut, bleibt geprüft: Pipes von/zu dem Container-Befehl (für die
-   Ketten-Prüfung zählt sein innerer Befehl), Umleitungen `> datei` und `<( )` außerhalb von Quotes.
-   Ebenso gelten dort su/sudo/doas/runuser/setpriv nicht als Rechte-Ausweitung (ziele/agent-incus-exec-su.md: im
-   Container ist der Agent ohnehin root); der damit gestartete Befehl wird geprüft. nsenter/chroot/pkexec bleiben.
-   Damit derselbe Name nicht auf eine andere Instanz zeigt, sind gesperrt: Umgebungsvariablen der Incus-Client-
-   Konfiguration (INCUS_*, LXD_*, HOME, XDG_CONFIG_HOME) im selben Befehl, `incus|lxc remote|alias …` außer
-   `list`, `project switch` und die Client-Konfiguration unter ~/.config/incus|lxc.
+2. Rechte-Ausweitung: sudo, doas, su, pkexec, runuser, nsenter, chroot, setpriv; `docker exec|run|shell|
+   attach|console|cp` (Docker-Container sind nicht im Inventar, siehe E5 im Zieldokument). Für
+   incus/lxc gilt seit Etappe E1 (hydrahive2-modules/ziele/testbetrieb-projektagenten.md) eine
+   ALLOWLIST statt einer Denylist – siehe `_incus_allow.py`:
+   - `exec` in einen Container, der dem Projekt des Laufs zugewiesen ist (fester Name, lokal, nicht
+     geschützt, nicht privilegiert, kein Host-Disk-Gerät, `--` direkt hinter dem Namen); der Befehl im
+     Container läuft weiter durch alle Prüfungen außer der Download-/Install-Sperre
+     (ziele/agent-incus-exec-installieren.md: die schützt den Host, der Container ist die Sandbox). Was
+     die Host-Shell selbst tut, bleibt geprüft: Pipes von/zu dem Container-Befehl (für die Ketten-Prüfung
+     zählt sein innerer Befehl), Umleitungen `> datei` und `<( )` außerhalb von Quotes. Ebenso gelten dort
+     su/sudo/doas/runuser/setpriv nicht als Rechte-Ausweitung (ziele/agent-incus-exec-su.md: im Container
+     ist der Agent ohnehin root); der damit gestartete Befehl wird geprüft. nsenter/chroot/pkexec bleiben.
+   - `file push|pull`, `info`, `list`, `start|stop|restart`, `config show` ebenfalls nur am zugewiesenen,
+     nicht privilegierten Container ohne Host-Disk-Gerät (`list` ohne Ziel frei).
+   - GESPERRT, auch am eigenen Container: `launch`, `init`, `copy`, `delete`, `config set/device/edit/
+     unset`, `profile`, `storage`, `network`, `move`, `rename`, `snapshot`, `publish`, `export`. Anlegen
+     und Löschen laufen über die Oberfläche (bewusste Abweichung von `ziele/projekt-testumgebung.md` §1,
+     die `launch/start/delete` noch erlaubte — ein frisch angelegter Container ist ohnehin nicht im
+     Inventar, `launch -c security.privileged=true` war genau das Sicherheitsloch).
+   Damit derselbe Name nicht auf eine andere Instanz zeigt, sind gesperrt: Umgebungsvariablen der Incus-
+   Client-Konfiguration (INCUS_*, LXD_*, HOME, XDG_CONFIG_HOME) im selben Befehl, `incus|lxc remote|
+   alias …` außer `list`, `project switch` und die Client-Konfiguration unter ~/.config/incus|lxc.
 3. Geheimnisse: /etc/hydrahive2, .ssh, /var/lib/hydrahive2/{.ssh*,credentials},
    /proc/*/environ, /etc/shadow|sudoers, pg_mirror.dsn, users.json, .netrc/.pgpass,
    *.pem/*.key.
@@ -39,8 +49,11 @@ from __future__ import annotations
 import os
 import re
 
+from hydrahive.tools import _incus_allow
 from hydrahive.tools import _shell_guard_downloads as _dl
-from hydrahive.tools._container_exec import _host_substitution, protected_containers
+from hydrahive.tools._container_assign import CT_NAME as _CT_NAME
+from hydrahive.tools._container_assign import assigned as _assigned
+from hydrahive.tools._container_exec import _host_substitution
 from hydrahive.tools._shell_heredoc import strip_heredocs
 from hydrahive.tools._shell_lex import mask_quotes, split_top_level, words
 
@@ -52,15 +65,13 @@ _COPY_REMOTE = frozenset({"rsync", "rclone"})
 _ESCALATE = frozenset({"sudo", "doas", "su", "pkexec", "runuser", "nsenter", "chroot", "setpriv"})
 _SWITCH_USER = frozenset({"sudo", "doas", "su", "runuser", "setpriv"})   # im zugewiesenen Container erlaubt
 _SWITCH_MAX_ARGS = 64      # mehr Wörter hinter su/sudo im Container: abgelehnt (Laufzeit der Prüfung, Review #886)
-_CONTAINER = frozenset({"docker", "podman", "incus", "lxc", "nerdctl"})
-_CONTAINER_SUBCMDS = frozenset({"exec", "run", "shell", "attach", "console"})
+_CONTAINER = frozenset({"docker", "podman", "nerdctl"})          # incus/lxc: eigene Allowlist unten
+_CONTAINER_SUBCMDS = frozenset({"exec", "run", "shell", "attach", "console", "cp"})
 _WRAPPERS = frozenset({"env", "nice", "nohup", "time", "timeout", "command", "exec", "xargs", "stdbuf", "ionice"})
 _SHELLS = frozenset({"bash", "sh", "zsh", "dash"})
 _EXEC_CLIS = frozenset({"incus", "lxc"})
 _EXEC_VALUE_OPTS = frozenset({"--cwd", "--env", "--group", "--user", "--mode"})   # wie _container_exec, ohne --project
 _EXEC_FLAGS = frozenset({"-t", "-T", "-n", "--force-interactive", "--force-noninteractive", "--disable-stdin"})
-_ALWAYS_PROTECTED = frozenset({"flowki"})
-_CT_NAME = re.compile(r"[a-zA-Z][a-zA-Z0-9-]{0,62}")                     # = containers/models.NAME_RE
 _CLIENT_ENV = re.compile(r"(?<![\w$])(?:INCUS_\w*|LXD_\w*|LXC_\w*|HOME|XDG_CONFIG_HOME)=|\bunset\s+(?:INCUS|LXD|LXC|HOME|XDG)")
 
 _REMOTE_SPEC = re.compile(r"^(?:[\w.\-]+@)?[\w.\-]+:(?!//)")
@@ -130,32 +141,24 @@ def _exec_split(rest: list[str]) -> tuple[str, list[str]] | None:
     return rest[i], rest[i + 2:]
 
 
-def _assigned(name: str, project_id: str | None) -> bool:
-    """Dem Projekt zugewiesen (Incus-Instanzname = Container.name, containers/lifecycle.py), lokal, nicht geschützt.
-    Ohne Projekt oder bei DB-Fehler: nein (fail-closed)."""
-    if not project_id or name in protected_containers() or name in _ALWAYS_PROTECTED:
-        return False
-    try:
-        from hydrahive.containers import db as containers_db
-        return any(c.name == name and (c.node_id or "local") == "local"
-                   for c in containers_db.list_for_project(project_id))
-    except Exception:
-        return False
-
-
 def _exec_reason(seg: str, cmd: str, rest: list[str], project_id: str | None) -> str | None:
-    """`incus|lxc exec` in einen zugewiesenen Container: Sperrgrund des Befehls im Container, sonst Ablehnung."""
+    """`incus|lxc exec` in einen zugewiesenen, sicheren Container: Sperrgrund des Befehls im Container,
+    sonst Ablehnung. `safe=True`: zusätzlich live geprüft (nicht privilegiert, kein Host-Disk-Gerät)."""
     split = _exec_split(rest)
-    if split and _assigned(split[0], project_id) and not _host_substitution(seg):
+    if split and _assigned(split[0], project_id, safe=True) and not _host_substitution(seg):
         return _words_reason(_skip_wrappers(split[1]), project_id, inside=True) if split[1] else None
     return (f"`{cmd} exec` ist für Projekt-Agenten und Spezialisten nur in Containern erlaubt, die dem Projekt "
-            "zugewiesen sind (fester Name ohne `$`, Glob, `remote:` oder `--project`; keine geschützten Container)")
+            "zugewiesen sind (fester Name ohne `$`, Glob, `remote:` oder `--project`; nicht privilegiert, "
+            "kein Host-Disk-Gerät, keine geschützten Container)")
 
 
 def _segment_reason(seg: str, project_id: str | None = None, inside: bool = False) -> str | None:
     ws = _command_words(seg)
-    if ws and _base(ws[0]) in _EXEC_CLIS and ws[1:2] == ["exec"]:
-        return _exec_reason(seg, _base(ws[0]), ws[1:], project_id)
+    if ws and _base(ws[0]) in _EXEC_CLIS and ws[1:2]:
+        cmd, sub, rest = _base(ws[0]), ws[1], ws[2:]
+        if sub == "exec":
+            return _exec_reason(seg, cmd, ws[1:], project_id)
+        return _incus_allow.reason(cmd, sub, rest, project_id)
     return _words_reason(ws, project_id, inside)
 
 
