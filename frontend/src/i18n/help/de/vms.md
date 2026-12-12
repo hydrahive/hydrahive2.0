@@ -27,6 +27,8 @@ eigenes Betriebssystem, eigenes Netzwerk — komplett getrennt vom Host.
 - **Snapshot** — ein eingefrorener Zustand der VM, zu dem du später zurückkehren
   kannst (praktisch vor riskanten Änderungen).
 - **Bridged / Isoliert** — die Netzwerk-Betriebsart (siehe unten).
+- **Firmware (BIOS / UEFI)** — wie die VM startet. **BIOS** ist der klassische Standard. **UEFI** brauchen moderne
+  Images, zum Beispiel Home Assistant OS, viele Cloud-/OVA-Abbilder und Windows 11.
 - **VNC-Konsole** — der Bildschirm der VM, im Browser bedienbar.
 
 ## Schritt-für-Schritt: erste VM erstellen
@@ -45,9 +47,9 @@ eigenes Betriebssystem, eigenes Netzwerk — komplett getrennt vom Host.
    - **Bridged (br0)** — die VM bekommt eine eigene IP aus deinem LAN (wie ein
      echtes Gerät im Netz).
    - **Isoliert** — kein Netzwerkzugang (maximal abgeschottet).
-6. Optional **Disk-Interface / Machine-Type / Network-Device** anpassen
+6. Optional **Disk-Interface / Machine-Type / Firmware / Network-Device** anpassen
    (Standardwerte passen meist; `virtio` = schnellste Performance unter KVM,
-   `sata` = kompatibler für ältere Gast-Systeme).
+   `sata` = kompatibler für ältere Gast-Systeme; **UEFI** nur wählen, wenn das Image es braucht).
 7. **VM erstellen**.
 8. **Start** klicken → dann **Konsole**, um das Betriebssystem im Browser zu
    installieren/bedienen.
@@ -69,6 +71,9 @@ eigenes Betriebssystem, eigenes Netzwerk — komplett getrennt vom Host.
 - **VM startet nicht / bootet ins Leere** — Bei „Leere Disk" fehlt ein System;
   mit einer ISo booten oder eine importierte Disk verwenden. Das QEMU-Log gibt
   Hinweise.
+- **VM bootet nicht (schwarzer Bildschirm, „no bootable device“)** — Bei Images aus OVA/Cloud oder von Home Assistant OS
+  die **Firmware** auf **UEFI** umstellen (VM stoppen, bearbeiten, starten). Meldet die VM „UEFI-Firmware (OVMF)
+  nicht gefunden“, auf dem Server das Paket `ovmf` installieren.
 - **Keine Netzwerkverbindung in der VM** — Netzwerk steht auf **Isoliert**; auf
   **Bridged** umstellen, wenn die VM ins Netz soll.
 - **Konsole bleibt schwarz** — VM läuft evtl. noch nicht oder ist schon
