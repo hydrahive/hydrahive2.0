@@ -122,6 +122,8 @@ den Namen beim Nachtragen aus der Bestandsliste entfernen.
 | `HH_TOOL_CONFIRM_TIMEOUT_CHAT` | `0` | `core/src/hydrahive/settings/_services.py` | — | Beschreibung fehlt |
 | `HH_UPDATE_CHECK_ENABLED` | `'true'` | `core/src/hydrahive/settings/_services.py`<br>`core/src/hydrahive/settings/editable.py` | `update_check_enabled` | Beschreibung fehlt |
 | `HH_VMS_BRIDGE` | `'br0'` | `core/src/hydrahive/settings/_infra.py` | — | Beschreibung fehlt |
+| `HH_VMS_OVMF_CODE` | `''` | `core/src/hydrahive/vms/firmware.py` | — | Pfad zur UEFI-Firmware-Datei (OVMF_CODE) für VMs mit Firmware UEFI. Ohne Angabe sucht der Kern in den üblichen Verzeichnissen der Distributionen. Nur zusammen mit HH_VMS_OVMF_VARS wirksam. |
+| `HH_VMS_OVMF_VARS` | `''` | `core/src/hydrahive/vms/firmware.py` | — | Pfad zur Vorlage der UEFI-Variablen (OVMF_VARS) für VMs mit Firmware UEFI. Jede VM bekommt davon beim ersten Start eine eigene Kopie. Nur zusammen mit HH_VMS_OVMF_CODE wirksam. |
 | `HH_WA_BRIDGE_PORT` | `'8767'` | `core/src/hydrahive/settings/_services.py` | — | Beschreibung fehlt |
 | `HH_WA_ENABLED` | `'1'` | `core/src/hydrahive/settings/_services.py` | — | Beschreibung fehlt |
 | `HH_WEBMIN_CREDENTIAL` | Geheimnis | `core/src/hydrahive/settings/_infra.py` | — | Beschreibung fehlt |
