@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import type { CSSProperties } from "react"
 import { HardDrive, Loader2, Plus, Save, Trash2, X } from "lucide-react"
 import { rgbFor } from "@/shared/colors"
-import type { DiskInterface, HostDisk, ISO, MachineType, NetworkDevice, PassthroughDisk, VM } from "./types"
+import type { DiskInterface, Firmware, HostDisk, ISO, MachineType, NetworkDevice, PassthroughDisk, VM } from "./types"
 import { vmsApi } from "./api"
 import { useAuthStore } from "@/features/auth/useAuthStore"
 import { useDialog } from "@/shared/dialog/useDialog"
@@ -28,6 +28,7 @@ export function EditVMDialog({ vm, onClose, onSaved }: Props) {
   const [diskInterface, setDiskInterface] = useState<DiskInterface>(vm.disk_interface)
   const [machineType, setMachineType] = useState<MachineType>(vm.machine_type)
   const [networkDevice, setNetworkDevice] = useState<NetworkDevice>(vm.network_device)
+  const [firmware, setFirmware] = useState<Firmware>(vm.firmware ?? "bios")
   const [isos, setIsos] = useState<ISO[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +59,8 @@ export function EditVMDialog({ vm, onClose, onSaved }: Props) {
     iso !== (vm.iso_filename ?? "") ||
     diskInterface !== vm.disk_interface ||
     machineType !== vm.machine_type ||
-    networkDevice !== vm.network_device
+    networkDevice !== vm.network_device ||
+    firmware !== (vm.firmware ?? "bios")
 
   async function submit() {
     if (!validName) { setError(t("edit.error_name_invalid")); return }
@@ -81,6 +83,7 @@ export function EditVMDialog({ vm, onClose, onSaved }: Props) {
       if (diskInterface !== vm.disk_interface) patch.disk_interface = diskInterface
       if (machineType !== vm.machine_type) patch.machine_type = machineType
       if (networkDevice !== vm.network_device) patch.network_device = networkDevice
+      if (firmware !== (vm.firmware ?? "bios")) patch.firmware = firmware
       await vmsApi.update(vm.vm_id, patch)
       onSaved()
     } catch (e) {
@@ -169,6 +172,15 @@ export function EditVMDialog({ vm, onClose, onSaved }: Props) {
             <p className="text-[10px] text-zinc-500 mt-0.5">
               Bei <code className="font-mono">cannot read MOS</code> (FreeBSD-ZFS) oder Boot-Hängern alter Gäste auf <code className="font-mono">pc</code> umstellen.
             </p>
+          </Field>
+          <Field label={t("create.field_firmware")}>
+            <select value={firmware}
+              onChange={(e) => setFirmware(e.target.value as Firmware)}
+              disabled={!editable}
+              className="w-full px-2 py-1 rounded-md bg-zinc-950 border border-white/[8%] text-xs text-zinc-200 disabled:opacity-50">
+              <option value="bios">BIOS</option>
+              <option value="uefi">UEFI</option>
+            </select>
           </Field>
           <Field label={t("edit.field_network_device")}>
             <select value={networkDevice}

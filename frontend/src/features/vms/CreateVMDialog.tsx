@@ -6,7 +6,7 @@ import { rgbFor } from "@/shared/colors"
 import { nodesApi } from "@/features/nodes/api"
 import { isPlaceableStatus } from "@/features/nodes/NodeStatusBadge"
 import type { ComputeNode } from "@/features/nodes/types"
-import type { DiskInterface, ImportJob, ISO, MachineType, NetworkDevice, NetworkMode, VMCreateInput } from "./types"
+import type { DiskInterface, Firmware, ImportJob, ISO, MachineType, NetworkDevice, NetworkMode, VMCreateInput } from "./types"
 import { vmsApi } from "./api"
 import { formatBytes } from "./format"
 import { Field, Slider, RadioCard } from "./_vmDialogHelpers"
@@ -34,6 +34,7 @@ export function CreateVMDialog({ onClose, onCreated }: Props) {
   const [diskInterface, setDiskInterface] = useState<DiskInterface>("virtio")
   const [machineType, setMachineType] = useState<MachineType>("q35")
   const [networkDevice, setNetworkDevice] = useState<NetworkDevice>("virtio-net-pci")
+  const [firmware, setFirmware] = useState<Firmware>("bios")
   const [isos, setIsos] = useState<ISO[]>([])
   const [imports, setImports] = useState<ImportJob[]>([])
   const [nodes, setNodes] = useState<ComputeNode[]>([])
@@ -83,6 +84,7 @@ export function CreateVMDialog({ onClose, onCreated }: Props) {
         disk_interface: diskInterface,
         machine_type: machineType,
         network_device: networkDevice,
+        firmware,
       }
       if (bootSrc === "import") (input as any).import_job_id = importJobId
       await vmsApi.create(input)
@@ -205,6 +207,15 @@ export function CreateVMDialog({ onClose, onCreated }: Props) {
                 title="q35" desc={t("create.machine_q35_desc")} />
               <RadioCard active={machineType === "pc"} onClick={() => setMachineType("pc")}
                 title="pc (i440FX)" desc={t("create.machine_pc_desc")} />
+            </div>
+          </Field>
+          <Field
+            label={t("create.field_firmware")}>
+            <div className="grid grid-cols-2 gap-2">
+              <RadioCard active={firmware === "bios"} onClick={() => setFirmware("bios")}
+                title="BIOS" desc="Legacy" />
+              <RadioCard active={firmware === "uefi"} onClick={() => setFirmware("uefi")}
+                title="UEFI" desc="OVMF" />
             </div>
           </Field>
           <Field

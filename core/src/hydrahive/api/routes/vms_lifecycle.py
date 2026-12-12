@@ -26,12 +26,14 @@ from hydrahive.api.routes._vms_helpers import (
 from hydrahive.api.middleware import users
 from hydrahive.vms import db as vmdb
 from hydrahive.vms import disk as vmdisk
+from hydrahive.vms import firmware as vmfirmware
 from hydrahive.vms import execution as vmexec
 from hydrahive.vms import import_job as vmimport
 from hydrahive.vms import lifecycle
 from hydrahive.vms import remote as vmremote
 from hydrahive.vms.models import (
     DISK_INTERFACES,
+    FIRMWARES,
     IMAGE_RE,
     MACHINE_TYPES,
     NAME_RE,
@@ -110,6 +112,8 @@ async def create_vm(
         raise coded(status.HTTP_400_BAD_REQUEST, "vm_machine_type_invalid", value=body.machine_type)
     if body.network_device not in NETWORK_DEVICES:
         raise coded(status.HTTP_400_BAD_REQUEST, "vm_network_device_invalid", value=body.network_device)
+    if body.firmware not in FIRMWARES:
+        raise coded(status.HTTP_400_BAD_REQUEST, "vm_firmware_invalid", value=body.firmware)
     if vmdb.name_taken(user, body.name):
         raise coded(status.HTTP_409_CONFLICT, "vm_name_taken")
 
@@ -129,6 +133,7 @@ async def create_vm(
         disk_interface=body.disk_interface,
         machine_type=body.machine_type,
         network_device=body.network_device,
+        firmware=body.firmware,
         node_id=body.node_id,
     )
     try:
@@ -186,6 +191,8 @@ async def update_vm(
         raise coded(status.HTTP_400_BAD_REQUEST, "vm_machine_type_invalid", value=req.machine_type)
     if req.network_device is not None and req.network_device not in NETWORK_DEVICES:
         raise coded(status.HTTP_400_BAD_REQUEST, "vm_network_device_invalid", value=req.network_device)
+    if req.firmware is not None and req.firmware not in FIRMWARES:
+        raise coded(status.HTTP_400_BAD_REQUEST, "vm_firmware_invalid", value=req.firmware)
 
     iso_kw: dict = {}
     if req.clear_iso:
@@ -215,6 +222,7 @@ async def update_vm(
         disk_interface=req.disk_interface,
         machine_type=req.machine_type,
         network_device=req.network_device,
+        firmware=req.firmware,
         **iso_kw,
     )
     return serialize(vmdb.get_vm(vm_id))
@@ -234,4 +242,5 @@ async def delete_vm(vm_id: str, auth: Annotated[tuple[str, str], Depends(require
     if vm.actual_state in ("running", "starting"):
         await lifecycle.shutdown(vm_id, hard=True)
     vmdisk.remove_qcow2(vm_id)
+    vmfirmware.remove_nvram(vm_id)
     vmdb.delete_vm(vm_id)

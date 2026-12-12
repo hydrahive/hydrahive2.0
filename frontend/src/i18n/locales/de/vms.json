@@ -110,7 +110,8 @@
     "machine_pc_desc": "Kompatibel, FreeBSD/XP/alt",
     "netdev_hint": "virtio-net-pci = schnell (Default). e1000 = Intel-NIC, in fast jedem Gast-OS unterstützt — für Imports ohne virtio-Treiber.",
     "netdev_virtio_desc": "Schnell, Default",
-    "netdev_e1000_desc": "Intel-Treiber, kompatibel"
+    "netdev_e1000_desc": "Intel-Treiber, kompatibel",
+    "field_firmware": "Firmware"
   },
   "edit": {
     "error_name_invalid": "Name: 1-32 Zeichen, beginnt mit Buchstabe, nur a-z A-Z 0-9 -",

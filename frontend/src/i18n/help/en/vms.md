@@ -26,6 +26,8 @@ own network — fully separated from the host.
 - **Snapshot** — a frozen state of the VM you can return to later (handy before
   risky changes).
 - **Bridged / Isolated** — the network mode (see below).
+- **Firmware (BIOS / UEFI)** — how the VM boots. **BIOS** is the classic default. Modern images need **UEFI**, for example
+  Home Assistant OS, many cloud/OVA images and Windows 11.
 - **VNC console** — the VM's screen, usable in the browser.
 
 ## Step by step: create your first VM
@@ -42,9 +44,9 @@ own network — fully separated from the host.
 5. Choose the **network**:
    - **Bridged (br0)** — the VM gets its own IP from your LAN (like a real device).
    - **Isolated** — no network access (maximally sealed off).
-6. Optionally adjust **disk interface / machine type / network device** (defaults
+6. Optionally adjust **disk interface / machine type / firmware / network device** (defaults
    usually fit; `virtio` = fastest under KVM, `sata` = more compatible for older
-   guests).
+   guests; only pick **UEFI** if the image needs it).
 7. **Create VM**.
 8. Click **Start** → then **Console** to install/operate the OS in the browser.
 
@@ -64,6 +66,9 @@ own network — fully separated from the host.
   first, then create the VM.
 - **VM won't start / boots into nothing** — With "blank disk" there's no system;
   boot from an ISO or use an imported disk. The QEMU log gives hints.
+- **VM does not boot (black screen, "no bootable device")** — For OVA/cloud images or Home Assistant OS, switch
+  **Firmware** to **UEFI** (stop the VM, edit, start). If it says "UEFI firmware (OVMF) not found", install the
+  `ovmf` package on the server.
 - **No network in the VM** — Network is set to **Isolated**; switch to **Bridged**
   if the VM should reach the network.
 - **Console stays black** — VM may not be running yet or already shut down; check

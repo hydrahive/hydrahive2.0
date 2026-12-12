@@ -4,6 +4,7 @@ export type NetworkMode = "bridged" | "isolated"
 export type DiskInterface = "virtio" | "sata" | "ide"
 export type MachineType = "q35" | "pc"
 export type NetworkDevice = "virtio-net-pci" | "e1000"
+export type Firmware = "bios" | "uefi"
 
 export interface VM {
   vm_id: string
@@ -19,6 +20,7 @@ export interface VM {
   disk_interface: DiskInterface
   machine_type: MachineType
   network_device: NetworkDevice
+  firmware: Firmware
   desired_state: DesiredState
   actual_state: ActualState
   pid: number | null
@@ -93,6 +95,7 @@ export interface VMCreateInput {
   disk_interface?: DiskInterface
   machine_type?: MachineType
   network_device?: NetworkDevice
+  firmware?: Firmware
   node_id?: string
   image?: string | null
 }

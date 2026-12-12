@@ -15,6 +15,7 @@ from hydrahive.vms.db import get_vm, update_vm_state
 from hydrahive.vms import passthrough as pt
 from hydrahive.vms.models import VM
 from hydrahive.vms.ports import allocate_vnc_port
+from hydrahive.vms import firmware as vmfw
 from hydrahive.vms.qemu_args import build_qemu_args, ensure_dirs
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,12 @@ async def start(vm_id: str) -> None:
     update_vm_state(
         vm_id, desired="running", actual="starting", vnc_port=port, vnc_token=token, error_code=None, error_params=None
     )
+
+    try:
+        vmfw.ensure_nvram(vm)
+    except vmfw.FirmwareError as e:
+        update_vm_state(vm_id, actual="error", error_code=e.code, error_params=e.params)
+        raise VMLifecycleError(e.code, **e.params)
 
     passthrough_disks = pt.list_for_vm(vm_id)
     args = build_qemu_args(vm, port, passthrough_disks)

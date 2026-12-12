@@ -12,7 +12,9 @@
     "HH_PG_MIRROR_DSN": "Verbindungsangabe für den optionalen PostgreSQL-Spiegel. Nur wenn sie gesetzt ist, initialisiert der Kern den Spiegel beim Start.",
     "HH_PREVIEW_PROXY_PORT": "Port der nginx-Durchreiche für die Projekt-Testseite (Standard 8445). Installer-Variable: eine Änderung braucht update.sh.",
     "HH_PREVIEW_PUBLIC": "Testseite öffentlich zugänglich (1/0, Standard 0 = nur Heimnetz/Tailscale/dieser Rechner). Auch öffentlich nur mit Ticket + Cookie für Projekt-Mitglieder. Wirkt sofort.",
-    "HH_SECRET_KEY": "Signaturschlüssel, den die API zum Ausstellen und Prüfen von JWTs nutzt. Die Einstellung ist für die JWT-Authentifizierung erforderlich."
+    "HH_SECRET_KEY": "Signaturschlüssel, den die API zum Ausstellen und Prüfen von JWTs nutzt. Die Einstellung ist für die JWT-Authentifizierung erforderlich.",
+    "HH_VMS_OVMF_CODE": "Pfad zur UEFI-Firmware-Datei (OVMF_CODE) für VMs mit Firmware UEFI. Ohne Angabe sucht der Kern in den üblichen Verzeichnissen der Distributionen. Nur zusammen mit HH_VMS_OVMF_VARS wirksam.",
+    "HH_VMS_OVMF_VARS": "Pfad zur Vorlage der UEFI-Variablen (OVMF_VARS) für VMs mit Firmware UEFI. Jede VM bekommt davon beim ersten Start eine eigene Kopie. Nur zusammen mit HH_VMS_OVMF_CODE wirksam."
   },
   "legacy_undocumented": [
     "HH_AGENTLINK_AGENT_ID",

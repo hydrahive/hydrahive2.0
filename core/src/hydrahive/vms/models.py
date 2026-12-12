@@ -15,6 +15,8 @@ MACHINE_TYPES: tuple[str, ...] = ("q35", "pc")
 NetworkDevice = Literal["virtio-net-pci", "e1000"]
 NETWORK_DEVICES: tuple[str, ...] = ("virtio-net-pci", "e1000")
 VMRuntime = Literal["qemu", "incus"]
+Firmware = Literal["bios", "uefi"]
+FIRMWARES: tuple[str, ...] = ("bios", "uefi")
 
 
 @dataclass
@@ -47,6 +49,7 @@ class VM:
     runtime: VMRuntime = "qemu"
     runtime_ref: str | None = None
     image: str | None = None
+    firmware: Firmware = "bios"
 
 
 @dataclass
