@@ -210,13 +210,12 @@ export function CreateVMDialog({ onClose, onCreated }: Props) {
             </div>
           </Field>
           <Field
-            label={t("create.field_firmware")}
-            hint={t("create.firmware_hint")}>
+            label={t("create.field_firmware")}>
             <div className="grid grid-cols-2 gap-2">
               <RadioCard active={firmware === "bios"} onClick={() => setFirmware("bios")}
-                title="BIOS" desc={t("create.firmware_bios_desc")} />
+                title="BIOS" desc="Legacy" />
               <RadioCard active={firmware === "uefi"} onClick={() => setFirmware("uefi")}
-                title="UEFI" desc={t("create.firmware_uefi_desc")} />
+                title="UEFI" desc="OVMF" />
             </div>
           </Field>
           <Field

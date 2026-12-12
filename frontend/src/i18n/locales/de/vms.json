@@ -111,10 +111,7 @@
     "netdev_hint": "virtio-net-pci = schnell (Default). e1000 = Intel-NIC, in fast jedem Gast-OS unterstützt — für Imports ohne virtio-Treiber.",
     "netdev_virtio_desc": "Schnell, Default",
     "netdev_e1000_desc": "Intel-Treiber, kompatibel",
-    "field_firmware": "Firmware",
-    "firmware_hint": "BIOS = klassisch (Default). UEFI = für Home Assistant OS, moderne Cloud-/OVA-Images und Windows 11.",
-    "firmware_bios_desc": "Klassisch, Default",
-    "firmware_uefi_desc": "Modern (OVMF)"
+    "field_firmware": "Firmware"
   },
   "edit": {
     "error_name_invalid": "Name: 1-32 Zeichen, beginnt mit Buchstabe, nur a-z A-Z 0-9 -",
@@ -129,10 +126,6 @@
     "field_network_device": "Network-Device",
     "disk_virtio_label": "virtio (schnell, Default)",
     "disk_sata_label": "sata (kompatibel, für importierte Images)",
-    "disk_ide_label": "ide (Legacy)",
-    "field_firmware": "Firmware",
-    "firmware_bios_label": "BIOS (klassisch, Default)",
-    "firmware_uefi_label": "UEFI (OVMF — z. B. Home Assistant OS)",
-    "firmware_hint": "Bootet die VM nicht (schwarzer Bildschirm, \"no bootable device\"), auf UEFI umstellen — Images aus OVA/Cloud brauchen das oft."
+    "disk_ide_label": "ide (Legacy)"
   }
 }

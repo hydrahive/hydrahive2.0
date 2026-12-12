@@ -173,15 +173,14 @@ export function EditVMDialog({ vm, onClose, onSaved }: Props) {
               Bei <code className="font-mono">cannot read MOS</code> (FreeBSD-ZFS) oder Boot-Hängern alter Gäste auf <code className="font-mono">pc</code> umstellen.
             </p>
           </Field>
-          <Field label={t("edit.field_firmware")}>
+          <Field label={t("create.field_firmware")}>
             <select value={firmware}
               onChange={(e) => setFirmware(e.target.value as Firmware)}
               disabled={!editable}
               className="w-full px-2 py-1 rounded-md bg-zinc-950 border border-white/[8%] text-xs text-zinc-200 disabled:opacity-50">
-              <option value="bios">{t("edit.firmware_bios_label")}</option>
-              <option value="uefi">{t("edit.firmware_uefi_label")}</option>
+              <option value="bios">BIOS</option>
+              <option value="uefi">UEFI</option>
             </select>
-            <p className="text-[10px] text-zinc-500 mt-0.5">{t("edit.firmware_hint")}</p>
           </Field>
           <Field label={t("edit.field_network_device")}>
             <select value={networkDevice}
