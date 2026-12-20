@@ -162,7 +162,22 @@ async def reset_embeddings(event_type: str | None = None) -> int:
                 timeout=300,
             )
     count = int(r.split()[-1])
+    await _reset_tails(event_type)
     return count
+
+
+async def _reset_tails(event_type: str | None) -> None:
+    """Fenster-Vektoren (event_embed_chunks) gehören zu den Kopf-Vektoren – gleiches Modell, gleicher Reset;
+    der Nachtrag baut sie neu. Fehlt die Tabelle, ist nichts zu tun."""
+    try:
+        async with _pool.acquire() as conn:
+            if event_type:
+                await conn.execute("DELETE FROM event_embed_chunks c USING events e WHERE e.id = c.event_id "
+                                   "AND e.event_type = $1", event_type, timeout=300)
+            else:
+                await conn.execute("DELETE FROM event_embed_chunks", timeout=300)
+    except Exception as e:  # noqa: BLE001
+        logger.info("Fenster-Vektoren nicht zurückgesetzt: %s", e)
 
 
 async def _run_backfill(model: str, batch_size: int = 100) -> None:
@@ -170,6 +185,8 @@ async def _run_backfill(model: str, batch_size: int = 100) -> None:
     _backfill_running = True
     try:
         await backfill_loop(_pool, model, batch_size)
+        from hydrahive.db._mirror_tail_backfill import backfill_tails
+        await backfill_tails(_pool, model)           # Fenster für das Ende langer Ereignisse (c7fb2a82)
     except asyncio.CancelledError:
         logger.info("Backfill abgebrochen (model=%s)", model)
     finally:

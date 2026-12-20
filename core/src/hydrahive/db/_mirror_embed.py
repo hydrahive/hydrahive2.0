@@ -25,6 +25,10 @@ def queue_embed(pool, events: list[dict]) -> None:
                 if _mirror_tasks.closing:
                     return
                 _mirror_tasks.track(embed_event(pool, e["id"], text, model))
+                windows = tail_windows(e)
+                if windows:
+                    from hydrahive.db._mirror_chunks import embed_tail
+                    _mirror_tasks.track(embed_tail(pool, e["id"], windows, model))
             except RuntimeError:
                 logger.debug("queue_embed: kein Event-Loop, Embedding-Task für Event %s übersprungen",
                              e.get("id", "?"))
@@ -40,6 +44,13 @@ def embed_text(e: dict) -> str | None:
     from hydrahive.db._embed_clip import clip_for_embedding
     text = f"{tool_name}: {base}" if tool_name else base
     return clip_for_embedding(text)
+
+
+def tail_windows(e: dict) -> list[str]:
+    """Fenster für alles hinter den ersten 8000 Tokens (leer bei kurzen Ereignissen – der Normalfall)."""
+    from hydrahive.db._embed_clip import split_tail
+    from hydrahive.db._mirror_chunks import full_text
+    return split_tail(full_text(e) or "")
 
 
 async def embed_event(pool, event_id: str, text: str, model: str) -> None:

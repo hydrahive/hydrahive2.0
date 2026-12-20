@@ -149,3 +149,25 @@ def test_schleife_kuerzt_lange_texte_vor_dem_senden(monkeypatch):
 def test_sql_blaettert_nach_zeit_und_id():
     assert "(created_at, id) > ($2::timestamptz, $3::text)" in me._BACKFILL_SQL
     assert "ORDER BY created_at, id" in me._BACKFILL_SQL
+
+
+# ── Ende langer Texte (Task c7fb2a82): split_tail deckt ab, was clip_for_embedding abschneidet ──
+
+def test_kurzer_text_hat_keinen_rest():
+    assert _embed_clip.split_tail("hallo welt") == []
+
+
+def test_kopf_plus_fenster_decken_langen_text_lueckenlos_ab():
+    enc = _embed_clip._encoder()
+    text = " ".join(f"wort{i}" for i in range(12_000))
+    head = _embed_clip.clip_for_embedding(text)
+    tail = _embed_clip.split_tail(text)
+    assert tail and all(len(enc.encode(t, disallowed_special=())) <= _embed_clip.TAIL_TOKENS for t in tail)
+    assert "wort11999" in tail[-1] and "wort11999" not in head          # Ende nur in den Fenstern
+
+
+def test_emoji_text_unter_8000_zeichen_wird_trotzdem_gekuerzt():
+    enc = _embed_clip._encoder()
+    text = "😀" * 6000                                         # 6000 Zeichen, aber > 8000 Tokens
+    assert len(enc.encode(text, disallowed_special=())) > 8000
+    assert len(enc.encode(_embed_clip.clip_for_embedding(text), disallowed_special=())) <= 8000

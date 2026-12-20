@@ -61,6 +61,8 @@ async def _semantic(args: dict, ctx: ToolContext) -> ToolResult:
             event_type=args.get("event_type") or None,
             agent_name=args.get("agent_name") or None,
             username=ctx.user_id,
+            from_date=args.get("from_date") or None,
+            to_date=args.get("to_date") or None,
             semantic=True,
             limit=min(int(args.get("limit", 10)), 30),
             scope=_scope(ctx),

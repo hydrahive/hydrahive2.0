@@ -34,3 +34,15 @@ async def trigger_index_sync(_auth: AdminAuth) -> dict:
 async def get_index_coverage(_auth: AdminAuth) -> dict:
     from hydrahive.db._mirror_docs_sync import coverage
     return await coverage(mirror._pool)
+
+
+@router.post("/embed/tails")
+async def trigger_embed_tails(_auth: AdminAuth, dry_run: bool = True) -> dict:
+    """Embedding-Fenster für das Ende langer Ereignisse nachtragen (Task c7fb2a82). ``dry_run`` (Standard) zählt
+    nur (Kandidaten + Stichprobe) – ohne Embedding-Kosten; ``dry_run=false`` bettet ein (läuft im Vordergrund)."""
+    if mirror._pool is None:
+        return {"ok": False, "reason": "Mirror nicht aktiv"}
+    from hydrahive.db import _mirror_tail_backfill as tb
+    if dry_run:
+        return {"ok": True, "dry_run": True, **await tb.estimate(mirror._pool)}
+    return {"ok": True, "dry_run": False, **await tb.backfill_tails(mirror._pool)}

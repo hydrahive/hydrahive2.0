@@ -48,10 +48,14 @@ async def embed_status() -> dict:
                     FROM events
                 """)
                 total, embedded, pending = row["total"], row["embedded"], row["pending"]
+                try:
+                    tails = (await conn.fetchval("SELECT count(*)::int FROM event_embed_chunks WHERE chunk_idx >= 0")) or 0
+                except Exception:   # Tabelle noch nicht angelegt
+                    tails = 0
             except Exception:
                 # embedding-Spalte fehlt (noch kein Embed-Model konfiguriert)
                 total = (await conn.fetchval("SELECT COUNT(*)::int FROM events")) or 0
-                embedded, pending = 0, 0
+                embedded, pending, tails = 0, 0, 0
         model = load_config().get("embed_model", "")
         return {
             "active": True,
@@ -59,6 +63,7 @@ async def embed_status() -> dict:
             "total": total,
             "embedded": embedded,
             "pending": pending,
+            "tail_windows": tails,
             "model": model,
             "backfill_running": mirror._backfill_running,
         }
@@ -165,6 +170,7 @@ async def _text_search(conn, q, event_type, agent_name, username, from_date, to_
 
 
 async def _semantic_search(conn, q, event_type, agent_name, username, from_date, to_date, limit, scope=None):
+    from hydrahive.db import _mirror_hybrid as hy
     from hydrahive.llm._config import load_config
     from hydrahive.llm.embed import aembed
 
@@ -175,34 +181,23 @@ async def _semantic_search(conn, q, event_type, agent_name, username, from_date,
     if vec is None:
         raise ValueError("Embedding fehlgeschlagen")
 
+    # Ereignisse + Fenster für das Ende langer Ereignisse (event_embed_chunks); gleiche Sicht in beiden Zweigen.
+    flt = dict(event_type=event_type, agent_name=agent_name, username=username, from_date=from_date,
+               to_date=to_date, limit=limit)
+    try:
+        rows = await _semantic_rows(conn, vec, scope, flt, chunks=True)
+    except Exception as e:
+        if "event_embed_chunks" not in str(e):
+            raise
+        logger.warning("Semantische Suche ohne Fenster-Tabelle (noch nicht angelegt): %s", e)
+        rows = await _semantic_rows(conn, vec, scope, flt, chunks=False)
+    return hy.strip(rows)
+
+
+async def _semantic_rows(conn, vec, scope, flt, *, chunks: bool) -> list[dict]:
+    from hydrahive.db import _mirror_hybrid as hy
+    sql, params = hy.semantic_sql(scope, **flt, dt=_dt, chunks=chunks)
     vec_str = "[" + ",".join(str(x) for x in vec) + "]"
-    where = ["embedding IS NOT NULL"]
-    params: list = [vec_str]
-    idx = 2
-
-    if event_type:
-        where.append(f"event_type = ${idx}"); params.append(event_type); idx += 1
-    if agent_name:
-        where.append(f"agent_name = ${idx}"); params.append(agent_name); idx += 1
-    if username:
-        where.append(f"username = ${idx}"); params.append(username); idx += 1
-    if from_date:
-        where.append(f"created_at >= ${idx}"); params.append(_dt(from_date)); idx += 1
-    if to_date:
-        where.append(f"created_at <= ${idx}"); params.append(_dt(to_date)); idx += 1
-    if scope is not None:
-        conds, extra, idx = scope_where(scope, idx)
-        where.extend(conds); params.extend(extra)
-    params.append(limit)
-
-    rows = await conn.fetch(f"""
-        SELECT id, session_id, username, agent_name, event_type, created_at,
-               tool_name, is_error,
-               left(coalesce(text, tool_output, ''), 300) AS snippet,
-               round((1 - (embedding <=> $1::text::vector))::numeric, 3)::float8 AS similarity
-        FROM events
-        WHERE {' AND '.join(where)}
-        ORDER BY embedding <=> $1::text::vector
-        LIMIT ${idx}
-    """, *params)
-    return [dict(r) for r in rows]
+    async with conn.transaction():
+        await conn.execute(hy.ITERATIVE_SCAN)       # enge Sicht: HNSW sonst nach ef_search Kandidaten leer
+        return [dict(r) for r in await conn.fetch(sql, vec_str, *params)]
