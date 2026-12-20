@@ -112,7 +112,7 @@ def test_ende_eines_langen_ereignisses_wird_gefunden_nur_mit_fenstern():
         async with pool.acquire() as c:
             head = await c.fetchval("SELECT embedding::text FROM events WHERE id='long'")
             n = await c.fetchval("SELECT count(*) FROM event_embed_chunks WHERE chunk_idx >= 0")
-            await c.execute("DELETE FROM event_embed_chunks")
+            await c.execute("DELETE FROM event_embed_chunks WHERE chunk_idx >= 0")
         return hits, head, n, await _search(pool, "zebra")
     hits, head, n, without = _run(body)
     assert [h["id"] for h in hits] == ["long"] and hits[0]["similarity"] > 0.5
