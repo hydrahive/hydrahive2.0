@@ -19,6 +19,8 @@ _SEMANTIC_SCHEMA = {
         "query":      {"type": "string", "description": "Semantische Suchanfrage — findet inhaltlich Ähnliches"},
         "event_type": {"type": "string"},
         "agent_name": {"type": "string"},
+        "from_date":  {"type": "string", "description": "Optional: ISO-Datum z.B. 2026-01-01"},
+        "to_date":    {"type": "string", "description": "Optional: ISO-Datum"},
         "limit":      {"type": "integer", "default": 10},
     },
     "required": ["query"],

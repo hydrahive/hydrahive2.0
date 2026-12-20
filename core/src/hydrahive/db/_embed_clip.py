@@ -26,8 +26,11 @@ def _encoder():
 
 
 def clip_for_embedding(text: str, max_tokens: int = MAX_TOKENS) -> str:
-    """Höchstens ``max_tokens`` Tokens. Kurze Texte (≤ max_tokens Zeichen) gehen ohne Zählen durch."""
-    if not text or len(text) <= max_tokens:
+    """Höchstens ``max_tokens`` Tokens. Kurze Texte (≤ max_tokens Bytes) gehen ohne Zählen durch.
+
+    Bytes statt Zeichen: ein Token deckt mindestens ein Byte, aber ein Zeichen kann mehrere Tokens kosten (Emoji,
+    CJK) – ``len(text) <= max_tokens`` ließ solche Texte ungekürzt durch."""
+    if not text or len(text.encode("utf-8")) <= max_tokens:
         return text
     enc = _encoder()
     if enc is None:
@@ -36,3 +39,46 @@ def clip_for_embedding(text: str, max_tokens: int = MAX_TOKENS) -> str:
     if len(toks) <= max_tokens:
         return text
     return enc.decode(toks[:max_tokens])
+
+
+TAIL_TOKENS = 2000           # Fenstergröße für alles hinter dem Kopf (kleiner = treffsicherer als ein 8000er-Vektor)
+TAIL_OVERLAP = 200           # Überlappung zum Vorgänger, damit ein Gedanke an der Grenze nicht zerreißt
+FALLBACK_TAIL_CHARS = 6000   # ohne Tokenizer (≥ 1,5 Zeichen/Token → ≤ 4000 Tokens)
+FALLBACK_TAIL_OVERLAP = 600
+
+
+def split_tail(text: str, max_tokens: int = MAX_TOKENS) -> list[str]:
+    """Alles, was ``clip_for_embedding`` abschneidet, als überlappende Fenster – ``[]`` wenn nichts fehlt.
+
+    Kopf (``clip_for_embedding``) + diese Fenster decken den Text lückenlos ab; das erste Fenster beginnt
+    ``TAIL_OVERLAP`` Tokens vor dem Ende des Kopfes. Die Daten selbst bleiben unverändert, nur der Vektor-Index
+    bekommt zusätzliche Einträge (Task c7fb2a82)."""
+    if not text or len(text.encode("utf-8")) <= max_tokens:
+        return []
+    enc = _encoder()
+    if enc is None:
+        return _split_chars(text)
+    toks = enc.encode(text, disallowed_special=())
+    if len(toks) <= max_tokens:
+        return []
+    out: list[str] = []
+    pos = max_tokens - TAIL_OVERLAP
+    while pos < len(toks):
+        out.append(enc.decode(toks[pos:pos + TAIL_TOKENS]))
+        if pos + TAIL_TOKENS >= len(toks):
+            break
+        pos += TAIL_TOKENS - TAIL_OVERLAP
+    return out
+
+
+def _split_chars(text: str) -> list[str]:
+    if len(text) <= FALLBACK_CHARS:
+        return []
+    out: list[str] = []
+    pos = FALLBACK_CHARS - FALLBACK_TAIL_OVERLAP
+    while pos < len(text):
+        out.append(text[pos:pos + FALLBACK_TAIL_CHARS])
+        if pos + FALLBACK_TAIL_CHARS >= len(text):
+            break
+        pos += FALLBACK_TAIL_CHARS - FALLBACK_TAIL_OVERLAP
+    return out
