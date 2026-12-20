@@ -225,6 +225,7 @@ async def ensure_embed_col(conn, table: str = "events") -> None:
     """)
     if row:
         if row["coltype"] == f"vector({dim})":
+            await _ensure_chunks(conn, table, dim)
             return
         logger.info("Embedding-Dimension geändert (%s → vector(%d)) auf %s — Spalte neu anlegen", row["coltype"], dim, table)
         await conn.execute(f"ALTER TABLE {table} DROP COLUMN IF EXISTS embedding")
@@ -251,3 +252,15 @@ async def ensure_embed_col(conn, table: str = "events") -> None:
             logger.info("Embedding-Spalte vector(%d) + IVFFlat-Index auf %s bereit (HNSW nicht unterstützt)", dim, table)
         except Exception as e:
             logger.warning("Kein Vektor-Index auf %s angelegt (pgvector zu alt?): %s — Suche läuft per Seq-Scan", table, e)
+    await _ensure_chunks(conn, table, dim)
+
+
+async def _ensure_chunks(conn, table: str, dim: int) -> None:
+    """Zu events gehört event_embed_chunks (Ende langer Ereignisse, db/_mirror_chunks.py)."""
+    if table != "events":
+        return
+    try:
+        from hydrahive.db._mirror_chunks import ensure_chunk_table
+        await ensure_chunk_table(conn, dim)
+    except Exception as e:  # noqa: BLE001 — Zusatz-Tabelle darf die Embedding-Spalte nicht blockieren
+        logger.warning("event_embed_chunks konnte nicht angelegt werden: %s", e)

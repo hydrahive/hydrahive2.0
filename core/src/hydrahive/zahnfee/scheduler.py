@@ -74,5 +74,7 @@ async def _nightly_index(pool) -> None:
     try:
         await backfill_fulltext(pool)
         await sync_docs(pool)
+        from hydrahive.db._mirror_tail_backfill import backfill_tails
+        await backfill_tails(pool)             # Embedding-Fenster langer Ereignisse (c7fb2a82); ohne Modell no-op
     except Exception as e:  # noqa: BLE001 — nächtlicher Lauf darf die Zahnfee nie stoppen
         logger.warning("zahnfee: Datamining-Index-Pflege fehlgeschlagen: %s", e)
