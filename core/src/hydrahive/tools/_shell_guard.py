@@ -69,9 +69,16 @@ _SECRET_PATTERNS = tuple(re.compile(p) for p in (
     r"\bpg_mirror\.dsn\b",
     r"(?:^|[\s/'\"])users\.json\b",
     r"(?:^|[\s/'\"])\.(?:netrc|pgpass)\b",
-    r"\S\.(?:pem|key|p12|pfx)\b",
+    r"\S\.(?:pem|p12|pfx)\b",
     r"\.config/(?:incus|lxc)(?:/|\b)",
 ))
+
+# `.key` ist auch ein Feldname (`e.key`, `song.key`). In Quelltext, den `cat` nur in eine Datei schreibt, zählt es deshalb
+# erst als Pfad oder am Ende eines Strings. Überall sonst (Befehle, `python3 - <<EOF`, `bash <<EOF`) gilt das volle Muster.
+_KEY_FILE = re.compile(r"\S\.key\b")
+_KEY_FILE_IN_SOURCE = re.compile(r"/[\w.*{}$~-]*\.key\b|\.key['\"`]")
+# Nur diese Form: ganze Zeile, Marker in Anführungszeichen (sonst führt die Shell `$(…)` im Text aus), Quelltext-Endung.
+_WRITES_SOURCE = re.compile(r"\s*cat\s*>>?\s*[\w./-]+\.(?:tsx?|jsx?|mjs|cjs|py)\s*<<-?\s*(['\"])\w+\1\s*")
 
 BLOCK_MARKER = "Abgelehnt ohne Ausführung (Sicherheitsregel"   # agent_tree erkennt Sperren daran
 _MSG_TAIL = (". Abgelehnt ohne Ausführung (Sicherheitsregel nach Vorfällen 20.11./22.11.2026). Brauchst du Daten "
@@ -225,6 +232,9 @@ def check_text(cmd: str, project_id: str | None = None, inside: bool = False) ->
         m = pat.search(raw)
         if m:
             return f"Zugriff auf Geheimnis-Dateien (`{m.group(0).strip()}`) ist für Projekt-Agenten und Spezialisten gesperrt"
+    m = _KEY_FILE.search(strip_heredocs(raw, lambda line: not _WRITES_SOURCE.fullmatch(line))) or _KEY_FILE_IN_SOURCE.search(raw)
+    if m:
+        return f"Zugriff auf Geheimnis-Dateien (`{m.group(0).strip()}`) ist für Projekt-Agenten und Spezialisten gesperrt"
     return None
 
 
