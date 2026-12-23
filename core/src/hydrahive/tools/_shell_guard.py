@@ -73,10 +73,15 @@ _SECRET_PATTERNS = tuple(re.compile(p) for p in (
     r"\.config/(?:incus|lxc)(?:/|\b)",
 ))
 
-# `.key` ist auch ein Feldname (`e.key`, `song.key`). In Quelltext, den `cat` nur in eine Datei schreibt, zählt es deshalb
-# erst als Pfad oder am Ende eines Strings. Überall sonst (Befehle, `python3 - <<EOF`, `bash <<EOF`) gilt das volle Muster.
+# `.key` ist auch ein Feldname (`e.key`, `song.key`). Frei sind nur diese Namen, und nur in Quelltext, den `cat` in eine
+# Datei schreibt. Jeder andere Name bleibt überall gesperrt, auch `server.key` und `*.key`: Den geschriebenen Text könnte
+# ein zweiter Befehl als Shell-Skript starten (Review #909). Davor darf nichts stehen, was in der Shell ein längerer
+# Dateiname würde (`sit{e.key,x}`, `sit''e.key`, `sit@(e.key)`, Zeilenfortsetzung).
 _KEY_FILE = re.compile(r"\S\.key\b")
-_KEY_FILE_IN_SOURCE = re.compile(r"/[\w.*{}$~-]*\.key\b|\.key['\"`]")
+_KEY_FIELD = re.compile(
+    r"(?:(?<![^\s!(\[])(?<!\\\n)(?<![@+?*!]\()|(?<=\{)(?=\w+\.key[\s}]))"
+    r"(?:e|ev|evt|event|song|item|entry|row|field|col|column|props|this|self|d|s|v)\.key\b")
+_SOURCE_MAX = 256_000      # längere Befehle: keine Ausnahme, sonst dauerte das zweite Zerlegen zu lange
 # Nur diese Form: ganze Zeile, Marker in Anführungszeichen (sonst führt die Shell `$(…)` im Text aus), Quelltext-Endung.
 _WRITES_SOURCE = re.compile(r"\s*cat\s*>>?\s*[\w./-]+\.(?:tsx?|jsx?|mjs|cjs|py)\s*<<-?\s*(['\"])\w+\1\s*")
 
@@ -232,7 +237,10 @@ def check_text(cmd: str, project_id: str | None = None, inside: bool = False) ->
         m = pat.search(raw)
         if m:
             return f"Zugriff auf Geheimnis-Dateien (`{m.group(0).strip()}`) ist für Projekt-Agenten und Spezialisten gesperrt"
-    m = _KEY_FILE.search(strip_heredocs(raw, lambda line: not _WRITES_SOURCE.fullmatch(line))) or _KEY_FILE_IN_SOURCE.search(raw)
+    m = _KEY_FILE.search(_KEY_FIELD.sub("x", raw))
+    if not m and _KEY_FILE.search(raw):          # nur freie Feldnamen: Stehen sie alle in geschriebenem Quelltext?
+        rest = raw if len(raw) > _SOURCE_MAX else strip_heredocs(raw, lambda line: not _WRITES_SOURCE.fullmatch(line))
+        m = _KEY_FILE.search(rest)
     if m:
         return f"Zugriff auf Geheimnis-Dateien (`{m.group(0).strip()}`) ist für Projekt-Agenten und Spezialisten gesperrt"
     return None

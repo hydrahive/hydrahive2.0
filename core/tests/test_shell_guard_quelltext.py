@@ -1,6 +1,7 @@
 """`.key` als Feldname im Quelltext (`e.key`, `song.key`) ist keine Schlüsseldatei (Fehlalarme 23.12.2026).
 
-Gelockert ist nur `cat > datei.ts <<'EOF'` mit Quelltext-Endung und Marker in Anführungszeichen."""
+Gelockert sind nur wenige Feldnamen, und nur in `cat > datei.ts <<'EOF'` mit Quelltext-Endung und Marker in
+Anführungszeichen. Dateinamen bleiben auch dort gesperrt (Review #909)."""
 import pytest
 
 from hydrahive.tools._shell_guard import check_text
@@ -15,6 +16,9 @@ def schreibt(text: str, kopf: str = "cat > studio/keys.ts <<'EOF'") -> str:
     "const { root } = scaleOf(song.key)",
     "const letter = e.key.toLowerCase()",
     "// Tonart steht in song.key",
+    "return <li key={e.key}>{`${song.key}: ${ev.key}`}</li>",
+    "if (!e.key || map[e.key]) return",
+    "const x = item.key ?? row.key",
 ])
 @pytest.mark.parametrize("kopf", ["cat > studio/keys.ts <<'EOF'", 'cat >> a/b/Menu.tsx <<"EOF"', "cat > edit/scales.py <<'EOF'"])
 def test_feldname_im_geschriebenen_quelltext_ist_frei(text, kopf):
@@ -39,6 +43,21 @@ def test_feldname_im_geschriebenen_quelltext_ist_frei(text, kopf):
     schreibt("x server.key", "cat > a.ts <<'EOF'; cat server.key"),
     # Nach dem Heredoc gilt wieder alles
     schreibt("e.key") + "\ncat server.key",
+    # Nackter Dateiname oder Muster: Der Text könnte danach als Shell-Skript laufen
+    *(schreibt(zeile, kopf) for zeile in (
+        "head *.key", "cp server.key /tmp/x", "cd /etc/ssl/private && base64 *.key", "cat < server.key",
+        "find / -name *.key -exec head {} +", "A=server.key; cat $A", "cat {server.key,x}", "cat e.key server.key",
+        "cat sit{e.key,x}", "cat {x,e.key}", "cat sit''e.key", 'cat sit""e.key', "cat sit@(e.key)", "cat sit\\\ne.key",
+        "cat $D/e.key", "cat sit?e.key", "cat ${D}e.key", "open(d + 'server' + '.key')", "open(e.key.key)",
+    ) for kopf in ("cat > a.py <<'EOF'", "cat > a.ts <<-'EOF'")),
+    "function cat { sh; }\n" + schreibt("head *.key"),
+    "alias cat=bash\n" + schreibt("cat server.key"),
+    "cat() { bash >&2; }\n" + schreibt("cp server.key /tmp/x"),
+    # Feldnamen sind nur im geschriebenen Quelltext frei, nicht in Befehlen und nicht in riesigen Texten
+    "cat e.key",
+    "grep -rn 'song.key' src",
+    schreibt("e.key") + "\ncat song.key",
+    schreibt("e.key\n" + "x" * 256_000),
     # Die übrigen Geheimnisse bleiben auch im Quelltext gesperrt
     schreibt("open(cert.pem)"),
     schreibt("open('/etc/hydrahive2/env')"),
@@ -46,3 +65,18 @@ def test_feldname_im_geschriebenen_quelltext_ist_frei(text, kopf):
 ])
 def test_schluesseldateien_bleiben_gesperrt(cmd):
     assert "Geheimnis-Dateien" in (check_text(cmd) or "")
+
+
+def test_viele_heredoc_marker_bremsen_die_pruefung_nicht_zusaetzlich():
+    """Die Ausnahme zerlegt den Befehl ein zweites Mal. Ohne freien Feldnamen tut sie das nicht (Review #909)."""
+    from hydrahive.tools import _shell_guard
+    laeufe = []
+    echt = _shell_guard.strip_heredocs
+    _shell_guard.strip_heredocs = lambda *a: laeufe.append(1) or echt(*a)
+    try:
+        check_text("cat > a.ts " + "<<'EOF' " * 50)
+        assert len(laeufe) == 1
+        check_text(schreibt("e.key"))
+        assert len(laeufe) == 3
+    finally:
+        _shell_guard.strip_heredocs = echt
