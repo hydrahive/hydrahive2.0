@@ -39,6 +39,46 @@ _dev_browser_install() {  # user home platform log
   fi
 }
 
+# GPU-Hinweis (Task db95246e, Teil 2b; Modus/Flags siehe Teil 1 in
+# core/src/hydrahive/tools/_browser_gpu.py). Erkennt eine NVIDIA-Karte und gibt
+# NUR einen Log-Hinweis aus – setzt NIE HH_BROWSER_GPU, installiert NIE Treiber
+# oder Pakete. Automatisches Setzen wäre riskant (Treiberversion, Vulkan-ICD,
+# Gruppenzugehörigkeit des Dienst-Nutzers): Till testet den GPU-Modus erst
+# selbst auf der .2 nach docs/TESTANLEITUNG-gpu-browser.md.
+# Idempotent (nur Log-Ausgabe, keine Zustandsänderung); Fehler brechen nie ab.
+_dev_browser_gpu_hint() {  # user home
+  local user="$1" home="$2" log_fn=log dev_path chromium_dir found=0 entry
+  declare -F log >/dev/null 2>&1 || log_fn=echo
+
+  dev_path="${HH_NVIDIA_DEV:-/dev/nvidiactl}"
+  if [ ! -e "$dev_path" ]; then
+    # Rückfall wie in _browser_gpu.py: gpu_available() prüft genauso erst den
+    # Device-Pfad, dann `nvidia-smi -L`.
+    command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1 || return 0
+  fi
+
+  $log_fn "NVIDIA-Karte erkannt – GPU-Browser ist optional: HH_BROWSER_GPU=auto setzen (siehe docs/TESTANLEITUNG-gpu-browser.md)"
+
+  if ! id -nG "$user" 2>/dev/null | grep -qwE 'video|render'; then
+    $log_fn "WARNUNG: Gruppe video/render fehlt für $user"
+  fi
+
+  # Volles Chromium (nicht chrome-headless-shell) muss im Playwright-Cache
+  # liegen, sonst findet _browser_gpu.find_chrome() nichts (Teil 1).
+  chromium_dir="$home/.cache/ms-playwright"
+  for entry in "$chromium_dir"/chromium-*; do
+    [ -d "$entry" ] || continue
+    case "$(basename "$entry")" in chromium_headless_shell*) continue ;; esac
+    if [ -x "$entry/chrome-linux64/chrome" ]; then
+      found=1
+      break
+    fi
+  done
+  [ "$found" = 1 ] || $log_fn "Hinweis: volles Chromium fehlt im Cache (dev-browser install lädt nur chrome-headless-shell?)"
+
+  return 0
+}
+
 ensure_dev_browser() {
   local user="${HH_USER:-hydrahive}" home log_fn=log out
   declare -F log >/dev/null 2>&1 || log_fn=echo
@@ -48,6 +88,7 @@ ensure_dev_browser() {
 
   if ! command -v npm >/dev/null 2>&1 && ! command -v dev-browser >/dev/null 2>&1; then
     $log_fn "WARNUNG: npm fehlt – Browser-Werkzeug kann nicht eingerichtet werden"
+    _dev_browser_gpu_hint "$user" "$home"
     return 0
   fi
   mkdir -p "$home"
@@ -58,6 +99,7 @@ ensure_dev_browser() {
     if ! out=$(npm install -g --no-fund --no-audit "dev-browser@$HH_DEV_BROWSER_VERSION" 2>&1); then
       $log_fn "WARNUNG: dev-browser-Installation fehlgeschlagen – Browser-Werkzeug geht nicht"
       printf '%s\n' "$out" | tail -3 | sed 's/^/    /'
+      _dev_browser_gpu_hint "$user" "$home"
       return 0
     fi
     hash -r
@@ -71,6 +113,7 @@ ensure_dev_browser() {
       if ! out=$(npm install -g --no-fund --no-audit "dev-browser@$HH_DEV_BROWSER_VERSION" 2>&1); then
         $log_fn "WARNUNG: dev-browser-Anhebung fehlgeschlagen – $have bleibt"
         printf '%s\n' "$out" | tail -3 | sed 's/^/    /'
+        _dev_browser_gpu_hint "$user" "$home"
         return 0
       fi
       hash -r
@@ -81,6 +124,7 @@ ensure_dev_browser() {
 
   if [ -d "$runtime" ] && [ -d "$chromium" ]; then
     $log_fn "Browser-Werkzeug vorhanden (dev-browser $(_dev_browser_version))"
+    _dev_browser_gpu_hint "$user" "$home"
     return 0
   fi
 
@@ -109,5 +153,6 @@ ensure_dev_browser() {
     tail -3 "$tmp_log" | sed 's/^/    /'
   fi
   rm -f "$tmp_log"
+  _dev_browser_gpu_hint "$user" "$home"
   return 0
 }

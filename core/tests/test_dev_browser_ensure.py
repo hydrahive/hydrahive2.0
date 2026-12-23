@@ -88,7 +88,7 @@ def _sys_bin(env) -> Path:
         d.mkdir()
         import shutil
         for tool in ("bash", "mkdir", "mktemp", "rm", "tail", "sed", "head", "cat", "chmod", "env", "printf", "dirname",
-                     "grep", "uname"):
+                     "grep", "uname", "id"):
             found = shutil.which(tool, path="/usr/bin:/bin")
             if found:
                 (d / tool).symlink_to(found)
@@ -100,7 +100,11 @@ def run(env, **extra) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["bash", "-c", script], capture_output=True, text=True,
         env={"PATH": f"{env['bin']}:{_sys_bin(env)}", "CALLS": str(env["calls"]), "HH_USER": "hydrahive",
-             "DEV_BROWSER_HOME": str(env["home"]), "TMPDIR": str(env["tmp"]), **extra},
+             "DEV_BROWSER_HOME": str(env["home"]), "TMPDIR": str(env["tmp"]),
+             # Ohne das würde der GPU-Hinweis (Teil 2b) in diesem Container auf das
+             # real durchgereichte /dev/nvidiactl zurückfallen und diese Installer-
+             # Tests verrauschen, die mit GPU-Erkennung nichts zu tun haben.
+             "HH_NVIDIA_DEV": str(env["tmp"] / "keine-nvidia-karte-hier"), **extra},
     )
 
 
@@ -295,3 +299,48 @@ def test_nicht_ubuntu_kein_rueckfall(env) -> None:
             HH_UNAME_M="x86_64")
     assert "OVERRIDE=ubuntu24.04" not in calls(env)
     assert "WARNUNG" in r.stdout and "does not support chromium" in r.stdout
+
+
+# --- GPU-Hinweis (Task db95246e, Teil 2b) ---------------------------------------------------------------------
+
+def test_gpu_hinweis_ohne_nvidia_kein_laerm(env) -> None:
+    """Ohne NVIDIA-Karte (Hook zeigt auf nicht existierenden Pfad, kein nvidia-smi im PATH): kein Hinweis."""
+    r = run(env)
+    assert "GPU-Browser" not in r.stdout
+    assert "video/render" not in r.stdout
+    assert "volles Chromium fehlt" not in r.stdout
+
+
+def test_gpu_hinweis_mit_nvidia_device_zeigt_hinweis(env) -> None:
+    """HH_NVIDIA_DEV zeigt auf eine vorhandene Datei (Hook wie in _browser_gpu.gpu_available) → Hinweis."""
+    dev = env["tmp"] / "nvidiactl"
+    dev.write_text("x")
+    r = run(env, HH_NVIDIA_DEV=str(dev))
+    assert "NVIDIA-Karte erkannt" in r.stdout
+    assert "HH_BROWSER_GPU=auto" in r.stdout
+    assert "RC=0" in r.stdout
+
+
+def test_gpu_hinweis_rueckfall_auf_nvidia_smi(env) -> None:
+    """Ohne Device-Pfad, aber mit funktionierendem `nvidia-smi -L` im PATH → auch ein Hinweis."""
+    _stub(env["bin"], "nvidia-smi", "exit 0")
+    r = run(env, HH_NVIDIA_DEV=str(env["tmp"] / "kein-device"))
+    assert "NVIDIA-Karte erkannt" in r.stdout
+
+
+def test_gpu_hinweis_fehlende_gruppe_warnt(env) -> None:
+    """id -nG ohne video/render → eigene Warnung zusätzlich zum Grundhinweis."""
+    dev = env["tmp"] / "nvidiactl"
+    dev.write_text("x")
+    r = run(env, HH_NVIDIA_DEV=str(dev))
+    assert "WARNUNG: Gruppe video/render fehlt für hydrahive" in r.stdout
+
+
+def test_gpu_hinweis_bricht_ensure_dev_browser_nie_ab(env) -> None:
+    """Auch wenn die dev-browser-Installation selbst fehlschlägt, läuft der GPU-Hinweis noch mit – kein Abbruch."""
+    dev = env["tmp"] / "nvidiactl"
+    dev.write_text("x")
+    r = run(env, DB_INSTALL_FAIL="1", HH_NVIDIA_DEV=str(dev))
+    assert "RC=0" in r.stdout
+    assert "WARNUNG" in r.stdout
+    assert "NVIDIA-Karte erkannt" in r.stdout
