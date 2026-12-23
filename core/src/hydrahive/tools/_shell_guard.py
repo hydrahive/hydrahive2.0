@@ -69,9 +69,26 @@ _SECRET_PATTERNS = tuple(re.compile(p) for p in (
     r"\bpg_mirror\.dsn\b",
     r"(?:^|[\s/'\"])users\.json\b",
     r"(?:^|[\s/'\"])\.(?:netrc|pgpass)\b",
-    r"\S\.(?:pem|key|p12|pfx)\b",
+    r"\S\.(?:pem|p12|pfx)\b",
     r"\.config/(?:incus|lxc)(?:/|\b)",
 ))
+
+# `.key` ist auch ein Feldname (`e.key`, `song.key`). Frei sind nur diese Namen, und nur in Quelltext, den `cat` in eine
+# Datei schreibt. Jeder andere Name bleibt überall gesperrt, auch `server.key` und `*.key`: Den geschriebenen Text könnte
+# ein zweiter Befehl als Shell-Skript starten (Review #909). Davor darf nichts stehen, was in der Shell ein längerer
+# Dateiname würde (`sit{e.key,x}`, `sit''e.key`, `sit@(e.key)`, Zeilenfortsetzung).
+_KEY_FILE = re.compile(r"\S\.key\b")
+_KEY_FIELD = re.compile(
+    r"(?:(?<![^\s!(\[])(?<!\\\s)(?<![@+?*!]\()|(?<=\{)(?=\w+\.key[\s}]))"
+    r"(?:e|ev|evt|event|song|item|entry|row|field|col|column|props|this|self|d|s|v)\.key\b(?![*?\[{$@\\'\"`]|[+!]\()")
+# Zeilen, in denen die Shell aus freien Namen andere bauen könnte (Nachprüfung #909): Arrays, `$1`, `$(…)`, `set --`,
+# `read`, `printf`, Schleifen und erweiterte Muster. Dort ist kein Feldname frei, auch wenn es Quelltext sein sollte.
+_SHELL_LINE = re.compile(
+    r"=\(|\$[\w(]|\$\{\d|<<<|\bset\s+--|\bprintf\b|\bxargs\b|(?:^|[|;&])\s*(?:read|mapfile|readarray)\s"
+    r"|;\s*(?:do|then)\b|^\s*(?:for|select)\s+\w+\s+in\s[^:]*$|[@+?*!]\([^()]*\.key\b")
+_SOURCE_MAX = 256_000      # längere Befehle: keine Ausnahme, sonst dauerte das zweite Zerlegen zu lange
+# Nur diese Form: ganze Zeile, Marker in Anführungszeichen (sonst führt die Shell `$(…)` im Text aus), Quelltext-Endung.
+_WRITES_SOURCE = re.compile(r"\s*cat\s*>>?\s*[\w./-]+\.(?:tsx?|jsx?|mjs|cjs|py)\s*<<-?\s*(['\"])\w+\1\s*")
 
 BLOCK_MARKER = "Abgelehnt ohne Ausführung (Sicherheitsregel"   # agent_tree erkennt Sperren daran
 _MSG_TAIL = (". Abgelehnt ohne Ausführung (Sicherheitsregel nach Vorfällen 20.11./22.11.2026). Brauchst du Daten "
@@ -197,6 +214,15 @@ def _switch_user_reason(rest: list[str], project_id: str | None) -> str | None:
     return None
 
 
+def _without_key_fields(raw: str) -> str:
+    """Der Text ohne freie Feldnamen. Was danach noch auf `.key` endet, zählt als Schlüsseldatei."""
+    if ".key" not in raw or len(raw) > _SOURCE_MAX:
+        return raw
+    # Eine Fortsetzung mit Backslash ist für die Shell dieselbe Zeile.
+    lines = re.split(r"(?<!\\)\n", raw)
+    return "\n".join(line if _SHELL_LINE.search(line) else _KEY_FIELD.sub("x", line) for line in lines)
+
+
 def check_text(cmd: str, project_id: str | None = None, inside: bool = False) -> str | None:
     """Sperrgrund (ohne Agenten-Prüfung) oder None. `project_id`: Projekt des Laufs (für `incus exec`).
     `inside`: Text läuft in einem zugewiesenen Container (`bash -c` dort) → keine Download-/Install-Sperre."""
@@ -225,6 +251,11 @@ def check_text(cmd: str, project_id: str | None = None, inside: bool = False) ->
         m = pat.search(raw)
         if m:
             return f"Zugriff auf Geheimnis-Dateien (`{m.group(0).strip()}`) ist für Projekt-Agenten und Spezialisten gesperrt"
+    m = _KEY_FILE.search(_without_key_fields(raw))
+    if not m and _KEY_FILE.search(raw):          # nur freie Feldnamen: Stehen sie alle in geschriebenem Quelltext?
+        m = _KEY_FILE.search(strip_heredocs(raw, lambda line: not _WRITES_SOURCE.fullmatch(line)))
+    if m:
+        return f"Zugriff auf Geheimnis-Dateien (`{m.group(0).strip()}`) ist für Projekt-Agenten und Spezialisten gesperrt"
     return None
 
 
